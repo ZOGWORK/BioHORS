@@ -1,0 +1,107 @@
+package org.firstinspires.ftc.teamcode.robot;
+
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.subsystems.DriveController;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
+import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
+import org.firstinspires.ftc.teamcode.subsystems.TransferController;
+import org.firstinspires.ftc.teamcode.subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+
+/**
+ * The V2 robot's hardware: mecanum drive, ONE pollen shooter on a two-servo turret, an intake
+ * motor and a transfer motor. Built from one HardwareMap by the V2 teleop and the sim tests.
+ *
+ * The V1 robot (two shooters, two gates, flower bar) stays in {@link BioHorsRobot} until the
+ * autos move over.
+ */
+public class BioHorsV2Robot {
+
+    public final DriveController drive;
+    public final IntakeController intake;
+    public final TransferController transfer;
+    public final IntakeCurrentSensor intakeFull;
+    public final ShooterController shooter;
+    public final TurretController turret;
+
+    /** The Pinpoint, for its device status. Null if the config has none. */
+    public final GoBildaPinpointDriver pinpoint;
+
+    public BioHorsV2Robot(HardwareMap hardwareMap, Telemetry telemetry) {
+        for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+        }
+
+        DcMotor frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        DcMotor backLeft = hardwareMap.get(DcMotor.class, "backLeft");
+        DcMotor frontRight = hardwareMap.get(DcMotor.class, "frontRight");
+        DcMotor backRight = hardwareMap.get(DcMotor.class, "backRight");
+        DcMotorEx intakeMotor = hardwareMap.get(DcMotorEx.class, V2Constants.INTAKE_NAME);
+        DcMotor transferMotor = hardwareMap.get(DcMotor.class, V2Constants.TRANSFER_NAME);
+        DcMotor shooterMotor = hardwareMap.get(DcMotor.class, V2Constants.SHOOTER_NAME);
+        Servo turretLeft = hardwareMap.get(Servo.class, V2Constants.TURRET_LEFT_NAME);
+        Servo turretRight = hardwareMap.get(Servo.class, V2Constants.TURRET_RIGHT_NAME);
+
+        GoBildaPinpointDriver pp = null;
+        try {
+            pp = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        } catch (Exception ignored) {
+        }
+        pinpoint = pp;
+        VoltageSensor battery = null;
+        try {
+            battery = hardwareMap.voltageSensor.iterator().next();
+        } catch (Exception ignored) {
+        }
+
+        // Drive directions: the same as pedro/Constants. NEEDS MEASUREMENT on V2 (the drive motors
+        // were remounted): run the Pedro Mecanum Tuner and copy what it finds into both places.
+        frontLeft.setDirection(DcMotor.Direction.REVERSE);
+        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        frontRight.setDirection(DcMotor.Direction.FORWARD);
+        backRight.setDirection(DcMotor.Direction.FORWARD);
+        for (DcMotor m : new DcMotor[] {frontLeft, backLeft, frontRight, backRight}) {
+            m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+            m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        }
+        intakeMotor.setDirection(V2Constants.INTAKE_DIRECTION);
+        transferMotor.setDirection(V2Constants.TRANSFER_DIRECTION);
+        shooterMotor.setDirection(V2Constants.SHOOTER_DIRECTION);
+        intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        transferMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        drive = new DriveController(frontLeft, frontRight, backLeft, backRight);
+        intake = new IntakeController(intakeMotor);
+        transfer = new TransferController(transferMotor);
+        intakeFull = new IntakeCurrentSensor(intakeMotor);
+        shooter = new ShooterController(MechanismConstants.POLLEN_SHOOTER, shooterMotor, telemetry, battery);
+        turret = new TurretController(turretLeft, turretRight);
+    }
+
+    /** Once per loop: the shooter's velocity loop, the turret estimate and the full check. */
+    public void updateMechanisms() {
+        intakeFull.update(intake.getPower());
+        shooter.update();
+        turret.update();
+    }
+
+    /** Everything off and the turret centred. Call when the OpMode stops. */
+    public void stop() {
+        drive.stop();
+        intake.stop();
+        transfer.stop();
+        shooter.setShooterOn(false);
+        shooter.update();
+        turret.setAngleDeg(0.0);
+    }
+}

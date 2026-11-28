@@ -1,0 +1,111 @@
+package org.firstinspires.ftc.teamcode.subsystems;
+
+import com.bylazar.configurables.annotations.Configurable;
+
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
+
+/**
+ * The V2 robot's mechanism names and numbers: ONE pollen shooter on a turret, an intake motor
+ * (first two stages) and a transfer motor (the rest). No nectar shooter.
+ *
+ * The shooter's own speed and gains are still {@link MechanismConstants#POLLEN_SHOOTER} (same
+ * motor model); re-run the Shooter Tuner on V2 before trusting them.
+ *
+ * Every number carries a provenance label (see AGENTS.md). Nothing V2-specific is measured yet.
+ */
+@Configurable
+public final class V2Constants {
+
+    private V2Constants() {
+    }
+
+    // ===== Hardware map names (must match the V2 Robot Controller config) =====
+    // NEEDS CONFIRMATION: add these to the V2 configuration on the Control Hub by these names.
+    public static final String INTAKE_NAME = "intake";
+    public static final String TRANSFER_NAME = "transfer";
+    public static final String SHOOTER_NAME = "shooter";
+    public static final String TURRET_LEFT_NAME = "turretLeft";
+    public static final String TURRET_RIGHT_NAME = "turretRight";
+
+    // ===== Motor directions (+ power = pulling in / feeding toward the shooter) =====
+    // NEEDS MEASUREMENT: run each on the robot and flip as needed.
+    public static DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    public static DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+
+    // ===== Turret gearing =====
+    // Two goBILDA torque servos, each with a big spur gear, both meshing ONE small pinion on a hex
+    // shaft. A 25 T helical gear on that shaft drives the 100 T helical ring on the turret.
+    // Both servos mesh the same pinion, so they turn the same way as each other.
+    public static final double SERVO_GEAR_TEETH = 80;       // NEEDS CONFIRMATION (the team said 80; earlier 82)
+    public static final double PINION_TEETH = 20;           // NEEDS CONFIRMATION (the team said 20; earlier 22)
+    public static final double HELICAL_PINION_TEETH = 25;   // MEASURED FROM CAD: STEP "25R@30.00 m=1.7325", 53.5 mm OD
+    public static final double TURRET_RING_TEETH = 100;     // MEASURED FROM CAD: STEP "100R@30.00 m=1.7325", 203.5 mm OD
+    /** Turret degrees per servo degree: (80/20) x (25/100) = 1.0 with the numbers above. */
+    public static final double TURRET_DEG_PER_SERVO_DEG =
+            (SERVO_GEAR_TEETH / PINION_TEETH) * (HELICAL_PINION_TEETH / TURRET_RING_TEETH);
+
+    // ===== Turret servos (goBILDA 2000-series dual-mode torque servo, servo mode) =====
+    /** Servo travel over its full 0..1 command, degrees. SPEC: 300 deg on a 500-2500 us pulse. */
+    public static final double SERVO_RANGE_DEG = 300.0;
+    public static final double SERVO_PWM_LOW_US = 500.0;    // SPEC (goBILDA 2000 series)
+    public static final double SERVO_PWM_HIGH_US = 2500.0;  // SPEC (goBILDA 2000 series)
+    /** Both servos are bolted the same way up (CAD), so neither is reversed. NEEDS CONFIRMATION. */
+    public static Servo.Direction TURRET_LEFT_DIRECTION = Servo.Direction.FORWARD;
+    public static Servo.Direction TURRET_RIGHT_DIRECTION = Servo.Direction.FORWARD;
+
+    /** Servo position with the shooter pointing straight forward (turret 0 deg). PLACEHOLDER:
+     *  mid-travel. Set it on the robot: command 0 deg and adjust until the shooter faces forward. */
+    public static double TURRET_CENTRE_POS = 0.5;
+    /** Added to the RIGHT servo's position only, so the two agree and stop fighting through the
+     *  pinion. SET BY HAND on the robot: command 0 deg, unplug the right servo, read where the left
+     *  one holds the turret, plug it back and trim until the turret does not move and neither servo
+     *  hums. 0 = no trim. PLACEHOLDER. */
+    public static double TURRET_RIGHT_TRIM_POS = 0.0;
+    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward). Keep wires and the
+     *  frame clear. PLACEHOLDER: 20 deg inside the 300 deg servo travel at each end. */
+    public static double TURRET_MIN_DEG = -130.0;
+    public static double TURRET_MAX_DEG = 130.0;
+    /** Within this many degrees of the command counts as on target. PLACEHOLDER. */
+    public static double TURRET_ON_TARGET_DEG = 2.0;
+    /** How fast the turret really turns, deg/s, used only to judge when it has arrived (a servo
+     *  reports no position). SPEC-derived: goBILDA torque servo ~0.25 s per 60 deg at 6 V = 240 deg/s,
+     *  times TURRET_DEG_PER_SERVO_DEG. NEEDS MEASUREMENT: time a full sweep with the turret on. */
+    public static double TURRET_SPEED_DEG_PER_S = 240.0;
+    /** Where the turret's pivot sits from the drive centre, inches (robot frame: +x forward, +y
+     *  left). PLACEHOLDER: at the centre. Measure from CAD. */
+    public static double TURRET_X_OFFSET_IN = 0.0;
+    public static double TURRET_Y_OFFSET_IN = 0.0;
+
+    // ===== Transfer =====
+    /** Transfer power while firing (feeds the shooter), [0, 1]. PLACEHOLDER. */
+    public static double TRANSFER_FEED_POWER = 1.0;
+    /** Transfer power while intaking but not firing, [0, 1]. 0 keeps the pollen off the flywheel.
+     *  PLACEHOLDER: raise it if pollen must be pulled up the stages to stack four. */
+    public static double TRANSFER_INTAKE_POWER = 0.0;
+
+    // ===== Full-hopper detection from the intake motor's current (IntakeCurrentSensor) =====
+    // Four pollen stack back to the intake rollers and press on them, so the intake motor draws
+    // more current. Fewer than four sit in the transfer stages and barely load the intake, so
+    // this tells FULL / NOT FULL, not a count.
+    public static final int HOPPER_CAPACITY = 4;            // SET BY HAND: confirmed by the team
+    /** Filtered intake current running inward with NO pollen aboard, amps. PLACEHOLDER: read
+     *  "Intake amps" on the robot with the hopper empty. */
+    public static double INTAKE_EMPTY_AMPS = 1.5;
+    /** Filtered intake current running inward with FOUR pollen stacked, amps. PLACEHOLDER: read
+     *  "Intake amps" with four aboard. Must be above INTAKE_EMPTY_AMPS. */
+    public static double INTAKE_FULL_AMPS = 3.5;
+    /** Read only while the intake runs inward at least this hard: the amps above are read at full
+     *  power. SET BY HAND. */
+    public static double INTAKE_SENSE_MIN_POWER = 0.9;
+    /** Ignore this long after the intake starts: a motor starting from rest draws near stall
+     *  current, which looks exactly like a full hopper. PLACEHOLDER: NEEDS MEASUREMENT (watch "Intake
+     *  amps" settle after starting empty). */
+    public static double INTAKE_SENSE_SETTLE_S = 0.4;
+    /** A change of verdict must hold this long before it is believed. CARRIED OVER: MAINHORS26's
+     *  SPEED_STABLE_HOLD_SECONDS. */
+    public static double INTAKE_SENSE_DEBOUNCE_S = 0.15;
+    /** Current smoothing per loop, 0..1 (1 = no smoothing). PLACEHOLDER. */
+    public static double INTAKE_SENSE_FILTER_ALPHA = 0.3;
+}

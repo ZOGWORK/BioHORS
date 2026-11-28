@@ -39,13 +39,19 @@ public class Constants {
     // ---- Pinpoint localizer config (2 odometry pods) ----
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        // MEASURED: Pedro Pinpoint Tuner on the robot, 2026-11-05 (pod type, both directions and
-        // both offsets, inches). The CAD guesses it replaced: x -2.84, y -5.1.
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(-0.03132589454725972);
-        c.yPodOffset.set(-4.65472814604992);
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        // V2 ROBOT, APPROX from the team's CAD bottom view (2026-11-28): the pods moved. Scaled by
+        // the 18 in frame (~53.6 px/in), drive centre midway between the wheels. Assumes the intake
+        // end (where the pollen stick out) is the FRONT and that a bottom view mirrors left/right.
+        //   X (forward) pod: ~6.2 in to the LEFT of centre, ~2.2 in forward.
+        //   Y (strafe) pod:  ~2.1 in FORWARD of centre, ~6.2 in to the right.
+        // NEEDS MEASUREMENT: run the Pedro Pinpoint Tuner on V2 and replace both offsets and both
+        // directions. If either assumption is wrong the SIGN of that offset flips.
+        // V1, MEASURED by the tuner on 2026-11-05 (robot retired): x -0.0313, y -4.6547.
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // CARRIED OVER (same pods)
+        c.xPodOffset.set(6.2);   // APPROX
+        c.yPodOffset.set(2.1);   // APPROX
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // CARRIED OVER: NEEDS MEASUREMENT
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // CARRIED OVER: NEEDS MEASUREMENT
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });

@@ -26,6 +26,11 @@ public class IntakeController {
         this.intakeRight = intakeRight;
     }
 
+    /** V2: one intake motor. */
+    public IntakeController(DcMotor intake) {
+        this(intake, null);
+    }
+
     /** Pull in. */
     public void intake() {
         setPower(INTAKE_POWER);
@@ -44,7 +49,7 @@ public class IntakeController {
     public void setPower(double power) {
         this.power = power;
         intakeLeft.setPower(power);
-        intakeRight.setPower(power);
+        if (intakeRight != null) intakeRight.setPower(power);
     }
 
     /** The power last given to both motors (+ = pulling in). */
