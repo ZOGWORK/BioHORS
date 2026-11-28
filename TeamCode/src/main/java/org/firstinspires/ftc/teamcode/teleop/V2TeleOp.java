@@ -6,6 +6,7 @@ import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
@@ -24,15 +25,18 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  *   Left stick ............ drive (forward / strafe); right stick X turns
  *   Left trigger (hold) ... AIM: the turret tracks our hive's cell on this half of the field and
  *                           the shooter spins up. Released: the turret returns to forward.
- *   Right bumper (hold) ... FIRE: run the transfer into the shooter. The driver decides; the
+ *   Right bumper (hold) ... FIRE: open the gate and run the transfer into the shooter. The driver decides; the
  *                           telemetry says READY when the shooter is at speed and the turret on target.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
  *   A (hold) .............. outtake: intake and transfer both run out
  *   Dpad down ............. shooter on / off without aiming
+ *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
+ *                           RESET_HOLD_S): the pose snaps to it, the turret centres, and both lights
+ *                           blink BLUE three times, then go back to purple / green.
  *   Dpad left / right ..... shooter target rpm - / +
  * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up).
  *
- * The rumble on FULL comes from the intake current (IntakeCurrentSensor): calibrate
+ * Both indicator lights are PURPLE, and GREEN with four pollen aboard. That and the rumble come from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
 @Configurable
@@ -68,6 +72,8 @@ public class V2TeleOp extends LinearOpMode {
         boolean shooterToggled = false;
         boolean wasFull = false;
         boolean dpadDownLast = false, dpadLeftLast = false, dpadRightLast = false;
+        boolean xLast = false, xArmed = false;
+        ElapsedTime xHold = new ElapsedTime();
 
         while (opModeIsActive()) {
             localizer.update();
@@ -76,10 +82,29 @@ public class V2TeleOp extends LinearOpMode {
 
             robot.drive.setDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x, 1.0);
 
-            // ----- Turret + shooter -----
+            // ----- X held RESET_HOLD_S in the reset corner (the same spot as V1): the pose becomes
+            // the reset spot, the turret centres, and both lights blink blue three times. -----
+            boolean xNow = gamepad1.x;
+            if (xNow && !xLast) {
+                xHold.reset();
+                xArmed = true;
+            }
+            if (!xNow) xArmed = false;
+            if (xArmed && xHold.seconds() >= MainHorsTeleOp.RESET_HOLD_S) {
+                xArmed = false;
+                localizer.setPose(MainHorsTeleOp.resetPose(alliance));
+                pose = localizer.pose();
+                robot.lights.blinkBlue();
+                gamepad1.rumble(120);
+            }
+            xLast = xNow;
+
+            // ----- Turret + shooter (the turret stays centred while the reset blink runs) -----
             boolean aiming = gamepad1.left_trigger > TRIGGER;
             boolean reachable = true;
-            if (aiming) {
+            if (robot.lights.isBlinking()) {
+                robot.turret.setAngleDeg(0.0);
+            } else if (aiming) {
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
                 reachable = robot.turret.aimAt(pose.x(), pose.y(), pose.heading(), target[0], target[1]);
             } else {
@@ -101,6 +126,7 @@ public class V2TeleOp extends LinearOpMode {
                 if (firing) robot.transfer.feed();
                 else robot.transfer.setPower(intaking ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
+            robot.gate.setClosed(!firing);   // only open while firing
             if (firing) robot.intakeFull.emptied();
 
             robot.updateMechanisms();

@@ -217,8 +217,10 @@ the wrong reason costs the team more than a plain stop does.
 - **V2 robot (2026-11-28, replacing the one above):** ONE pollen shooter (`shooter`) on a turret
   turned by two geared goBILDA torque servos (`turretLeft`, `turretRight`: 80 T gears -> 20 T pinion,
   25 T helical -> 100 T ring, so 1:1), an intake motor (`intake`, stages 1-2) and a transfer motor
-  (`transfer`, the rest). No nectar shooter. Code: `robot/BioHorsV2Robot`, `subsystems/V2Constants`,
-  `TurretController`, `TransferController`, `IntakeCurrentSensor` (FULL from the intake's current),
+  (`transfer`, the rest), ONE gate (`gate`), and two goBILDA RGB indicator lights (`lightLeft`,
+  `lightRight`, servo ports: purple, green with four pollen, three blue blinks on the hold-X reset).
+  No nectar shooter. Code: `robot/BioHorsV2Robot`, `subsystems/V2Constants`,
+  `TurretController`, `TransferController`, `IndicatorLights`, `IntakeCurrentSensor` (FULL from the intake's current),
   `teleop/V2TeleOp`. The Pinpoint offsets in `pedro/Constants` are V2 estimates from CAD. The V1
   classes below stay until the autos move to V2.
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):

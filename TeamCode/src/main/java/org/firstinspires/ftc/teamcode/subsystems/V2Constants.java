@@ -24,6 +24,10 @@ public final class V2Constants {
     // NEEDS CONFIRMATION: add these to the V2 configuration on the Control Hub by these names.
     public static final String INTAKE_NAME = "intake";
     public static final String TRANSFER_NAME = "transfer";
+    public static final String GATE_NAME = "gate";
+    /** The two goBILDA RGB indicator lights (3118-0808-0002), each on a servo port. */
+    public static final String LIGHT_LEFT_NAME = "lightLeft";
+    public static final String LIGHT_RIGHT_NAME = "lightRight";
     public static final String SHOOTER_NAME = "shooter";
     public static final String TURRET_LEFT_NAME = "turretLeft";
     public static final String TURRET_RIGHT_NAME = "turretRight";
@@ -78,12 +82,35 @@ public final class V2Constants {
     public static double TURRET_X_OFFSET_IN = 0.0;
     public static double TURRET_Y_OFFSET_IN = 0.0;
 
+    // ===== Gate (one, in front of the shooter) =====
+    /** CARRIED OVER from V1's pollen gate (SET BY HAND 2026-11-05): NEEDS MEASUREMENT on V2's gate. */
+    public static double GATE_OPEN = 0.485;
+    public static double GATE_CLOSED = 0.35;
+
+    // ===== Indicator lights (goBILDA RGB Indicator Light, PWM) =====
+    // SPEC (goBILDA Product Insight #4 for 3118-0808-0002): servo positions for the SDK's DEFAULT
+    // 600-2400 us pulse, so the light's port must NOT get a wider PWM range. 0.0 off, 0.277 red,
+    // 0.333 orange, 0.388 yellow, 0.444 sage, 0.500 green, 0.555 azure, 0.611 blue, 0.666 indigo,
+    // 0.722 violet, 1.0 white.
+    /** Default colour: fewer than four pollen (or not known). Violet, goBILDA's purple. SPEC. */
+    public static double LIGHT_PURPLE = 0.722;
+    /** Four pollen aboard (the intake current says FULL). SPEC. */
+    public static double LIGHT_GREEN = 0.500;
+    /** Turret reset blink colour. SPEC. */
+    public static double LIGHT_BLUE = 0.611;
+    /** Between blinks. SPEC. */
+    public static double LIGHT_OFF = 0.0;
+    /** Turret reset: blue this many times, then back to purple / green. SET BY HAND (the team). */
+    public static int LIGHT_BLINK_COUNT = 3;
+    public static double LIGHT_BLINK_ON_S = 0.15;   // PLACEHOLDER: change if it is hard to see
+    public static double LIGHT_BLINK_OFF_S = 0.15;  // PLACEHOLDER
+
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]. PLACEHOLDER. */
     public static double TRANSFER_FEED_POWER = 1.0;
-    /** Transfer power while intaking but not firing, [0, 1]. 0 keeps the pollen off the flywheel.
-     *  PLACEHOLDER: raise it if pollen must be pulled up the stages to stack four. */
-    public static double TRANSFER_INTAKE_POWER = 0.0;
+    /** Transfer power while intaking but not firing, [0, 1]: pulls pollen up the stages so four
+     *  stack against the closed gate. PLACEHOLDER: lower it if the pollen jam against the gate. */
+    public static double TRANSFER_INTAKE_POWER = 1.0;
 
     // ===== Full-hopper detection from the intake motor's current (IntakeCurrentSensor) =====
     // Four pollen stack back to the intake rollers and press on them, so the intake motor draws

@@ -10,6 +10,8 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.subsystems.DriveController;
+import org.firstinspires.ftc.teamcode.subsystems.GateController;
+import org.firstinspires.ftc.teamcode.subsystems.IndicatorLights;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
@@ -33,6 +35,9 @@ public class BioHorsV2Robot {
     public final IntakeCurrentSensor intakeFull;
     public final ShooterController shooter;
     public final TurretController turret;
+    public final GateController gate;
+    /** Both RGB indicator lights: purple, green when four pollen are aboard. */
+    public final IndicatorLights lights;
 
     /** The Pinpoint, for its device status. Null if the config has none. */
     public final GoBildaPinpointDriver pinpoint;
@@ -51,6 +56,9 @@ public class BioHorsV2Robot {
         DcMotor shooterMotor = hardwareMap.get(DcMotor.class, V2Constants.SHOOTER_NAME);
         Servo turretLeft = hardwareMap.get(Servo.class, V2Constants.TURRET_LEFT_NAME);
         Servo turretRight = hardwareMap.get(Servo.class, V2Constants.TURRET_RIGHT_NAME);
+        Servo gateServo = hardwareMap.get(Servo.class, V2Constants.GATE_NAME);
+        Servo lightLeft = hardwareMap.get(Servo.class, V2Constants.LIGHT_LEFT_NAME);
+        Servo lightRight = hardwareMap.get(Servo.class, V2Constants.LIGHT_RIGHT_NAME);
 
         GoBildaPinpointDriver pp = null;
         try {
@@ -86,6 +94,8 @@ public class BioHorsV2Robot {
         intakeFull = new IntakeCurrentSensor(intakeMotor);
         shooter = new ShooterController(MechanismConstants.POLLEN_SHOOTER, shooterMotor, telemetry, battery);
         turret = new TurretController(turretLeft, turretRight);
+        gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
+        lights = new IndicatorLights(lightLeft, lightRight);
     }
 
     /** Once per loop: the shooter's velocity loop, the turret estimate and the full check. */
@@ -93,6 +103,7 @@ public class BioHorsV2Robot {
         intakeFull.update(intake.getPower());
         shooter.update();
         turret.update();
+        lights.update(intakeFull.isFull());
     }
 
     /** Everything off and the turret centred. Call when the OpMode stops. */
@@ -103,5 +114,6 @@ public class BioHorsV2Robot {
         shooter.setShooterOn(false);
         shooter.update();
         turret.setAngleDeg(0.0);
+        gate.setClosed(true);
     }
 }
