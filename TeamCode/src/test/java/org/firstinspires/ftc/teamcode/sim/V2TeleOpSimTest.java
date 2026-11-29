@@ -1,0 +1,213 @@
+package org.firstinspires.ftc.teamcode.sim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.horizon36596.simloop.fakehardware.FakeServo;
+import org.horizon36596.simloop.opmode.GamepadScript;
+import org.horizon36596.simloop.opmode.OpModePhase;
+import org.horizon36596.simloop.opmode.OpModeRunResult;
+import org.horizon36596.simloop.opmode.OpModeRunner;
+import org.horizon36596.simloop.sim.FakeTimer;
+import org.horizon36596.simloop.sim.SimElapsedTime;
+import org.horizon36596.simloop.simclock.SimClockLoader;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/**
+ * The V2 teleop, run unchanged in SimLoop against fake V2 hardware with scripted gamepads: both
+ * RGB lights, the gate and the turret, end to end through BioHorsV2Robot and the real hardware
+ * names. IndicatorLightsTest checks the light logic alone; this checks that the teleop wires it up.
+ *
+ * Every assertion is on what the fake devices were last commanded (a light shows the pulse it is
+ * sent), sampled after each loop.
+ */
+class V2TeleOpSimTest {
+
+    // goBILDA's chart for 3118-0808-0002 (SPEC), repeated here on purpose so a wrong value in
+    // V2Constants cannot also be in the expectation.
+    static final double PURPLE = 0.722;
+    static final double GREEN = 0.500;
+    static final double BLUE = 0.611;
+    static final double OFF = 0.0;
+
+    /** Four stacked pollen pressing on the rollers, fraction of motor torque. PLACEHOLDER (as IntakeCurrentSensorTest). */
+    static final double FULL_LOAD = 0.25;
+    static final int INIT_LOOP_TICKS = 25;
+
+    @AfterEach
+    void clearBlackboard() {
+        OpMode.blackboard.clear();
+    }
+
+    /** One loop's worth of what the devices were commanded. */
+    static final class Sample {
+        final double lightLeft, lightRight, gate, turretLeft, turretRight;
+        final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
+
+        Sample(double lightLeft, double lightRight, double gate, double turretLeft, double turretRight,
+               double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
+            this.lightLeft = lightLeft;
+            this.lightRight = lightRight;
+            this.gate = gate;
+            this.turretLeft = turretLeft;
+            this.turretRight = turretRight;
+            this.lightLowUs = lightLowUs;
+            this.lightHighUs = lightHighUs;
+            this.turretLowUs = turretLowUs;
+            this.turretHighUs = turretHighUs;
+        }
+
+        double lightLeft() { return lightLeft; }
+        double lightRight() { return lightRight; }
+        double gate() { return gate; }
+        double turretLeft() { return turretLeft; }
+        double lightLowUs() { return lightLowUs; }
+        double lightHighUs() { return lightHighUs; }
+        double turretLowUs() { return turretLowUs; }
+        double turretHighUs() { return turretHighUs; }
+    }
+
+    @Test
+    void bothLightsArePurpleThenGreenWithFourPollenThenPurpleAfterFiring() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.EMPTY_AMPS, BioHorsV2Sim.steadyIntakeAmps(0.0));
+        OpMode.blackboard.put(ConfiguredV2TeleOp.FULL_AMPS, BioHorsV2Sim.steadyIntakeAmps(FULL_LOAD));
+
+        // Intake the whole time. Ticks 90-179: four pollen stacked (the intake is loaded).
+        // Ticks 180-199: RB fires them, so the load goes.
+        List<Sample> s = run(sim, 250, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.right_trigger = 1f;
+            g1.right_bumper = tick >= 180 && tick < 200;
+        }, tick -> sim.setIntakeLoad(tick >= 90 && tick < 180 ? FULL_LOAD : 0.0));
+
+        assertBoth(s.get(0), PURPLE, "purple from the first loop");
+        assertBoth(s.get(85), PURPLE, "intaking with fewer than four: purple");
+        assertBoth(s.get(175), GREEN, "four aboard: green");
+        assertBoth(s.get(240), PURPLE, "fired: back to purple");
+        for (int i = 0; i < s.size(); i++) {
+            assertEquals(s.get(i).lightLeft(), s.get(i).lightRight(), 1e-9, "both lights agree at tick " + i);
+        }
+
+        assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
+        assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while RB fires");
+        assertEquals(V2Constants.GATE_CLOSED, s.get(240).gate(), 1e-9, "gate closed again after");
+
+        // The turret's servos get the wide 500-2500 us range; the lights must keep the SDK default
+        // 600-2400 us, or every colour on goBILDA's chart shifts.
+        Sample last = s.get(s.size() - 1);
+        assertEquals(600.0, last.lightLowUs(), 1e-6, "light pulse range low");
+        assertEquals(2400.0, last.lightHighUs(), 1e-6, "light pulse range high");
+        assertEquals(V2Constants.SERVO_PWM_LOW_US, last.turretLowUs(), 1e-6, "turret pulse range low");
+        assertEquals(V2Constants.SERVO_PWM_HIGH_US, last.turretHighUs(), 1e-6, "turret pulse range high");
+    }
+
+    @Test
+    void holdingXBlinksBothLightsBlueThreeTimesWithTheTurretCentredThenPurple() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Aim the whole time, so the turret is off centre unless the reset holds it. X held 0.8 s.
+        List<Sample> s = run(sim, 250, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.left_trigger = 1f;
+            g1.x = tick >= 50 && tick < 90;
+        }, null);
+
+        double centre = V2Constants.TURRET_CENTRE_POS;
+        assertTrue(Math.abs(s.get(45).turretLeft() - centre) > 0.02,
+                "aiming before the reset turns the turret off centre: " + s.get(45).turretLeft());
+        assertBoth(s.get(45), PURPLE, "purple before the reset");
+
+        int blueOnsets = 0;
+        int firstBlink = -1, lastBlink = -1;
+        boolean wasBlue = false;
+        for (int i = 0; i < s.size(); i++) {
+            Sample t = s.get(i);
+            assertEquals(t.lightLeft(), t.lightRight(), 1e-9, "both lights blink together at tick " + i);
+            boolean blue = t.lightLeft() == BLUE;
+            boolean blinking = blue || t.lightLeft() == OFF;
+            if (blue && !wasBlue) blueOnsets++;
+            wasBlue = blue;
+            if (blinking) {
+                if (firstBlink < 0) firstBlink = i;
+                lastBlink = i;
+                assertEquals(centre, t.turretLeft(), 1e-9, "turret held centred while blinking, tick " + i);
+            }
+        }
+        assertEquals(3, blueOnsets, "three separate blue blinks");
+        // X went down at tick 50; RESET_HOLD_S (0.5 s) later the reset fires.
+        assertTrue(firstBlink >= 74 && firstBlink <= 78, "the blink starts once X is held 0.5 s, at tick " + firstBlink);
+        assertBoth(s.get(lastBlink + 5), PURPLE, "back to purple after the blinks");
+        assertTrue(Math.abs(s.get(240).turretLeft() - centre) > 0.02, "and the turret aims again");
+    }
+
+    @Test
+    void tappingXDoesNotBlink() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.x = tick >= 20 && tick < 30;   // 0.2 s
+        }, null);
+        for (int i = 0; i < s.size(); i++) {
+            assertFalse(s.get(i).lightLeft() == BLUE || s.get(i).lightLeft() == OFF, "a tap must not blink, tick " + i);
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static void assertBoth(Sample t, double position, String why) {
+        assertEquals(position, t.lightLeft(), 1e-9, "left light: " + why);
+        assertEquals(position, t.lightRight(), 1e-9, "right light: " + why);
+    }
+
+    private static void startAt(BioHorsV2Sim sim, double x, double y, double h) {
+        sim.placeAt(x, y, h);
+        OpMode.blackboard.put("biohors.alliance", "RED");
+        OpMode.blackboard.put("biohors.pose", new double[] {x, y, h});
+        OpMode.blackboard.put("biohors.poseTimer", new SimElapsedTime(new FakeTimer()));
+    }
+
+    /** Runs the teleop; returns one sample per ACTIVE loop. {@code beforeTick} sets the world. */
+    private static List<Sample> run(BioHorsV2Sim sim, int activeTicks, GamepadScript gamepads, IntConsumer beforeTick) {
+        List<Sample> samples = new ArrayList<>();
+        final OpModePhase[] phase = {OpModePhase.INIT};
+        final int[] tick = {0};
+        OpModeRunResult result = OpModeRunner.forTeamClass(ConfiguredV2TeleOp.CLASS, sim.hardwareMap)
+                .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
+                .keepBlackboard(true)
+                .initLoopTicks(INIT_LOOP_TICKS)
+                .activeTicks(activeTicks)
+                .gamepads((p, t, g1, g2) -> {
+                    phase[0] = p;
+                    tick[0] = t;
+                    if (p == OpModePhase.ACTIVE && beforeTick != null) beforeTick.accept(t);
+                    gamepads.apply(p, t, g1, g2);
+                })
+                .eachTick(dt -> {
+                    sim.step(dt);
+                    if (phase[0] == OpModePhase.ACTIVE) samples.add(sample(sim));
+                })
+                .run();
+        assertEquals(activeTicks, samples.size(), "one sample per active loop");
+        return samples;
+    }
+
+    private static Sample sample(BioHorsV2Sim sim) {
+        FakeServo l = sim.lightLeft;
+        FakeServo t = sim.turretLeft;
+        return new Sample(sim.lightLeft.getPosition(), sim.lightRight.getPosition(), sim.gate.getPosition(),
+                sim.turretLeft.getPosition(), sim.turretRight.getPosition(),
+                l.getPwmRange().usPulseLower, l.getPwmRange().usPulseUpper,
+                t.getPwmRange().usPulseLower, t.getPwmRange().usPulseUpper);
+    }
+}
