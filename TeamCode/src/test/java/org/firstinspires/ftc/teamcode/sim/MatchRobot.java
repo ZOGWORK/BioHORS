@@ -69,4 +69,12 @@ interface MatchRobot {
      * check for that case.
      */
     double[] autoIntakePowers();
+
+    /**
+     * This robot's own AdvantageScope model parts (Field/RobotComponents), in its config.json order,
+     * with the pollen flywheel turned spinRad; null to use BiobuzzMatch's V1 parts (Robot_BioHORS).
+     */
+    default org.psilynx.psikit.core.wpi.math.Pose3d[] robotComponents(double pollenSpinRad) {
+        return null;
+    }
 }

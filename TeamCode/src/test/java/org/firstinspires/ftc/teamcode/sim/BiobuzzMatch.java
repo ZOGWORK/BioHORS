@@ -822,12 +822,17 @@ public final class BiobuzzMatch {
             trail.add(AdvantageScopeFrame.pose2d(x, y, h));
             Logger.recordOutput("Auto/DrivenPath", Pose2d.struct, trail.toArray(new Pose2d[0]));
         }
-        Pose3d[] components = robotComponents(pollenSpinRad, nectarSpinRad, intakeSpinRad,
-                flowerBarAngleRad(sim.flowerLeftPosition()));
-        Logger.recordOutput("Field/RobotComponents", components);
-        // The angles AdvantageScope is given, read back off the poses it draws (first intake axle, bar).
-        Logger.recordOutput("Viz/intakeSpinDeg", Math.toDegrees(angleAboutY(components[2])));
-        Logger.recordOutput("Viz/flowerBarDeg", Math.toDegrees(angleAboutY(components[components.length - 1])));
+        Pose3d[] own = sim.robotComponents(pollenSpinRad);
+        if (own != null) {
+            Logger.recordOutput("Field/RobotComponents", own);
+        } else {
+            Pose3d[] components = robotComponents(pollenSpinRad, nectarSpinRad, intakeSpinRad,
+                    flowerBarAngleRad(sim.flowerLeftPosition()));
+            Logger.recordOutput("Field/RobotComponents", components);
+            // The angles AdvantageScope is given, read back off the poses it draws (first intake axle, bar).
+            Logger.recordOutput("Viz/intakeSpinDeg", Math.toDegrees(angleAboutY(components[2])));
+            Logger.recordOutput("Viz/flowerBarDeg", Math.toDegrees(angleAboutY(components[components.length - 1])));
+        }
         List<Pose3d> pieces = new ArrayList<>();
         for (double[] p : loosePollen) pieces.add(AdvantageScopeFrame.piece(p[0], p[1], p[2]));
         for (Flower f : flowers) {

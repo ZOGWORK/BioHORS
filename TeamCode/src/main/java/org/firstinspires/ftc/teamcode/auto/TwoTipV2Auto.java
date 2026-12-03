@@ -131,7 +131,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             return;
         }
         matchTimer.reset();
-        robot.shooter.setTargetRpm(MechanismConstants.AUTO_POLLEN_RPM);
+        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM);
         robot.shooter.setShooterOn(true);
         enter(State.SHOOT_PRELOADS);
         while (opModeIsActive()) {

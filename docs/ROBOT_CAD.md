@@ -68,3 +68,14 @@ Read with OCP (cadquery-ocp): 871 parts, each placed by its assembly transform. 
 The hood angle is measured from vertical, as the team does: V1's 15 deg hood launched at 75 deg from
 the floor; V2's lowest, 22 deg, launches at 68 deg, a flatter arc.
 
+Hood sweep in physics (`V2HoodSweepTest`, 2026-12-03): single balls from the three V2 auto spots, then
+the whole auto. 22 deg has the widest exit-speed window that seats from every spot (200-216 in/s); the
+whole auto scores 16 at 22, 24 and 26 deg, 15 at 28 deg, and from 30 deg on no one speed seats from
+every spot. Speeds become rpm through the grip (`ShotModel.GRIP_EFFICIENCY`), still a PLACEHOLDER:
+film a shot before trusting `V2Constants.AUTO_SHOOTER_RPM`.
+
+AdvantageScope model (`advantagescope/Robot_BioHORS_V2`, `step_to_glb_v2.py`): robot frame forward =
+cadX - 6.775, left = cadY - 6.10, up = cadZ + 4.292 (the rollers' lowest point). Joints: turret
+(fwd -0.209, up 7.931, about +z), flywheel (fwd -0.756, up 11.261, about its axle, riding the turret),
+flower bar (fwd 7.483, up 5.197, about +y; the CAD shows it STOWED).
+

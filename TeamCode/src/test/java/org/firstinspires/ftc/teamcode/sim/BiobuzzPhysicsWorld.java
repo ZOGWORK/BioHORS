@@ -128,6 +128,8 @@ public final class BiobuzzPhysicsWorld {
      * intake mouth. The mouth itself is open, so a pollen reaches the intake trigger there; anywhere
      * else the robot pushes it.
      */
+    static final double MIN_PLATE_WIDTH_IN = 0.24;   // MEASURED FROM CAD: V2's bar plates
+
     public static RobotShape robotShape(Json robot) {
         return robotShape(robot, false);
     }
@@ -147,8 +149,10 @@ public final class BiobuzzPhysicsWorld {
                 (frameFront - back) / 2.0, width / 2.0, height / 2.0);
         if (barStowed) return new RobotShape(Collections.singletonList(chassis));
         // The bar out: its two side plates beside the opening, from the frame front to the bar tip.
-        double plateWidth = (width - mouthWidth) / 2.0;
-        double plateY = mouthWidth / 2.0 + plateWidth / 2.0;
+        // V2's mouth is the whole frame width: its plates (0.24 in, MEASURED FROM CAD, "Zeke Bar Plate
+        // V2") then sit just inside the frame's sides. For V1 this is the gap beside the mouth.
+        double plateWidth = Math.max((width - mouthWidth) / 2.0, MIN_PLATE_WIDTH_IN);
+        double plateY = width / 2.0 - plateWidth / 2.0;
         double plateX = (frameFront + tip) / 2.0, plateHalfX = (tip - frameFront) / 2.0;
         return new RobotShape(Arrays.asList(chassis,
                 OrientedBox.axisAligned("plateLeft", plateX, plateY, PLATE_HEIGHT_IN / 2.0,

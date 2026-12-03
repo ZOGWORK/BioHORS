@@ -94,9 +94,15 @@ public final class V2Constants {
      *  2026-12-03): 22 deg is V2's lowest (flattest) setting; the ball leaves 90 - 22 = 68 deg
      *  above the floor. (V1's fixed hood was 15 deg: MEASURED FROM CAD, a 75 deg launch.) */
     public static double HOOD_MIN_DEG = 22.0;
-    /** Hood servo position for the auto's shot. PLACEHOLDER: 0 = the 22 deg minimum. The shot
-     *  sweep (V2ShotSweepTest) picks the angle; set this once the servo's travel is measured. */
+    /** Hood servo position for the auto's shot: 0 = the 22 deg minimum (a 68 deg launch). SET FROM
+     *  SIM (V2HoodSweepTest, physics, 2026-12-03): 22 deg has the widest exit-speed window that
+     *  seats a ball from all three of the auto's spots; 30 deg and flatter have none. */
     public static double HOOD_AUTO_POS = 0.0;
+    /** The V2 auto's flywheel speed. SET FROM SIM (V2HoodSweepTest): the middle of the 200-216 in/s
+     *  window at 22 deg, at the PLACEHOLDER grip (ShotModel.GRIP_EFFICIENCY 0.5, a ball at half the
+     *  rim speed). NEEDS MEASUREMENT: film a shot, set the grip, re-run the sweep. (V1's 3100 rpm
+     *  overshoots every V2 spot in physics.) */
+    public static double AUTO_SHOOTER_RPM = 2800.0;
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-02, for now): open 0.5, closed 0. NEEDS MEASUREMENT on V2's gate. */

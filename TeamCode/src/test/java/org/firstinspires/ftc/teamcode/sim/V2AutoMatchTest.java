@@ -102,7 +102,30 @@ class V2AutoMatchTest {
         assertEquals(expected, blue.states, "BLUE states\n" + blue.report);
     }
 
+    /**
+     * The same auto in physics mode: every shot is a real ball into the physics hive, at the auto's
+     * V2Constants.AUTO_SHOOTER_RPM and hood (V2HoodSweepTest). Writes build/sim/v2-auto-&lt;alliance&gt;-physics.rlog
+     * for AdvantageScope (Robot_BioHORS_V2 model). At V1's 3100 rpm every shot overshoots (0 of 16).
+     */
+    @Test
+    void physicsScoresSixteenAndTipsTwiceAsRedAndBlue() throws IOException {
+        for (Alliance a : Alliance.values()) {
+            Run r = run(a, "physics", true);
+            System.out.print("PHYSICS" + r.report);
+            assertTrue(r.match.physics());
+            assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
+            assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
+            assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
+            assertTrue(r.match.unintendedContacts().isEmpty(), a + " physics contact: " + r.match.unintendedContacts());
+        }
+    }
+
     Run run(Alliance alliance, String suffix) throws IOException {
+        return run(alliance, suffix, false);
+    }
+
+    /** One run; physics: launches fly as real balls into the physics hive (BiobuzzMatch.usePhysics). */
+    static Run run(Alliance alliance, String suffix, boolean physics) throws IOException {
         File root = StateMachineAutoMatchTest.projectRoot();
         File assets = new File(root, "TeamCode/src/main/assets/autos");
         BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -115,6 +138,7 @@ class V2AutoMatchTest {
                 .flowerBarReach(FRAME_FRONT_IN, BAR_TIP_IN)
                 .scoringSpot(pose -> V2ShootingZone.inAnyZone(alliance, pose))
                 .flowerPickups(pickups);
+        if (physics) match.usePhysics();
         com.pedropathing.math.Pose start = AutoPoses.of(alliance, V2AutoPoses.START);
         sim.placeAt(start.x(), start.y(), start.heading());
 

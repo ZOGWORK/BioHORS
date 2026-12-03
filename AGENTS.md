@@ -229,8 +229,13 @@ the wrong reason costs the team more than a plain stop does.
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
   spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.7 s; one Pedro Bezier per leg,
   each with ONE heading interpolation. `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
-  writes `build/sim/v2-auto-<alliance>.trace.csv`; `tools/render_auto_video.py` turns that into the
-  GIFs in `docs/videos/`. The V1 classes below stay for the V1 sim tests.
+  writes `build/sim/v2-auto-<alliance>.trace.csv`; its physics test (real balls, real hive) writes
+  `build/sim/v2-auto-<alliance>-physics.rlog`. **Auto videos are AdvantageScope recordings** of that
+  log with the V2 robot model `advantagescope/Robot_BioHORS_V2` (built from the STEP by
+  `advantagescope/tools/step_to_glb_v2.py`, copied to `%APPDATA%/AdvantageScope/userAssets`; turret,
+  flywheel and flower bar move, logged by `BioHorsV2Sim.robotComponents`), not the GIFs. Hood: 22 deg
+  (`V2HoodSweepTest`, physics), auto flywheel `V2Constants.AUTO_SHOOTER_RPM` 2800 (SET FROM SIM at the
+  placeholder grip). The V1 classes below stay for the V1 sim tests.
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):
   - Drive: `frontLeft`, `backLeft`, `frontRight`, `backRight` (`frontLeft` and `backLeft` REVERSE in software, set by driving the V2 robot)
   - Intake: `intakeLeft`, `intakeRight`
