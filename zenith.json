@@ -10,7 +10,7 @@
     "dir": "TeamCode/src/main/assets/autos",
     "commandLibrary": "solverslib",
     "robotClass": "org.firstinspires.ftc.teamcode.zenith.BioHorsZenithRobot",
-    "preselectTeleOp": "MainHORS TeleOp"
+    "preselectTeleOp": "🐝 V2 TeleOp"
   },
   "codegen": {
     "package": "org.firstinspires.ftc.teamcode.zenith",

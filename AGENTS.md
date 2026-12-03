@@ -224,7 +224,7 @@ the wrong reason costs the team more than a plain stop does.
   `teleop/V2TeleOp`. The Pinpoint offsets in `pedro/Constants` are V2 estimates from CAD. The V1
   classes below stay until the autos move to V2.
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):
-  - Drive: `frontLeft`, `backLeft`, `frontRight`, `backRight` (only `frontLeft` REVERSE in software, set by driving the robot)
+  - Drive: `frontLeft`, `backLeft`, `frontRight`, `backRight` (`frontLeft` and `backLeft` REVERSE in software, set by driving the V2 robot)
   - Intake: `intakeLeft`, `intakeRight`
   - Shooters: `shooterRight` = pollen, `shooterLeft` = nectar (pollen side assumed, not yet confirmed)
   - Gates: `gateRight` = pollen, `gateLeft` = nectar (confirmed)

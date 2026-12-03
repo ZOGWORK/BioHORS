@@ -75,7 +75,7 @@ public class BioHorsV2Robot {
         // Drive directions: the same as pedro/Constants. NEEDS MEASUREMENT on V2 (the drive motors
         // were remounted): run the Pedro Mecanum Tuner and copy what it finds into both places.
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
-        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        backLeft.setDirection(DcMotor.Direction.REVERSE);   // MEASURED: driving the V2 robot, 2026-12-02
         frontRight.setDirection(DcMotor.Direction.FORWARD);
         backRight.setDirection(DcMotor.Direction.FORWARD);
         for (DcMotor m : new DcMotor[] {frontLeft, backLeft, frontRight, backRight}) {

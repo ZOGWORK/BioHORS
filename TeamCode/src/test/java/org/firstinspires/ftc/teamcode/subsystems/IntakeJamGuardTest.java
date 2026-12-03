@@ -59,13 +59,13 @@ class IntakeJamGuardTest {
         assertEquals(0, guard.jams());
     }
 
-    /** The team (2026-11-06): no flipping the intake on a short stall, only one over 5 s. */
+    /** The team (2026-12-02): no flipping the intake on a short stall, only one over 2 s. */
     @Test
     void aStallShorterThanTheDetectTimeNeverReverses() {
-        assertEquals(5.0, DETECT, 1e-12, "the team's 5 s");
+        assertEquals(2.0, DETECT, 1e-12, "the team's 2 s");
         assertEquals(-1, firstReverse(1.0), "running free first");
         load(JAM_TORQUE_FRACTION);
-        assertEquals(-1, firstReverse(DETECT - 0.1), "stalled 4.9 s: still pulling in");
+        assertEquals(-1, firstReverse(DETECT - 0.1), "stalled 1.9 s: still pulling in");
         load(0.0);
         assertEquals(-1, firstReverse(2.0), "it came free on its own: never reversed");
         assertEquals(0, guard.jams());
