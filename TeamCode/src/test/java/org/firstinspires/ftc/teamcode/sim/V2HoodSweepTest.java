@@ -134,6 +134,36 @@ class V2HoodSweepTest {
         assertTrue(at22 == 16, "the whole auto at 22 deg scored " + at22);
     }
 
+    /**
+     * Where on RED's south shooting quarter (outboard of the cell face, own half) a ball scores:
+     * a printed map, one cell per 6 in, robot facing north, turret aimed. Each cell shows the
+     * seating speeds (in/s) at 22 deg; '*' marks spots the auto's own shot (208 in/s) scores from.
+     * The north quarter is its mirror.
+     */
+    @Test
+    void whereTheShotScoresFromIsPrinted() {
+        double hood = 22, autoSpeed = 208;
+        for (double y = -64; y <= -24; y += 6) {
+            StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "MAP y %4.0f:", y));
+            for (double x = -64; x <= -4; x += 6) {
+                Pose spot = new Pose(x, y, Math.PI / 2);
+                int first = -1, last = -1;
+                for (int v = 120; v <= 320; v += 4) {
+                    if (seats(spot, false, hood, v)) {
+                        if (first < 0) first = v;
+                        last = v;
+                    }
+                }
+                boolean auto = seats(spot, false, hood, autoSpeed);
+                row.append(String.format(Locale.ROOT, " %s%-8s", auto ? "*" : " ", first < 0 ? "--" : first + "-" + last));
+            }
+            System.out.println(row);
+        }
+        StringBuilder xs = new StringBuilder("MAP x     :");
+        for (double x = -64; x <= -4; x += 6) xs.append(String.format(Locale.ROOT, "  %-8.0f", x));
+        System.out.println(xs);
+    }
+
     /** A ball fired well short of the window falls short: the sweep's 'seats' can say no. */
     @Test
     void aSlowBallDoesNotSeat() {
