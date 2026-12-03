@@ -72,7 +72,7 @@ the floor; V2's lowest, 22 deg, launches at 68 deg, a flatter arc.
 Hood sweep in physics (`V2HoodSweepTest`, 2026-12-03): single balls from the V2 auto's shooting
 spots (preload, lined up at flower 1 for both north volleys, the south spot), then the whole auto. The whole auto
 scores 16 from 22 to 30 deg; from 32 deg on no one speed seats from every spot. 24 deg has the widest
-window (198-220 in/s), 22 deg (200-216) is used: servo position 0, the only known hood angle. Speeds become rpm through the grip (`ShotModel.GRIP_EFFICIENCY`), still a PLACEHOLDER:
+window (198-222 in/s), 22 deg (200-216) is used: servo position 0, the only known hood angle. Speeds become rpm through the grip (`ShotModel.GRIP_EFFICIENCY`), still a PLACEHOLDER:
 film a shot before trusting `V2Constants.AUTO_SHOOTER_RPM`.
 
 AdvantageScope model (`advantagescope/Robot_BioHORS_V2`, `step_to_glb_v2.py`): robot frame forward =
