@@ -22,7 +22,7 @@ import com.pedropathing.math.Pose;
  * </pre>
  *
  * A turret pointing more than TURRET_MAX_DEG off the chassis cannot shoot, so each spot's heading
- * keeps the hive within the turret's reach (V2AutoPosesTest checks it).
+ * keeps the hive within the turret's reach (V2AutoPosesTest checks every spot, RED and BLUE).
  */
 public final class V2AutoPoses {
 
