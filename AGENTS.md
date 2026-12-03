@@ -227,8 +227,11 @@ the wrong reason costs the team more than a plain stop does.
   back 7.02 in from the drive centre, turret pivot 0.21 in behind it, Pinpoint pods 4.75 in left and
   1.64 in forward (`docs/ROBOT_CAD.md`, V2 section; confirm the pods with the Pinpoint Tuner).
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
-  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.7 s; one Pedro Bezier per leg,
-  each with ONE heading interpolation. `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
+  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.4 s; one Pedro Bezier per leg,
+  each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
+  it shoots facing flower 1 (turret over the shoulder) and from the start spot (cell straight ahead),
+  sweeps the garden with its side on the wall, takes each flower square and centred, and parks by
+  sliding west along the south wall. `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
   writes `build/sim/v2-auto-<alliance>.trace.csv`; its physics test (real balls, real hive) writes
   `build/sim/v2-auto-<alliance>-physics.rlog`. **Auto videos are AdvantageScope recordings** of that
   log with the V2 robot model `advantagescope/Robot_BioHORS_V2` (built from the STEP by

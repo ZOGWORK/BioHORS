@@ -116,6 +116,11 @@ public final class BioHorsV2Sim implements MatchRobot {
         drivePlant = new MecanumDrivePlant(driveMotors, DRIVETRAIN);
         gatePlant = new PositionalServoPlant(gate, BioHorsSim.GATE);
         turretPlant = new PositionalServoPlant(turretLeft, TURRET);
+        // The robot is set up with the turret centred (every OpMode centres it when it stops), not
+        // at an end stop: start the plant and both servos there.
+        turretLeft.setPosition(V2Constants.TURRET_CENTRE_POS);
+        turretRight.setPosition(V2Constants.TURRET_CENTRE_POS);
+        turretPlant.setPosition(V2Constants.TURRET_CENTRE_POS);
         hoodPlant = new PositionalServoPlant(hood, BioHorsSim.GATE);
         flowerLeftPlant = new PositionalServoPlant(flowerLeft, BioHorsSim.GATE);
         flowerRightPlant = new PositionalServoPlant(flowerRight, BioHorsSim.GATE);

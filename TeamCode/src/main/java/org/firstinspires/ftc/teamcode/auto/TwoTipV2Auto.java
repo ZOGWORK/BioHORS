@@ -73,20 +73,21 @@ public class TwoTipV2Auto extends LinearOpMode {
     public enum State {
         SHOOT_PRELOADS,     // at the start: tip 1 into the south cell
         TO_GARDEN,          // curve west off the start onto the garden lane
-        SWEEP_GARDEN,       // west along the row, intake on: 4 pollen
-        TO_NORTH,           // up the lane west of the hive to the north spot
-        SHOOT_GARDEN,       // 4 into the north cell
-        TO_FLOWER,          // turn to face flower 1, bar going down
+        SWEEP_GARDEN,       // west along the row, side on the wall, intake on: 4 pollen
+        TURN_OUT,           // up off the corner, turning from west to north
+        TO_NORTH,           // head on up the lane west of the hive, arriving facing flower 1
+        SHOOT_GARDEN,       // 4 into the north cell, the turret over the shoulder
+        TO_FLOWER,          // forward on to flower 1's approach, square and centred, bar going down
         COLLECT_FLOWER,     // slowly in, bar down, intake on
         WAIT_FLOWER,        // at the pickup until full or the wait ends
-        BACK_TO_NORTH,      // back out to the north spot, turning back
+        BACK_TO_NORTH,      // backward along the same curve to the north spot
         SHOOT_FLOWER,       // 4 more into the north cell: tip 2 (the south cell comes up)
-        TO_WEST_FLOWER,     // down the lane west of the hive toward flower 0
+        TO_WEST_FLOWER,     // down the lane toward flower 0, turning to face it
         COLLECT_WEST,       // slowly in, bar down, intake on
         WAIT_WEST,
-        TO_SOUTH_SPOT,      // back out, turning so the turret reaches the south cell
-        SHOOT_WEST,         // 4 into the south cell
-        TO_PARK,
+        TO_SOUTH_SPOT,      // back out and reverse into the start spot
+        SHOOT_WEST,         // 4 into the south cell, straight ahead
+        TO_PARK,            // slide west along the wall to the south-west corner
         DONE
     }
 
@@ -120,6 +121,11 @@ public class TwoTipV2Auto extends LinearOpMode {
         if (robot.flowerBar != null) robot.flowerBar.setDown(false);
         publish();
         while (opModeInInit()) {
+            // Aimed before PLAY: the first volley fires as soon as the flywheel is up.
+            double[] firstCell = FieldTargets.cellAimPoint(alliance, upCell);
+            Pose start = p(START);
+            robot.turret.aimAt(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1]);
+            robot.turret.update();
             telemetry.addData("Alliance", "%s (change it with the Choose Alliance OpMode)", alliance);
             telemetry.addData("Start", "%s", p(START));
             telemetry.addData("Flower bar", robot.flowerBar != null ? "found"
@@ -218,15 +224,18 @@ public class TwoTipV2Auto extends LinearOpMode {
             case SWEEP_GARDEN:
                 go(Paths.line(here(), p(GARDEN_SWEEP_END)).constant(h(Math.PI)), SWEEP_SPEED);
                 break;
+            case TURN_OUT:
+                go(Paths.line(here(), p(TURN_OUT_END)).heading(turn(here().heading(), h(TURN_OUT_END.heading()))), LANE_SPEED);
+                break;
             case TO_NORTH:
-                // Reversed tangent: the robot backs up the lane (it ended the sweep facing west, the
-                // way the lane's first stretch runs backward), so it never turns on the spot and
-                // arrives facing about west, where the turret reaches the north cell.
-                go(curve(TO_NORTH, SCORE_NORTH).heading(Interpolator.tangent.reverse()), LANE_SPEED);
+                // Forward along the tangent: north up the lane, bending at the top so the robot
+                // arrives facing flower 1. The turret reaches the north cell behind it.
+                go(curve(TO_NORTH, SCORE_NORTH).heading(Interpolator.tangent), DRIVE_SPEED);
                 break;
             case TO_FLOWER:
+                // Forward again, the way it already faces, curving square to the flower.
                 if (robot.flowerBar != null) robot.flowerBar.setDown(true);
-                go(Paths.line(here(), p(FLOWER_APPROACH)).heading(turn(here().heading(), h(FLOWER_APPROACH.heading()))), DRIVE_SPEED);
+                go(curve(V2AutoPoses.TO_FLOWER, FLOWER_APPROACH).heading(Interpolator.tangent), LANE_SPEED);
                 break;
             case COLLECT_FLOWER:
                 go(Paths.line(here(), p(FLOWER_PICKUP)).constant(h(FLOWER_PICKUP.heading())), PICKUP_SPEED);
@@ -234,14 +243,14 @@ public class TwoTipV2Auto extends LinearOpMode {
             case WAIT_FLOWER:
                 break;
             case BACK_TO_NORTH:
-                go(Paths.line(here(), p(SCORE_NORTH)).heading(turn(here().heading(), h(SCORE_NORTH.heading()))), DRIVE_SPEED);
+                // The same curve driven backward: it ends facing flower 1 again.
+                go(curve(new Pose[] {V2AutoPoses.TO_FLOWER[1], V2AutoPoses.TO_FLOWER[0]}, SCORE_NORTH)
+                        .heading(Interpolator.tangent.reverse()), LANE_SPEED);
                 break;
             case TO_WEST_FLOWER:
-                // Forward along the tangent the whole way: the curve leaves due west (the way the robot
-                // already faces) and hooks back west into the approach, so the heading swings
-                // smoothly with the curve and there is no turn on the spot. The bar drops on the way.
+                // One smooth turn over the whole leg, from facing flower 1 to facing flower 0.
                 if (robot.flowerBar != null) robot.flowerBar.setDown(true);
-                go(curve(TO_WEST_FLOWER, WEST_FLOWER_APPROACH).heading(Interpolator.tangent), LANE_SPEED);
+                go(curve(TO_WEST_FLOWER, WEST_FLOWER_APPROACH).heading(turn(here().heading(), h(Math.PI))), LANE_SPEED);
                 break;
             case COLLECT_WEST:
                 go(Paths.line(here(), p(WEST_FLOWER_PICKUP)).constant(h(WEST_FLOWER_PICKUP.heading())), PICKUP_SPEED);
@@ -249,11 +258,13 @@ public class TwoTipV2Auto extends LinearOpMode {
             case WAIT_WEST:
                 break;
             case TO_SOUTH_SPOT:
-                go(Paths.line(here(), p(SCORE_SOUTH)).heading(turn(here().heading(), h(SCORE_SOUTH.heading()))), DRIVE_SPEED);
+                // Reversed tangent: backs east off the wall, then reverses south onto the spot,
+                // arriving facing north, the south cell straight ahead.
+                go(curve(V2AutoPoses.TO_SOUTH_SPOT, SCORE_SOUTH).heading(Interpolator.tangent.reverse()), DRIVE_SPEED);
                 break;
             case TO_PARK:
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                go(curve(TO_PARK, PARK).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
+                go(Paths.line(here(), p(PARK)).constant(h(PARK.heading())), DRIVE_SPEED);
                 break;
             case DONE:
                 stopMechanisms();
