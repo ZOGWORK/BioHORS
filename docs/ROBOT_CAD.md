@@ -47,3 +47,24 @@ floor at z = -1.105 in. The robot frame used everywhere else (Pedro, Zenith, the
 The reader is a short OCP (cadquery-ocp) script: load with `STEPCAFControl_Reader` (names on), walk
 the XCAF label tree applying each instance's location, and write each part's name path and world
 bounding box. Loading the 61 MB file takes about 90 s; gmsh's STEP import hangs on it.
+
+## V2 ("Main Brobot.step", 2026-12-03)
+
+Read with OCP (cadquery-ocp): 871 parts, each placed by its assembly transform. The CAD frame has
++Z up; the robot's forward is CAD +X, its left CAD +Y. Inches, MEASURED FROM CAD unless marked.
+
+| What | Value | Where it is used |
+|---|---|---|
+| Wheels (4 x 104 mm mecanum) | CAD x 2.05 / 11.50, y 1.23 / 10.97 | drive centre = their middle, CAD (6.775, 6.10) |
+| Wheel base, track width | 9.45, 9.74 | `BioHorsV2Sim` drivetrain |
+| Frame front / back / half-width | 9.89 / 7.02 / 6.61 from the drive centre | `V2AutoPoses`, `robot-v2.json`, the videos |
+| Height | 14.37 | `robot-v2.json` |
+| Turret (100 T ring) centre | 0.21 behind the drive centre, on the centreline | `V2Constants.TURRET_X_OFFSET_IN` |
+| Pinpoint pods (4-bar) | (fwd 1.55, left +4.75) and (fwd 1.64, left -4.66) | `pedro/Constants`: xPodOffset 4.75, yPodOffset 1.64 (which pod is which: from the team's bottom view, NEEDS CONFIRMATION with the Pinpoint Tuner) |
+| Flower servos | 6.92 ahead, as on V1 | the bar tip down is taken as V1's 14.19 (APPROX) |
+| Flywheel (72 mm Rhino wheel) | centre 11.26 above the floor | the shot's exit height in `BioHorsV2Sim` |
+| Hood | a Speed Servo on 50 T gears | `V2Constants.HOOD_*`, positions PLACEHOLDER |
+
+The hood angle is measured from vertical, as the team does: V1's 15 deg hood launched at 75 deg from
+the floor; V2's lowest, 22 deg, launches at 68 deg, a flatter arc.
+

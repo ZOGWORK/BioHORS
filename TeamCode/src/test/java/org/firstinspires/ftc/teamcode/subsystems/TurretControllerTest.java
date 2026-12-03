@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.horizon36596.simloop.fakehardware.FakeServo;
@@ -71,8 +72,12 @@ class TurretControllerTest {
 
     @Test
     void aimingAccountsForTheChassisHeading() {
-        // Target straight +Y of the robot (field north). Facing +X, the turret turns 90 deg CCW.
-        assertEquals(90.0, TurretController.angleToTargetDeg(0, 0, 0.0, 0, 50), 1e-9);
+        // Target straight +Y of the robot (field north). Facing +X, the turret turns about 90 deg CCW:
+        // the pivot sits TURRET_X_OFFSET_IN ahead of the drive centre (-0.21 in, behind it), so the
+        // bearing is measured from there, not from the centre.
+        double expected = Math.toDegrees(Math.atan2(50, -V2Constants.TURRET_X_OFFSET_IN));
+        assertEquals(expected, TurretController.angleToTargetDeg(0, 0, 0.0, 0, 50), 1e-9);
+        assertNotEquals(90.0, expected, 1e-3, "the pivot offset is in the aim");
         // Facing +Y already: straight ahead.
         assertEquals(0.0, TurretController.angleToTargetDeg(0, 0, Math.PI / 2, 0, 50), 1e-9);
         // Facing -Y: the target is behind, turret at 180 deg, outside the limits.
