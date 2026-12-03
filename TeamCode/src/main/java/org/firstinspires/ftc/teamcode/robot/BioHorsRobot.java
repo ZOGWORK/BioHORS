@@ -102,7 +102,7 @@ public class BioHorsRobot {
 
         battery = batterySensor;
 
-        // Directions: frontLeft reversed, the other three forward (same as pedro/Constants; set by
+        // Directions: frontLeft and backLeft reversed, the right two forward (same as pedro/Constants; set by
         // testing on the robot). Shooter directions come from MechanismConstants and still need verifying.
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
         // MEASURED: driving the V2 chassis, 2026-12-02. There is one chassis: V2 replaced V1
