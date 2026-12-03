@@ -59,18 +59,21 @@ public final class V2Constants {
     public static Servo.Direction TURRET_LEFT_DIRECTION = Servo.Direction.FORWARD;
     public static Servo.Direction TURRET_RIGHT_DIRECTION = Servo.Direction.FORWARD;
 
-    /** Servo position with the shooter pointing straight forward (turret 0 deg). PLACEHOLDER:
-     *  mid-travel. Set it on the robot: command 0 deg and adjust until the shooter faces forward. */
-    public static double TURRET_CENTRE_POS = 0.5;
+    /** Servo position with the shooter pointing straight forward (turret 0 deg). SET BY HAND (the
+     *  team, 2026-12-03): the 300 deg of servo travel sits from -190 to +110 deg, not +/-150, so the
+     *  auto's shots square to flower 1 (the cell about 167 deg behind, to the right) fit:
+     *  0.5 + 40 / 300. On the robot: mesh the gears so the shooter faces forward at this position. */
+    public static double TURRET_CENTRE_POS = 0.5 + 40.0 / 300.0;
     /** Added to the RIGHT servo's position only, so the two agree and stop fighting through the
      *  pinion. SET BY HAND on the robot: command 0 deg, unplug the right servo, read where the left
      *  one holds the turret, plug it back and trim until the turret does not move and neither servo
      *  hums. 0 = no trim. PLACEHOLDER. */
     public static double TURRET_RIGHT_TRIM_POS = 0.0;
-    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward). Keep wires and the
-     *  frame clear. PLACEHOLDER: 20 deg inside the 300 deg servo travel at each end. */
-    public static double TURRET_MIN_DEG = -130.0;
-    public static double TURRET_MAX_DEG = 130.0;
+    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward): 20 deg inside the
+     *  servo travel (-190..+110) at each end. SET BY HAND (the team, 2026-12-03). NEEDS CONFIRMATION
+     *  on the robot that the wires and the frame clear the shooter at -170. */
+    public static double TURRET_MIN_DEG = -170.0;
+    public static double TURRET_MAX_DEG = 90.0;
     /** Within this many degrees of the command counts as on target. PLACEHOLDER. */
     public static double TURRET_ON_TARGET_DEG = 2.0;
     /** How fast the turret really turns, deg/s, used only to judge when it has arrived (a servo
@@ -94,9 +97,17 @@ public final class V2Constants {
      *  2026-12-03): 22 deg is V2's lowest (flattest) setting; the ball leaves 90 - 22 = 68 deg
      *  above the floor. (V1's fixed hood was 15 deg: MEASURED FROM CAD, a 75 deg launch.) */
     public static double HOOD_MIN_DEG = 22.0;
-    /** Hood servo position for the auto's shot. PLACEHOLDER: 0 = the 22 deg minimum. The shot
-     *  sweep (V2ShotSweepTest) picks the angle; set this once the servo's travel is measured. */
+    /** Hood servo position for the auto's shot: 0 = the 22 deg minimum (a 68 deg launch). SET FROM
+     *  SIM (V2HoodSweepTest, physics, 2026-12-03): the whole auto scores 16 from 22 to 30 deg and
+     *  from 32 deg on no one speed seats from every spot; 24 deg has the widest window. 22 deg is
+     *  used because it is servo position 0, the only hood setting whose angle is known until the
+     *  hood's travel (BioHorsV2Sim.HOOD_TRAVEL_DEG) is measured. */
     public static double HOOD_AUTO_POS = 0.0;
+    /** The V2 auto's flywheel speed. SET FROM SIM (V2HoodSweepTest): the middle of the 200-216 in/s
+     *  window at 22 deg, at the PLACEHOLDER grip (ShotModel.GRIP_EFFICIENCY 0.5, a ball at half the
+     *  rim speed). NEEDS MEASUREMENT: film a shot, set the grip, re-run the sweep. (V1's 3100 rpm
+     *  overshoots every V2 spot in physics.) */
+    public static double AUTO_SHOOTER_RPM = 2800.0;
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-02, for now): open 0.5, closed 0. NEEDS MEASUREMENT on V2's gate. */

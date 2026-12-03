@@ -227,10 +227,21 @@ the wrong reason costs the team more than a plain stop does.
   back 7.02 in from the drive centre, turret pivot 0.21 in behind it, Pinpoint pods 4.75 in left and
   1.64 in forward (`docs/ROBOT_CAD.md`, V2 section; confirm the pods with the Pinpoint Tuner).
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
-  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.7 s; one Pedro Bezier per leg,
-  each with ONE heading interpolation. `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
-  writes `build/sim/v2-auto-<alliance>.trace.csv`; `tools/render_auto_video.py` turns that into the
-  GIFs in `docs/videos/`. The V1 classes below stay for the V1 sim tests.
+  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.4 s; one Pedro Bezier per leg,
+  each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
+  it lines up square to flower 1 and fires both north volleys from that one spot (turret about
+  -164 deg: its travel is -170..+90, `V2Constants`), backing straight out of the flower for tip 2;
+  shoots from the start spot (cell straight ahead); sweeps the garden with its side on the wall; takes
+  each flower square and centred; keeps the flower bar stowed on every crossing; and parks facing
+  east with its back just (about 3 in) inside the south end of its loading zone (the red box on the
+  west wall). `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
+  writes `build/sim/v2-auto-<alliance>.trace.csv`; its physics test (real balls, real hive) writes
+  `build/sim/v2-auto-<alliance>-physics.rlog`. **Auto videos are AdvantageScope recordings** of that
+  log with the V2 robot model `advantagescope/Robot_BioHORS_V2` (built from the STEP by
+  `advantagescope/tools/step_to_glb_v2.py`, copied to `%APPDATA%/AdvantageScope/userAssets`; turret,
+  flywheel and flower bar move, logged by `BioHorsV2Sim.robotComponents`), not the GIFs. Hood: 22 deg
+  (`V2HoodSweepTest`, physics), auto flywheel `V2Constants.AUTO_SHOOTER_RPM` 2800 (SET FROM SIM at the
+  placeholder grip). The V1 classes below stay for the V1 sim tests.
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):
   - Drive: `frontLeft`, `backLeft`, `frontRight`, `backRight` (`frontLeft` and `backLeft` REVERSE in software, set by driving the V2 robot)
   - Intake: `intakeLeft`, `intakeRight`

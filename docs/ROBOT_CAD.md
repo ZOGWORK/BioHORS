@@ -64,7 +64,19 @@ Read with OCP (cadquery-ocp): 871 parts, each placed by its assembly transform. 
 | Flower servos | 6.92 ahead, as on V1 | the bar tip down is taken as V1's 14.19 (APPROX) |
 | Flywheel (72 mm Rhino wheel) | centre 11.26 above the floor | the shot's exit height in `BioHorsV2Sim` |
 | Hood | a Speed Servo on 50 T gears | `V2Constants.HOOD_*`, positions PLACEHOLDER |
+| Compression | 3.45 mm (0.136 in, 4.9 % of the 71.12 mm ball) against the 72 mm wheel. SET BY HAND: the team's "Compression Master Sketch" (Onshape, 2026-12-03). The hood's 50 T gear is on the flywheel axle, so the hood swings about the wheel and the compression should not change with the hood angle (check it at both ends). Not modelled in the sim: it is one of the things behind `ShotModel.GRIP_EFFICIENCY` | the shot's real exit speed (film a shot) |
 
 The hood angle is measured from vertical, as the team does: V1's 15 deg hood launched at 75 deg from
 the floor; V2's lowest, 22 deg, launches at 68 deg, a flatter arc.
+
+Hood sweep in physics (`V2HoodSweepTest`, 2026-12-03): single balls from the V2 auto's shooting
+spots (preload, lined up at flower 1 for both north volleys, the south spot), then the whole auto. The whole auto
+scores 16 from 22 to 30 deg; from 32 deg on no one speed seats from every spot. 24 deg has the widest
+window (198-222 in/s), 22 deg (200-216) is used: servo position 0, the only known hood angle. Speeds become rpm through the grip (`ShotModel.GRIP_EFFICIENCY`), still a PLACEHOLDER:
+film a shot before trusting `V2Constants.AUTO_SHOOTER_RPM`.
+
+AdvantageScope model (`advantagescope/Robot_BioHORS_V2`, `step_to_glb_v2.py`): robot frame forward =
+cadX - 6.775, left = cadY - 6.10, up = cadZ + 4.292 (the rollers' lowest point). Joints: turret
+(fwd -0.209, up 7.931, about +z), flywheel (fwd -0.756, up 11.261, about its axle, riding the turret),
+flower bar (fwd 7.483, up 5.197, about +y; the CAD shows it STOWED).
 
