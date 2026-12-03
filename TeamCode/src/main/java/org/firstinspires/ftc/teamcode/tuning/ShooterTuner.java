@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.tuning;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -43,6 +44,8 @@ import java.util.Locale;
  * It holds whatever target RPM MechanismConstants has; it does not pick it (that is a field test).
  * Copy the printed lines into each shooter's "tuned values" block in MechanismConstants.
  */
+// Hidden from the Driver Station: written for the V1 robot (V1 hardware names), it cannot run on V2.
+@Disabled
 @TeleOp(name = "Shooter Tuner", group = "Tuning")
 public class ShooterTuner extends LinearOpMode {
 

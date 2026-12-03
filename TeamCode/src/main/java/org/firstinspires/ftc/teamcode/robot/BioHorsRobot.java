@@ -105,7 +105,7 @@ public class BioHorsRobot {
         // Directions: frontLeft reversed, the other three forward (same as pedro/Constants; set by
         // testing on the robot). Shooter directions come from MechanismConstants and still need verifying.
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
-        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        backLeft.setDirection(DcMotor.Direction.REVERSE);   // MEASURED: driving the V2 chassis, 2026-12-02
         frontRight.setDirection(DcMotor.Direction.FORWARD);
         backRight.setDirection(DcMotor.Direction.FORWARD);
         pollenShooterMotor.setDirection(MechanismConstants.POLLEN_SHOOTER_DIRECTION);

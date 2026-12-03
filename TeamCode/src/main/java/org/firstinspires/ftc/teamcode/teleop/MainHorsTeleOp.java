@@ -6,6 +6,7 @@ import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -136,6 +137,8 @@ import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
  * Shooters start OFF (and stay off until asked, while idle is off) and gates CLOSED. Tuning values are placeholders (MechanismConstants,
  * AimController).
  */
+// Hidden from the Driver Station: written for the V1 robot (V1 hardware names), it cannot run on V2.
+@Disabled
 @TeleOp(name = "MainHORS TeleOp", group = "Linear OpMode")
 @Configurable
 public class MainHorsTeleOp extends LinearOpMode {

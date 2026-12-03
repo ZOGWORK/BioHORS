@@ -83,9 +83,9 @@ public final class V2Constants {
     public static double TURRET_Y_OFFSET_IN = 0.0;
 
     // ===== Gate (one, in front of the shooter) =====
-    /** CARRIED OVER from V1's pollen gate (SET BY HAND 2026-11-05): NEEDS MEASUREMENT on V2's gate. */
-    public static double GATE_OPEN = 0.485;
-    public static double GATE_CLOSED = 0.35;
+    /** SET BY HAND (the team, 2026-12-02, for now): open 0.5, closed 0. NEEDS MEASUREMENT on V2's gate. */
+    public static double GATE_OPEN = 0.5;
+    public static double GATE_CLOSED = 0.0;
 
     // ===== Indicator lights (goBILDA RGB Indicator Light, PWM) =====
     // SPEC (goBILDA Product Insight #4 for 3118-0808-0002): servo positions for the SDK's DEFAULT

@@ -63,7 +63,7 @@ public class Constants {
         c.backLeftName.set("backLeft");
         c.backRightName.set("backRight");
         c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE); // MEASURED: Pedro Mecanum Tuner, 2026-11-05
-        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD); // MEASURED: driving the real robot; Pedro Mecanum Tuner, 2026-11-05
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE); // MEASURED: driving the V2 robot, 2026-12-02 (was FORWARD on V1)
         c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD); // MEASURED: Pedro Mecanum Tuner, 2026-11-05
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD); // MEASURED: Pedro Mecanum Tuner, 2026-11-05
     });

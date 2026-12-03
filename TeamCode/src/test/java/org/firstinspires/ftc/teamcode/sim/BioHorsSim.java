@@ -71,11 +71,12 @@ public final class BioHorsSim {
         @Override public double maxVelocityTicksPerSecond() { return DRIVE_MAX_TICKS_PER_S; }
         @Override public double maxAccel() { return DRIVE_RESPONSE_PER_S; }
         /**
-         * Which way each motor is BOLTED IN, [FL, FR, BL, BR]. The code reverses frontLeft only in
-         * software (BioHorsRobot, pedro/Constants), so on the metal frontLeft is the mirrored one.
-         * MEASURED: the drive directions were set by driving the real robot.
+         * Which way each motor is BOLTED IN, [FL, FR, BL, BR]. The code reverses frontLeft and
+         * backLeft in software (BioHorsRobot, BioHorsV2Robot, pedro/Constants), so on the metal
+         * those two are the mirrored ones. MEASURED: driving the V2 chassis, 2026-12-02 (backLeft
+         * was +1 on V1).
          */
-        @Override public double[] wheelMountingSigns() { return new double[] {-1.0, 1.0, 1.0, 1.0}; }
+        @Override public double[] wheelMountingSigns() { return new double[] {-1.0, 1.0, -1.0, 1.0}; }
         // MEASURED FROM CAD: the perimeter's inside faces (autos/field sizeIn, FIRST's field CAD)
         @Override public double fieldHalfWidth() { return 70.674; }
         @Override public double fieldHalfHeight() { return 70.674; }

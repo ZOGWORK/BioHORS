@@ -44,7 +44,7 @@ import static org.firstinspires.ftc.teamcode.auto.AutoPoses.*;
  * A LinearOpMode only because Pedro's Pinpoint reset sleeps during INIT; the loop is the same
  * read, decide, command loop an iterative OpMode would run.
  */
-@Autonomous(name = "Two Tip (state machine)", group = "BioHORS", preselectTeleOp = "MainHORS TeleOp")
+@Autonomous(name = "Two Tip (state machine)", group = "BioHORS", preselectTeleOp = "🐝 V2 TeleOp")
 @Configurable
 public class TwoTipStateMachineAuto extends LinearOpMode {
 

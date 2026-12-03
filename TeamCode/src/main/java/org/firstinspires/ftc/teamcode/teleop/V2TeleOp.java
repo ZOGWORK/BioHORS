@@ -23,13 +23,12 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  *
  * Controls (gamepad1):
  *   Left stick ............ drive (forward / strafe); right stick X turns
- *   Left trigger (hold) ... AIM: the turret tracks our hive's cell on this half of the field and
- *                           the shooter spins up. Released: the turret returns to forward.
+ *   (always) .............. the turret tracks our hive's cell on this half of the field
  *   Right bumper (hold) ... FIRE: open the gate and run the transfer into the shooter. The driver decides; the
  *                           telemetry says READY when the shooter is at speed and the turret on target.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
- *   A (hold) .............. outtake: intake and transfer both run out
- *   Dpad down ............. shooter on / off without aiming
+ *   Left trigger (hold) ... outtake: intake and transfer both run out
+ *   Dpad down ............. shooter on / off
  *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
  *                           RESET_HOLD_S): the pose snaps to it, the turret centres, and both lights
  *                           blink BLUE three times, then go back to purple / green.
@@ -40,7 +39,8 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
 @Configurable
-@TeleOp(name = "V2 TeleOp", group = "V2")
+// No group: ungrouped OpModes are listed first on the Driver Station.
+@TeleOp(name = "🐝 V2 TeleOp")
 public class V2TeleOp extends LinearOpMode {
 
     private static final double TRIGGER = 0.3;
@@ -100,24 +100,22 @@ public class V2TeleOp extends LinearOpMode {
             xLast = xNow;
 
             // ----- Turret + shooter (the turret stays centred while the reset blink runs) -----
-            boolean aiming = gamepad1.left_trigger > TRIGGER;
+            // The turret always aims at our hive's cell (no button).
             boolean reachable = true;
             if (robot.lights.isBlinking()) {
                 robot.turret.setAngleDeg(0.0);
-            } else if (aiming) {
+            } else {
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
                 reachable = robot.turret.aimAt(pose.x(), pose.y(), pose.heading(), target[0], target[1]);
-            } else {
-                robot.turret.setAngleDeg(0.0);
             }
             if (gamepad1.dpad_down && !dpadDownLast) shooterToggled = !shooterToggled;
             if (gamepad1.dpad_left && !dpadLeftLast) robot.shooter.adjustTargetRpm(-MechanismConstants.SHOOTER_TRIM_STEP_RPM);
             if (gamepad1.dpad_right && !dpadRightLast) robot.shooter.adjustTargetRpm(MechanismConstants.SHOOTER_TRIM_STEP_RPM);
-            robot.shooter.setShooterOn(aiming || shooterToggled);
+            robot.shooter.setShooterOn(shooterToggled);
 
             // ----- Intake / transfer -----
             boolean firing = gamepad1.right_bumper;
-            if (gamepad1.a) {
+            if (gamepad1.left_trigger > TRIGGER) {   // hold: outtake
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
             } else {
