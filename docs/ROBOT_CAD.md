@@ -64,6 +64,7 @@ Read with OCP (cadquery-ocp): 871 parts, each placed by its assembly transform. 
 | Flower servos | 6.92 ahead, as on V1 | the bar tip down is taken as V1's 14.19 (APPROX) |
 | Flywheel (72 mm Rhino wheel) | centre 11.26 above the floor | the shot's exit height in `BioHorsV2Sim` |
 | Hood | a Speed Servo on 50 T gears | `V2Constants.HOOD_*`, positions PLACEHOLDER |
+| Compression | 3.45 mm (0.136 in, 4.9 % of the 71.12 mm ball) against the 72 mm wheel. SET BY HAND: the team's "Compression Master Sketch" (Onshape, 2026-12-03). The hood's 50 T gear is on the flywheel axle, so the hood swings about the wheel and the compression should not change with the hood angle (check it at both ends). Not modelled in the sim: it is one of the things behind `ShotModel.GRIP_EFFICIENCY` | the shot's real exit speed (film a shot) |
 
 The hood angle is measured from vertical, as the team does: V1's 15 deg hood launched at 75 deg from
 the floor; V2's lowest, 22 deg, launches at 68 deg, a flatter arc.
