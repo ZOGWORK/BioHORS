@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.subsystems.DriveController;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerBarController;
 import org.firstinspires.ftc.teamcode.subsystems.GateController;
 import org.firstinspires.ftc.teamcode.subsystems.IndicatorLights;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
@@ -39,6 +40,14 @@ public class BioHorsV2Robot {
     /** Both RGB indicator lights: purple, green when four pollen are aboard. */
     public final IndicatorLights lights;
 
+    /** The flower bar (flowerLeft + flowerRight). Null if the config lacks EITHER servo: the bar
+     *  needs both. {@link #flowerBarMissing} then says which. */
+    public final FlowerBarController flowerBar;
+    /** Why there is no flower bar (the hardware map's error, naming the missing servo), or null. */
+    public final String flowerBarMissing;
+    /** The hood servo. Null if the config has none (the hood stays where it is). */
+    public final Servo hood;
+
     /** The Pinpoint, for its device status. Null if the config has none. */
     public final GoBildaPinpointDriver pinpoint;
 
@@ -59,6 +68,26 @@ public class BioHorsV2Robot {
         Servo gateServo = hardwareMap.get(Servo.class, V2Constants.GATE_NAME);
         Servo lightLeft = hardwareMap.get(Servo.class, V2Constants.LIGHT_LEFT_NAME);
         Servo lightRight = hardwareMap.get(Servo.class, V2Constants.LIGHT_RIGHT_NAME);
+
+        // Optional devices: a config without them still runs the drive and the shooter.
+        FlowerBarController bar = null;
+        String barMissing = null;
+        try {
+            Servo fl = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_LEFT_NAME);
+            Servo fr = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_RIGHT_NAME);
+            bar = new FlowerBarController(fl, fr, () -> MechanismConstants.FLOWER_BAR_STOWED,
+                    () -> MechanismConstants.FLOWER_BAR_DOWN, () -> MechanismConstants.FLOWER_BAR_SHOOTING);
+        } catch (Exception e) {
+            barMissing = e.getMessage();
+        }
+        flowerBar = bar;
+        flowerBarMissing = barMissing;
+        Servo hoodServo = null;
+        try {
+            hoodServo = hardwareMap.get(Servo.class, V2Constants.HOOD_NAME);
+        } catch (Exception ignored) {
+        }
+        hood = hoodServo;
 
         GoBildaPinpointDriver pp = null;
         try {
@@ -115,5 +144,14 @@ public class BioHorsV2Robot {
         shooter.update();
         turret.setAngleDeg(0.0);
         gate.setClosed(true);
+        if (flowerBar != null) {
+            flowerBar.setShooting(false);
+            flowerBar.setDown(false);
+        }
+    }
+
+    /** Puts the hood at a servo position, if there is a hood servo. */
+    public void setHood(double position) {
+        if (hood != null) hood.setPosition(position);
     }
 }

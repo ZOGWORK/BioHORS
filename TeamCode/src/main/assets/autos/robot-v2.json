@@ -1,0 +1,181 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/robot.json",
+  "formatVersion": 1,
+  "name": "BioHORS V2",
+  "frame": {
+    "forward": "+x",
+    "left": "+y",
+    "headingZero": "+x",
+    "headingPositive": "ccw"
+  },
+  "footprint": {
+    "startIn": {
+      "lengthIn": 16.91,
+      "widthIn": 13.22,
+      "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): the frame is 16.91 in long (back plate to the intake front) and 13.22 in wide, with the flower bar folded."
+    },
+    "expandedIn": {
+      "lengthIn": 16.91,
+      "widthIn": 13.22,
+      "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): the frame with the flower bar folded, as startIn. The match adds the bar tip (14.19 in ahead, APPROX: V1's bar, the same flower mech) whenever the bar is not stowed."
+    },
+    "centreOfRotationIn": {
+      "xIn": -1.44,
+      "yIn": 0,
+      "provenance": "MEASURED FROM CAD: the drive centre (midway between the four mecanum wheels) is 1.44 in behind the frame's centre (7.02 in behind it to the back plate, 9.89 ahead to the intake front)."
+    }
+  },
+  "heightIn": {
+    "value": 14.37,
+    "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): floor (the mecanum wheels' bottom) to the shooter plates' top."
+  },
+  "kinematics": {
+    "maxForwardVelInPerS": {
+      "value": 60,
+      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+    },
+    "maxStrafeVelInPerS": {
+      "value": 50,
+      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+    },
+    "forwardDecelInPerS2": {
+      "value": 60,
+      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+    },
+    "strafeDecelInPerS2": {
+      "value": 50,
+      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+    },
+    "accelInPerS2": {
+      "value": 220,
+      "provenance": "CALIBRATED FROM SIM 2026-10-27 (57 steps)"
+    },
+    "maxAngularVelRadPerS": {
+      "value": 5,
+      "provenance": "PLACEHOLDER: same as AimController.MAX_TURN_RATE_RAD_PER_S; measure by spinning at full yaw"
+    },
+    "defaultPathSpeedFraction": {
+      "value": 0.8,
+      "provenance": "SET BY HAND: 80 percent of full speed on every path unless a step says otherwise (BioHorsZenithRobot.DEFAULT_SPEED_FRACTION)"
+    },
+    "settleS": {
+      "value": 0.4,
+      "provenance": "CALIBRATED FROM SIM 2026-10-27 (57 steps)"
+    },
+    "follower": {
+      "library": "pedro",
+      "version": "3.0.2",
+      "holdEnd": true
+    }
+  },
+  "mouths": [
+    {
+      "id": "front",
+      "side": "FRONT",
+      "offsetIn": {
+        "xIn": 9.6,
+        "yIn": 0
+      },
+      "widthIn": 13.22,
+      "depthIn": 0.6,
+      "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): the 1st stage intake axle (13.23 in wide) at the front, 8.5 to 9.9 in ahead of the drive centre; the mouth is the strip at its front."
+    }
+  ],
+  "capacity": {
+    "elementKind": "pollen",
+    "max": 4,
+    "provenance": "SET BY HAND: confirmed by Sushil (Oct 27): the robot holds 4 pollen; also BIOBUZZ G407"
+  },
+  "shooter": {
+    "kind": "turret",
+    "settleS": {
+      "value": 0.25,
+      "provenance": "PLACEHOLDER: time to settle before launching"
+    },
+    "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): one pollen shooter (72 mm Rhino wheel, 6000 rpm motor) on a turret turned by two servos (80 T -> 20 T, 25 T -> 100 T: 1:1); the 100 T ring is centred 0.21 in behind the drive centre."
+  },
+  "commands": [
+    {
+      "name": "intakeOn",
+      "summary": "Runs the intake inward and keeps it running.",
+      "estimateS": "0",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false
+    },
+    {
+      "name": "intakeOff",
+      "summary": "Stops the intake.",
+      "estimateS": "0",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false
+    },
+    {
+      "name": "spinUp",
+      "summary": "Brings the pollen shooter up to speed; ends once it is at speed (or after 2 s).",
+      "estimateS": "1.0",
+      "requires": [
+        "launcher"
+      ],
+      "stationary": false
+    },
+    {
+      "name": "score",
+      "summary": "Launches count pollen into the alliance's up hive cell: spins the pollen shooter up if needed, opens the pollen gate and feeds with the intake, then closes the gate. The robot must stand still while it runs.",
+      "params": {
+        "count": {
+          "type": "integer",
+          "min": 1,
+          "max": 4,
+          "default": 4
+        }
+      },
+      "estimateS": "0.4 + count * 0.4",
+      "requires": [
+        "launcher",
+        "intake"
+      ],
+      "stationary": true,
+      "ledger": {
+        "launches": "count"
+      }
+    },
+    {
+      "name": "flowerBarDown",
+      "summary": "Puts the flower bar down (out and low) to collect from a flower. The robot is at its longest.",
+      "estimateS": "0",
+      "requires": [
+        "flowerBar"
+      ],
+      "stationary": false
+    },
+    {
+      "name": "flowerBarStow",
+      "summary": "Folds the flower bar up. The robot is at its shortest.",
+      "estimateS": "0",
+      "requires": [
+        "flowerBar"
+      ],
+      "stationary": false
+    }
+  ],
+  "conditions": [
+    {
+      "name": "holdingPiece",
+      "summary": "At least one pollen is aboard. ESTIMATE: the robot has no pollen sensor yet (PollenEstimate)."
+    },
+    {
+      "name": "hopperFull",
+      "summary": "The robot holds 4 pollen, the most it may. ESTIMATE from intake run time (PollenEstimate).",
+      "ledger": "full"
+    },
+    {
+      "name": "hopperEmpty",
+      "summary": "The robot holds no pollen. ESTIMATE (PollenEstimate).",
+      "ledger": "empty"
+    }
+  ]
+}

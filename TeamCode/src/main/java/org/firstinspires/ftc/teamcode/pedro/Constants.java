@@ -39,17 +39,19 @@ public class Constants {
     // ---- Pinpoint localizer config (2 odometry pods) ----
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        // V2 ROBOT, APPROX from the team's CAD bottom view (2026-11-28): the pods moved. Scaled by
-        // the 18 in frame (~53.6 px/in), drive centre midway between the wheels. Assumes the intake
-        // end (where the pollen stick out) is the FRONT and that a bottom view mirrors left/right.
-        //   X (forward) pod: ~6.2 in to the LEFT of centre, ~2.2 in forward.
-        //   Y (strafe) pod:  ~2.1 in FORWARD of centre, ~6.2 in to the right.
-        // NEEDS MEASUREMENT: run the Pedro Pinpoint Tuner on V2 and replace both offsets and both
-        // directions. If either assumption is wrong the SIGN of that offset flips.
+        // V2 ROBOT, MEASURED FROM CAD ("Main Brobot.step", 2026-12-03): the two 4-bar pods sit
+        // 1.55 / 1.64 in ahead of the drive centre (midway between the four mecanum wheels), one
+        // 4.75 in LEFT of the centreline and one 4.66 in RIGHT. Which pod is which: the team's CAD
+        // bottom view (2026-11-28) put the X (forward) pod on the LEFT, the Y (strafe) pod on the right.
+        //   X (forward) pod: 4.75 in LEFT of centre  -> xPodOffset +4.75
+        //   Y (strafe) pod:  1.64 in FORWARD of centre -> yPodOffset +1.64
+        // (The earlier APPROX 6.2 / 2.1 scaled the screenshot by an 18 in frame; V2's is 16.9 x 13.2.)
+        // NEEDS CONFIRMATION: run the Pedro Pinpoint Tuner on V2. If the pods are the other way
+        // round, xPodOffset becomes -4.66 and yPodOffset +1.55.
         // V1, MEASURED by the tuner on 2026-11-05 (robot retired): x -0.0313, y -4.6547.
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // CARRIED OVER (same pods)
-        c.xPodOffset.set(6.2);   // APPROX
-        c.yPodOffset.set(2.1);   // APPROX
+        c.xPodOffset.set(4.75);   // MEASURED FROM CAD
+        c.yPodOffset.set(1.64);   // MEASURED FROM CAD
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // CARRIED OVER: NEEDS MEASUREMENT
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // CARRIED OVER: NEEDS MEASUREMENT
         c.globalDistanceUnit.set(DistanceUnit.INCH);

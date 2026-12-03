@@ -78,9 +78,25 @@ public final class V2Constants {
      *  times TURRET_DEG_PER_SERVO_DEG. NEEDS MEASUREMENT: time a full sweep with the turret on. */
     public static double TURRET_SPEED_DEG_PER_S = 240.0;
     /** Where the turret's pivot sits from the drive centre, inches (robot frame: +x forward, +y
-     *  left). PLACEHOLDER: at the centre. Measure from CAD. */
-    public static double TURRET_X_OFFSET_IN = 0.0;
+     *  left). MEASURED FROM CAD ("Main Brobot.step", 2026-12-03): the 100 T ring's centre is 0.21 in
+     *  behind the drive centre (midway between the four mecanum wheels), on the centreline. */
+    public static double TURRET_X_OFFSET_IN = -0.21;
     public static double TURRET_Y_OFFSET_IN = 0.0;
+
+    // ===== Flower bar (the V2 robot has one: flowerLeft + flowerRight, the V1 names) =====
+    // Positions are V1's (MechanismConstants.FLOWER_BAR_*): CARRIED OVER, NEEDS MEASUREMENT on V2.
+    // Optional in the config: without the two servos the robot runs without a flower bar.
+
+    // ===== Hood (adjustable shot angle, "Speed Servo" on 50 T gears in the CAD) =====
+    /** Config name of the hood servo. Optional: without it the hood stays where it is. */
+    public static final String HOOD_NAME = "hood";
+    /** Hood angle at servo position 0, degrees back from vertical. SET BY HAND (the team,
+     *  2026-12-03): 22 deg is V2's lowest (flattest) setting; the ball leaves 90 - 22 = 68 deg
+     *  above the floor. (V1's fixed hood was 15 deg: MEASURED FROM CAD, a 75 deg launch.) */
+    public static double HOOD_MIN_DEG = 22.0;
+    /** Hood servo position for the auto's shot. PLACEHOLDER: 0 = the 22 deg minimum. The shot
+     *  sweep (V2ShotSweepTest) picks the angle; set this once the servo's travel is measured. */
+    public static double HOOD_AUTO_POS = 0.0;
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-02, for now): open 0.5, closed 0. NEEDS MEASUREMENT on V2's gate. */

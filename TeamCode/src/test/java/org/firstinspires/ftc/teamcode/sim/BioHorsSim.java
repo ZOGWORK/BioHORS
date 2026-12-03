@@ -32,7 +32,7 @@ import org.horizon36596.simloop.plant.PositionalServoPlant;
  * NUMBERS: nothing here is measured. Every value is labelled. A sim built on placeholders checks
  * the code's logic and wiring, not the real robot's timing. See docs/TUNING.md.
  */
-public final class BioHorsSim {
+public final class BioHorsSim implements MatchRobot {
 
     private static final double MM_PER_IN = 25.4;
 
@@ -58,8 +58,8 @@ public final class BioHorsSim {
     static final double INTAKE_RESPONSE_PER_S = 8.0;            // PLACEHOLDER
 
     // ----- Pinpoint: where the pods really sit. Must match what pedro/Constants tells it. -----
-    static final double X_POD_OFFSET_IN = 6.2;                  // APPROX: V2 CAD bottom view (same as Constants)
-    static final double Y_POD_OFFSET_IN = 2.1;                  // APPROX: V2 CAD bottom view (same as Constants)
+    static final double X_POD_OFFSET_IN = 4.75;                 // MEASURED FROM CAD (same as Constants)
+    static final double Y_POD_OFFSET_IN = 1.64;                 // MEASURED FROM CAD (same as Constants)
     static final double POD_TICKS_PER_MM = 19.89436789;         // SPEC (goBILDA 4-bar pod)
 
     /** The chassis. */
@@ -244,5 +244,27 @@ public final class BioHorsSim {
 
     public double nectarShooterRpm() {
         return nectarShooter.getPhysicalVelocityTicksPerSecond() * 60.0 / SHOOTER_TICKS_PER_REV;
+    }
+
+    // ------------------------------------------------------------------ MatchRobot (V1)
+
+    @Override public MecanumDrivePlant chassis() { return drivePlant; }
+    @Override public void setBlocker(java.util.function.UnaryOperator<double[]> b) { blocker = b; }
+    @Override public boolean intakeRunningIn() { return intakeLeft.getPower() > 0.1 && intakeRight.getPower() > 0.1; }
+    @Override public double[] intakePowers() { return new double[] {intakeLeft.getPower(), intakeRight.getPower()}; }
+    @Override public double intakeVelocityTicksPerS() { return intakeLeft.getVelocity(); }
+    @Override public boolean gateCommandedOpen() { return BiobuzzMatch.pollenGateOpenAt(pollenGate.getPosition()); }
+    @Override public boolean gateReallyOpen() { return BiobuzzMatch.pollenGateOpenAt(pollenGatePlant.getPosition()); }
+    @Override public double flowerLeftPosition() { return flowerLeftPlant.getPosition(); }
+    @Override public double flowerRightPosition() { return flowerRightPlant.getPosition(); }
+    @Override public double flowerBarDown() { return org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_DOWN; }
+    @Override public double flowerBarStowed() { return org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_STOWED; }
+    @Override public double aimHeading(double chassisHeading) { return chassisHeading; }
+    @Override public double[] pollenLaunch(double x, double y, double h, double vx, double vy) {
+        return ShotModel.pollenLaunch(x, y, h, pollenShooterRpm(), vx, vy);
+    }
+    @Override public double[] autoIntakePowers() {
+        return new double[] {org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.AUTO_FEED_POWER,
+                org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.AUTO_INTAKE_POWER};
     }
 }

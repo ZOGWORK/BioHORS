@@ -114,7 +114,7 @@ public final class BiobuzzMatch {
                 < Math.abs(position - org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.POLLEN_GATE_CLOSED);
     }
 
-    private final BioHorsSim sim;
+    private final MatchRobot sim;
     private final boolean red;
     private boolean gateWasCommandedOpen;
     private final List<String> barUpIntoFlower = new ArrayList<>();
@@ -129,7 +129,11 @@ public final class BiobuzzMatch {
     private final double robotLength, robotWidth, robotHeight;
     private final double corForward, corLeft; // where the turning centre sits in the box (robot.json)
     private final double mouthOffsetX, mouthOffsetY, mouthHalfWidth, mouthHalfDepth;   // robot.json: the bar-stowed intake
-    private final double barMouthOffsetX, barMouthHalfDepth;   // the flower mech's opening, the bar down
+    private double barMouthOffsetX, barMouthHalfDepth;   // the flower mech's opening, the bar down
+    /** Where the robot may shoot from, judged from its true pose; null = V1's auto/ShootingPose. */
+    private java.util.function.Predicate<com.pedropathing.math.Pose> scoringSpot;
+    /** The flower pickups (this alliance's poses) the bar-down check watches; null = V1's north pickup. */
+    private List<com.pedropathing.math.Pose> flowerPickups;
     private final int[] tipTable;
 
     private final List<double[]> loosePollen = new ArrayList<>();   // {x, y, r}
@@ -198,7 +202,7 @@ public final class BiobuzzMatch {
     private double prevX = Double.NaN, prevY;
     private double pollenSpinRad, nectarSpinRad, intakeSpinRad;
 
-    public BiobuzzMatch(BioHorsSim sim, Json field, Json robot, boolean red, int preload) {
+    public BiobuzzMatch(MatchRobot sim, Json field, Json robot, boolean red, int preload) {
         this.sim = sim;
         this.red = red;
         this.field = field;
@@ -267,15 +271,37 @@ public final class BiobuzzMatch {
         }
         // The flower bar cannot be pushed through the wall behind a flower's opening: a robot driving
         // for a pickup past it stops there, as on the field.
-        sim.blocker = this::stopAtFlowerBack;
+        sim.setBlocker(this::stopAtFlowerBack);
+    }
+
+    /**
+     * The flower bar's reach for another robot (V2): the frame front and the bar tip, inches ahead of
+     * the drive centre with the bar down. Call before {@link #usePhysics()}.
+     */
+    public BiobuzzMatch flowerBarReach(double frameFrontIn, double barTipIn) {
+        barMouthOffsetX = (frameFrontIn + barTipIn) / 2.0;
+        barMouthHalfDepth = (barTipIn - frameFrontIn) / 2.0;
+        return this;
+    }
+
+    /** Where this robot may shoot from (true pose), instead of V1's scoring spots. */
+    public BiobuzzMatch scoringSpot(java.util.function.Predicate<com.pedropathing.math.Pose> spot) {
+        scoringSpot = spot;
+        return this;
+    }
+
+    /** The flower pickups (as this alliance sees them) where the bar must be down before driving in. */
+    public BiobuzzMatch flowerPickups(List<com.pedropathing.math.Pose> pickups) {
+        flowerPickups = pickups;
+        return this;
     }
 
     /** The robot pushed back so its bar tip is no further than the back of any flower's opening. */
     private double[] stopAtFlowerBack(double[] pose) {
         double x = pose[0], y = pose[1], h = pose[2];
         double fwdX = Math.cos(h), fwdY = Math.sin(h);
-        double down = org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_DOWN;
-        boolean barDown = Math.abs(sim.flowerLeftPlant.getPosition() - down) < 0.05;
+        double down = sim.flowerBarDown();
+        boolean barDown = Math.abs(sim.flowerLeftPosition() - down) < 0.05;
         double tip = barDown ? barMouthOffsetX + barMouthHalfDepth : mouthOffsetX + mouthHalfDepth;
         double[] out = pose;
         for (Flower f : flowers) {
@@ -321,27 +347,27 @@ public final class BiobuzzMatch {
     public void step(double dt) {
         time += dt;
         trailTimer += dt;
-        double x = sim.drivePlant.getX();
-        double y = sim.drivePlant.getY();
-        double h = sim.drivePlant.getHeading();
+        double x = sim.chassis().getX();
+        double y = sim.chassis().getY();
+        double h = sim.chassis().getHeading();
         double fwdX = Math.cos(h), fwdY = Math.sin(h);
         double vx = Double.isNaN(prevX) ? 0 : (x - prevX) / dt, vy = Double.isNaN(prevX) ? 0 : (y - prevY) / dt;
         prevX = x;
         prevY = y;
-        boolean intakeIn = sim.intakeLeft.getPower() > 0.1 && sim.intakeRight.getPower() > 0.1;
+        boolean intakeIn = sim.intakeRunningIn();
 
         // Driving vs strafing, from the plant's robot-frame velocities.
-        driveIn += Math.hypot(sim.drivePlant.getForwardVelocity(), sim.drivePlant.getLateralVelocity()) * dt;
-        strafeIn += Math.abs(sim.drivePlant.getLateralVelocity()) * dt;
+        driveIn += Math.hypot(sim.chassis().getForwardVelocity(), sim.chassis().getLateralVelocity()) * dt;
+        strafeIn += Math.abs(sim.chassis().getLateralVelocity()) * dt;
 
         // The bar and its side plates fold inside the frame when stowed (both servos near STOWED):
         // the contact footprint and, in physics, the robot's solid shape follow.
-        double stowedPos = org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_STOWED;
-        barStowedNow = Math.abs(sim.flowerLeftPlant.getPosition() - stowedPos) < 0.05
-                && Math.abs(sim.flowerRightPlant.getPosition() - (1.0 - stowedPos)) < 0.05;
-        double downPos = org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_DOWN;
-        barDownNow = Math.abs(sim.flowerLeftPlant.getPosition() - downPos) < 0.05
-                && Math.abs(sim.flowerRightPlant.getPosition() - (1.0 - downPos)) < 0.05;
+        double stowedPos = sim.flowerBarStowed();
+        barStowedNow = Math.abs(sim.flowerLeftPosition() - stowedPos) < 0.05
+                && Math.abs(sim.flowerRightPosition() - (1.0 - stowedPos)) < 0.05;
+        double downPos = sim.flowerBarDown();
+        barDownNow = Math.abs(sim.flowerLeftPosition() - downPos) < 0.05
+                && Math.abs(sim.flowerRightPosition() - (1.0 - downPos)) < 0.05;
 
         // ---- intake: garden pollen under the mouth ----
         if (world != null) {
@@ -368,9 +394,9 @@ public final class BiobuzzMatch {
         // ---- intake: flower retrieval opening ----
         Flower at = null;
         // Both servos really at DOWN. The right one is mounted mirrored (REVERSE), so its output is 1 - p.
-        double down = org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_DOWN;
-        boolean barDown = Math.abs(sim.flowerLeftPlant.getPosition() - down) < 0.05
-                && Math.abs(sim.flowerRightPlant.getPosition() - (1.0 - down)) < 0.05;
+        double down = sim.flowerBarDown();
+        boolean barDown = Math.abs(sim.flowerLeftPosition() - down) < 0.05
+                && Math.abs(sim.flowerRightPosition() - (1.0 - down)) < 0.05;
         if (intakeIn && held < 4 && barDown) {
             // The flower mech's opening, at the bar tip: only the bar down reaches a flower.
             double mx = x + fwdX * (barMouthOffsetX + barMouthHalfDepth) - fwdY * mouthOffsetY;
@@ -393,19 +419,20 @@ public final class BiobuzzMatch {
         }
 
         // ---- the flower bar is down before the robot drives in to the flower ----
-        {
-            com.pedropathing.math.Pose pick = org.firstinspires.ftc.teamcode.auto.AutoPoses.of(
-                    red ? org.firstinspires.ftc.teamcode.aim.Alliance.RED : org.firstinspires.ftc.teamcode.aim.Alliance.BLUE,
-                    org.firstinspires.ftc.teamcode.auto.AutoPoses.FLOWER_NORTH_PICKUP);
+        List<com.pedropathing.math.Pose> picks = flowerPickups != null ? flowerPickups
+                : java.util.Collections.singletonList(org.firstinspires.ftc.teamcode.auto.AutoPoses.of(
+                        red ? org.firstinspires.ftc.teamcode.aim.Alliance.RED : org.firstinspires.ftc.teamcode.aim.Alliance.BLUE,
+                        org.firstinspires.ftc.teamcode.auto.AutoPoses.FLOWER_NORTH_PICKUP));
+        for (com.pedropathing.math.Pose pick : picks) {
             double dx = pick.x() - x, dy = pick.y() - y, dist = Math.hypot(dx, dy);
             double towardIn = dist > 1e-6 ? (vx * dx + vy * dy) / dist : 0;   // in/s toward the pickup
-            double bar = sim.flowerLeftPlant.getPosition();
+            double bar = sim.flowerLeftPosition();
             double facingErr = Math.abs(Math.IEEEremainder(h - pick.heading(), 2 * Math.PI));
             // Facing the flower (the intake runs all AUTO, so running in no longer marks the drive in), within
             // 8 in of the pickup: past the approach point (10.9 in out) by more than the 1.5 in the arrival
             // there overshoots, so only the drive in itself is judged, not a leg that passes the flower.
             if (facingErr < FLOWER_FACING_RAD && dist < 8.0 && towardIn > 2.0
-                    && Math.abs(bar - org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.FLOWER_BAR_DOWN) > 0.02
+                    && Math.abs(bar - sim.flowerBarDown()) > 0.02
                     && barUpIntoFlower.size() < 5) {
                 barUpIntoFlower.add(String.format(java.util.Locale.ROOT,
                         "t=%.2f %.1f in from the pickup, moving in at %.1f in/s, facing %.0f deg off, bar at %.2f", time, dist, towardIn,
@@ -416,24 +443,26 @@ public final class BiobuzzMatch {
         // ---- launches ----
         // The gate may only be told to open, and a ball may only leave, at a scoring spot
         // (auto/ShootingPose), judged from where the robot really is.
-        boolean atSpot = org.firstinspires.ftc.teamcode.auto.ShootingPose.at(
+        boolean atSpot = scoringSpot != null ? scoringSpot.test(new com.pedropathing.math.Pose(x, y, h))
+                : org.firstinspires.ftc.teamcode.auto.ShootingPose.at(
                 red ? org.firstinspires.ftc.teamcode.aim.Alliance.RED : org.firstinspires.ftc.teamcode.aim.Alliance.BLUE,
                 new com.pedropathing.math.Pose(x, y, h));
-        boolean gateCommandedOpen = pollenGateOpenAt(sim.pollenGate.getPosition());
+        boolean gateCommandedOpen = sim.gateCommandedOpen();
         if (gateCommandedOpen && !gateWasCommandedOpen && !atSpot) {
             offSpotGateOpens.add(String.format(java.util.Locale.ROOT, "t=%.2f gate opened at (%.1f, %.1f, %.0f deg)",
                     time, x, y, Math.toDegrees(h)));
         }
         gateWasCommandedOpen = gateCommandedOpen;
-        boolean gateOpen = pollenGateOpenAt(sim.pollenGatePlant.getPosition());
+        boolean gateOpen = sim.gateReallyOpen();
         boolean feeding = gateOpen && intakeIn && sim.pollenShooterRpm() >= LAUNCH_MIN_RPM && held > 0;
         // Each intake motor's power, every tick: with the pollen gate open (commanded and really) both
         // feed at AUTO_FEED_POWER, stopped included; with it shut, a running intake is at AUTO_INTAKE_POWER.
         {
-            double pl = sim.intakeLeft.getPower(), pr = sim.intakeRight.getPower();
+            double[] powers = sim.intakePowers();
+            double pl = powers[0], pr = powers[powers.length - 1];
             if (time <= END_OF_AUTO_CHECK_S) lastIntakePowers = new double[] {pl, pr};
-            double feedP = org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.AUTO_FEED_POWER;
-            double carryP = org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.AUTO_INTAKE_POWER;
+            double feedP = sim.autoIntakePowers()[0];
+            double carryP = sim.autoIntakePowers()[1];
             String wrong = null;
             if (gateCommandedOpen && gateOpen) {
                 feedTicks++;
@@ -457,11 +486,11 @@ public final class BiobuzzMatch {
                             time, x, y, Math.toDegrees(h)));
                 }
                 if (world != null) {
-                    double[] l = ShotModel.pollenLaunch(x, y, h, sim.pollenShooterRpm(), vx, vy);
+                    double[] l = sim.pollenLaunch(x, y, h, vx, vy);
                     int id = world.nextHeldPieceId();
                     world.launch(id, "shot", l[0], l[1], l[2], l[3], l[4], l[5]);
                     shots.add(new double[] {id, time, 0});
-                } else if (launchIsLegal(x, y, h)) {
+                } else if (launchIsLegal(x, y, sim.aimHeading(h))) {
                     // On its way to the up cell; it counts when it lands (landed(), FLIGHT_S later).
                     int up = upIsNorth ? 1 : 0;
                     double cellY = (upIsNorth ? 1 : -1) * FieldFace.OUTER_FACE_IN / 2.0;
@@ -471,7 +500,7 @@ public final class BiobuzzMatch {
                     balls.add(Ball.loose(x, y, LAUNCH_HEIGHT_IN, MISS_SPEED_IN_PER_S * Math.cos(h),
                             MISS_SPEED_IN_PER_S * Math.sin(h), MISS_RISE_IN_PER_S));
                     missLog.add(String.format(java.util.Locale.ROOT, "t=%.2f x=%.1f y=%.1f h=%.1fdeg (%s)",
-                            time, x, y, Math.toDegrees(h), missReason(x, y, h)));
+                            time, x, y, Math.toDegrees(h), missReason(x, y, sim.aimHeading(h))));
                 }
             }
         } else {
@@ -491,7 +520,7 @@ public final class BiobuzzMatch {
         pollenSpinRad = (pollenSpinRad + sim.pollenShooterRpm() * 2 * Math.PI / 60.0 * dt) % (2 * Math.PI);
         nectarSpinRad = (nectarSpinRad + sim.nectarShooterRpm() * 2 * Math.PI / 60.0 * dt) % (2 * Math.PI);
         // Intake in (positive power) turns each roller's underside backward: positive about +y.
-        intakeSpinRad = (intakeSpinRad + sim.intakeLeft.getVelocity() / INTAKE_TICKS_PER_REV * 2 * Math.PI * dt)
+        intakeSpinRad = (intakeSpinRad + sim.intakeVelocityTicksPerS() / INTAKE_TICKS_PER_REV * 2 * Math.PI * dt)
                 % (2 * Math.PI);
 
         checkContacts(x, y, h, intakeIn);
@@ -539,9 +568,9 @@ public final class BiobuzzMatch {
         Logger.recordOutput("Truth/yIn", y);
         Logger.recordOutput("Truth/headingRad", h);
         Logger.recordOutput("Shooter/pollenRpm", sim.pollenShooterRpm());
-        Logger.recordOutput("Gate/pollen", sim.pollenGatePlant.getPosition());
-        Logger.recordOutput("FlowerBar/position", sim.flowerLeftPlant.getPosition());
-        Logger.recordOutput("Intake/power", sim.intakeLeft.getPower());
+        Logger.recordOutput("Gate/pollenOpen", sim.gateReallyOpen());
+        Logger.recordOutput("FlowerBar/position", sim.flowerLeftPosition());
+        Logger.recordOutput("Intake/power", sim.intakePowers()[0]);
     }
 
     private void stepPhysics(double dt) {
@@ -794,7 +823,7 @@ public final class BiobuzzMatch {
             Logger.recordOutput("Auto/DrivenPath", Pose2d.struct, trail.toArray(new Pose2d[0]));
         }
         Pose3d[] components = robotComponents(pollenSpinRad, nectarSpinRad, intakeSpinRad,
-                flowerBarAngleRad(sim.flowerLeftPlant.getPosition()));
+                flowerBarAngleRad(sim.flowerLeftPosition()));
         Logger.recordOutput("Field/RobotComponents", components);
         // The angles AdvantageScope is given, read back off the poses it draws (first intake axle, bar).
         Logger.recordOutput("Viz/intakeSpinDeg", Math.toDegrees(angleAboutY(components[2])));
@@ -820,6 +849,7 @@ public final class BiobuzzMatch {
                 }
                 pieces.add(AdvantageScopeFrame.piece(p.getFieldXInches(), p.getFieldYInches(), p.getFieldZInches()));
             }
+            pollenNow = toFieldInches(pieces);
             Logger.recordOutput("Field/Pollen", pieces.toArray(new Pose3d[0]));
             Logger.recordOutput("Field/NectarRed", nectarRed.toArray(new Pose3d[0]));
             Logger.recordOutput("Field/NectarBlue", nectarBlue.toArray(new Pose3d[0]));
@@ -834,7 +864,25 @@ public final class BiobuzzMatch {
                         CELL_AIM_Z_IN - 4 + 3.0 * (i / 4)));
             }
         }
+        pollenNow = toFieldInches(pieces);
         Logger.recordOutput("Field/Pollen", pieces.toArray(new Pose3d[0]));
+    }
+
+    private List<double[]> pollenNow = new ArrayList<>();
+
+    /** Every pollen drawn this tick (field frame inches {x, y, z}): on the field, aboard, flying, in a cell. */
+    public List<double[]> pollenNow() {
+        return pollenNow;
+    }
+
+    private static List<double[]> toFieldInches(List<Pose3d> pieces) {
+        List<double[]> out = new ArrayList<>(pieces.size());
+        // AdvantageScope (X, Y) is our (-y, x): ours x = Y, y = -X.
+        for (Pose3d p : pieces) {
+            out.add(new double[] {p.getY() / AdvantageScopeFrame.M_PER_IN, -p.getX() / AdvantageScopeFrame.M_PER_IN,
+                    p.getZ() / AdvantageScopeFrame.M_PER_IN});
+        }
+        return out;
     }
 
     /**
@@ -936,7 +984,7 @@ public final class BiobuzzMatch {
 
     private void note(String what) {
         String entry = String.format(java.util.Locale.ROOT, "%s @%.2fs (x=%.1f y=%.1f h=%.0fdeg)", what, time,
-                sim.drivePlant.getX(), sim.drivePlant.getY(), Math.toDegrees(sim.drivePlant.getHeading()));
+                sim.chassis().getX(), sim.chassis().getY(), Math.toDegrees(sim.chassis().getHeading()));
         // One entry per obstacle per contiguous contact.
         if (contacts.isEmpty() || !contacts.get(contacts.size() - 1).startsWith(what + " @")
                 || time - lastContactTime > 0.1) {
@@ -1051,6 +1099,8 @@ public final class BiobuzzMatch {
     public int missed() { return missed; }
     public int collected() { return collected; }
     public int tips() { return tips; }
+    /** The alliance's up cell is the north one (it changes when the hive tips). */
+    public boolean upCellNorth() { return upIsNorth; }
     public List<Double> tipTimes() { return tipTimes; }
     public List<String> contacts() { return contacts; }
     public double strafeFraction() { return driveIn <= 1e-9 ? 0 : strafeIn / driveIn; }

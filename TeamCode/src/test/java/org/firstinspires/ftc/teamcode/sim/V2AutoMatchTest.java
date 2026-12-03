@@ -1,0 +1,181 @@
+package org.firstinspires.ftc.teamcode.sim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+
+import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.auto.AutoPoses;
+import org.firstinspires.ftc.teamcode.auto.TwoTipV2Auto;
+import org.firstinspires.ftc.teamcode.auto.V2AutoPoses;
+import org.firstinspires.ftc.teamcode.auto.V2ShootingZone;
+import org.horizon36596.simloop.opmode.OpModeRunner;
+import org.horizon36596.simloop.sim.RlogDecodedCompare;
+import org.horizon36596.simloop.simclock.SimClockLoader;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.psilynx.psikit.core.Logger;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The V2 two-tip auto (TwoTipV2Auto) run as a BIOBUZZ match: the real OpMode, Pedro follower,
+ * turret and mechanisms against BioHorsV2Sim and BiobuzzMatch, stopped at 30 s the way the field
+ * stops it. RED twice (identical logs), BLUE once (the mirror scores the same).
+ *
+ * Each run also writes build/sim/v2-auto-&lt;alliance&gt;.trace.csv, one line a tick, which
+ * tools/render_auto_video.py turns into the auto videos.
+ */
+class V2AutoMatchTest {
+
+    static final double AUTO_PERIOD_S = 30.0;
+    static final double TICK_S = OpModeRunner.DEFAULT_TICK_SECONDS;
+    static final double PARKED_WITHIN_IN = 2.0;   // SET BY HAND: the follower's end tolerance, with margin
+    /** V2's flower mech is V1's (its servos sit where V1's did, CAD): frame front, bar tip, inches. */
+    static final double FRAME_FRONT_IN = 9.89;    // MEASURED FROM CAD
+    static final double BAR_TIP_IN = 14.19;       // APPROX: V1's bar tip (BiobuzzMatch.FLOWER_BAR_TIP_IN)
+
+    @AfterEach
+    void clear() {
+        OpMode.blackboard.clear();
+    }
+
+    static final class Run {
+        BiobuzzMatch match;
+        Path rlog;
+        List<String> states = new ArrayList<>();
+        List<Double> stateStarts = new ArrayList<>();
+        double[] end;
+        String report;
+
+        double doneAt() {
+            int i = states.indexOf("DONE");
+            return i < 0 ? Double.NaN : stateStarts.get(i);
+        }
+    }
+
+    @Test
+    void scoresSixteenAndTipsTwiceAsRedAndBlue() throws IOException {
+        Run red1 = run(Alliance.RED, "run1");
+        Run red = run(Alliance.RED, "");
+        Run blue = run(Alliance.BLUE, "");
+        System.out.print(red.report + blue.report);
+
+        assertEquals(16, red.match.scored(), "RED pollen scored\n" + red.report);
+        assertEquals(2, red.match.tips(), "RED tips\n" + red.report);
+        for (double t : red.match.tipTimes()) {
+            assertTrue(t + 4.0 <= 38.0, "tip at " + t + " s completes after TELEOP starts");
+        }
+        List<String> expected = new ArrayList<>();
+        for (TwoTipV2Auto.State s : TwoTipV2Auto.State.values()) expected.add(s.name());
+        assertEquals(expected, red.states, "every state ran, in order\n" + red.report);
+        assertTrue(red.doneAt() < AUTO_PERIOD_S, "parked at " + red.doneAt() + " s\n" + red.report);
+        for (Run run : new Run[] {red, blue}) {
+            com.pedropathing.math.Pose park = AutoPoses.of(run == red ? Alliance.RED : Alliance.BLUE, V2AutoPoses.PARK);
+            double off = Math.hypot(run.end[0] - park.x(), run.end[1] - park.y());
+            assertTrue(off < PARKED_WITHIN_IN, String.format(Locale.ROOT, "ended %.1f in from the park spot%n%s", off, run.report));
+            assertTrue(run.match.feedTicks() > 0, "the gate never opened\n" + run.report);
+            assertTrue(run.match.offSpotGateOpens().isEmpty(), "gate opened outside a shooting zone: "
+                    + run.match.offSpotGateOpens() + "\n" + run.report);
+            assertTrue(run.match.offSpotLaunches().isEmpty(), "launched outside a shooting zone: "
+                    + run.match.offSpotLaunches() + "\n" + run.report);
+            assertTrue(run.match.barUpIntoFlower().isEmpty(), "drove in to the flower before the bar was down: "
+                    + run.match.barUpIntoFlower());
+            assertTrue(run.match.unintendedContacts().isEmpty(), "contact: " + run.match.unintendedContacts() + "\n" + run.report);
+            assertEquals(0, run.match.missed(), "missed shots: " + run.match.missLog() + "\n" + run.report);
+        }
+
+        List<RlogDecodedCompare.Mismatch> diff = RlogDecodedCompare.compare(red1.rlog, red.rlog);
+        assertTrue(diff.isEmpty(), "two RED runs logged differently: " + RlogDecodedCompare.summarise(diff));
+
+        assertEquals(red.match.scored(), blue.match.scored(), "BLUE should score what RED scores\n" + blue.report);
+        assertEquals(red.match.tips(), blue.match.tips(), "BLUE tips\n" + blue.report);
+        assertEquals(expected, blue.states, "BLUE states\n" + blue.report);
+    }
+
+    Run run(Alliance alliance, String suffix) throws IOException {
+        File root = StateMachineAutoMatchTest.projectRoot();
+        File assets = new File(root, "TeamCode/src/main/assets/autos");
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        boolean red = alliance == Alliance.RED;
+        List<com.pedropathing.math.Pose> pickups = new ArrayList<>();
+        pickups.add(AutoPoses.of(alliance, V2AutoPoses.FLOWER_PICKUP));
+        pickups.add(AutoPoses.of(alliance, V2AutoPoses.WEST_FLOWER_PICKUP));
+        BiobuzzMatch match = new BiobuzzMatch(sim, StateMachineAutoMatchTest.readJson(new File(assets, "biobuzz.field.json")),
+                StateMachineAutoMatchTest.readJson(new File(assets, "robot-v2.json")), red, TwoTipV2Auto.PRELOAD)
+                .flowerBarReach(FRAME_FRONT_IN, BAR_TIP_IN)
+                .scoringSpot(pose -> V2ShootingZone.inAnyZone(alliance, pose))
+                .flowerPickups(pickups);
+        com.pedropathing.math.Pose start = AutoPoses.of(alliance, V2AutoPoses.START);
+        sim.placeAt(start.x(), start.y(), start.heading());
+
+        String tag = "v2-auto-" + alliance.name().toLowerCase(Locale.ROOT) + (suffix.isEmpty() ? "" : "-" + suffix);
+        Path rlog = new File(root, "TeamCode/build/sim/" + tag + ".rlog").toPath();
+        Files.createDirectories(rlog.getParent());
+        Path trace = new File(root, "TeamCode/build/sim/" + tag + ".trace.csv").toPath();
+
+        Run r = new Run();
+        r.match = match;
+        r.rlog = rlog;
+        double[] time = {0};
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(trace, StandardCharsets.UTF_8))) {
+            out.println("t,x,y,h,turretDeg,barPos,gateOpen,shooterRpm,held,scored,tips,upNorth,state,pollen");
+            OpMode.blackboard.clear();
+            OpMode.blackboard.put("biohors.alliance", alliance.name());
+            OpModeRunner.forTeamClass(TwoTipV2Auto.class, sim.hardwareMap)
+                    .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
+                    .keepBlackboard(true)
+                    .tickSeconds(TICK_S)
+                    .initLoopTicks(25)
+                    .activeTicks((int) Math.round(AUTO_PERIOD_S / TICK_S))
+                    .eachTick(dt -> {
+                        sim.step(dt);
+                        match.step(dt);
+                        time[0] += dt;
+                        Object s = OpMode.blackboard.get(TwoTipV2Auto.STATE_KEY);
+                        if (s != null) Logger.recordOutput("Auto/State", (String) s);
+                        Logger.recordOutput("Turret/deg", sim.turretDeg());
+                        if (s != null && (r.states.isEmpty() || !r.states.get(r.states.size() - 1).equals(s))) {
+                            r.states.add((String) s);
+                            r.stateStarts.add(time[0]);
+                        }
+                        StringBuilder pollen = new StringBuilder();
+                        for (double[] p : match.pollenNow()) {
+                            if (pollen.length() > 0) pollen.append(' ');
+                            pollen.append(String.format(Locale.ROOT, "%.1f:%.1f:%.1f", p[0], p[1], p[2]));
+                        }
+                        out.printf(Locale.ROOT, "%.2f,%.3f,%.3f,%.4f,%.2f,%.3f,%d,%.0f,%d,%d,%d,%d,%s,%s%n",
+                                time[0], sim.drivePlant.getX(), sim.drivePlant.getY(), sim.drivePlant.getHeading(),
+                                sim.turretDeg(), sim.flowerLeftPlant.getPosition(), sim.gateReallyOpen() ? 1 : 0,
+                                sim.shooterRpm(), match.held(), match.scored(), match.tips(),
+                                match.upCellNorth() ? 1 : 0, s == null ? "" : s, pollen);
+                    })
+                    .runLogged(BioHorsSim.ROBOT_CONFIG, rlog);
+        }
+        r.end = new double[] {sim.drivePlant.getX(), sim.drivePlant.getY(), sim.drivePlant.getHeading()};
+
+        StringBuilder rep = new StringBuilder(String.format(Locale.ROOT, "%n== V2 two-tip %s%n", alliance));
+        for (int i = 0; i < r.states.size(); i++) {
+            rep.append(String.format(Locale.ROOT, "  %-18s %6.2f s%n", r.states.get(i), r.stateStarts.get(i)));
+        }
+        rep.append(String.format(Locale.ROOT,
+                "  scored %d (missed %d, launched %d, collected %d), tips %d at %s, held at end %d%n",
+                match.scored(), match.missed(), match.launched(), match.collected(), match.tips(), match.tipTimes(),
+                match.held()));
+        rep.append(String.format(Locale.ROOT, "  strafe %.0f %% of %.0f in driven; ended at (%.1f, %.1f, %.0f deg)%n",
+                100 * match.strafeFraction(), match.drivenIn(), r.end[0], r.end[1], Math.toDegrees(r.end[2])));
+        rep.append("  contacts: ").append(match.contacts()).append('\n');
+        rep.append("  misses: ").append(match.missLog()).append('\n');
+        r.report = rep.toString();
+        return r;
+    }
+}
