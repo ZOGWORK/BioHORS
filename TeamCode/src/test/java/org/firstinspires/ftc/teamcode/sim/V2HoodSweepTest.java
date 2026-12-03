@@ -32,7 +32,6 @@ class V2HoodSweepTest {
     static final Object[][] SPOTS = {
             {"preload", V2AutoPoses.SCORE_PRELOAD, false},
             {"north", V2AutoPoses.SCORE_NORTH, true},
-            {"pickup", V2AutoPoses.FLOWER_PICKUP, true},
             {"south", V2AutoPoses.SCORE_SOUTH, false},
     };
 

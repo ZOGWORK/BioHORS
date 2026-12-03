@@ -83,6 +83,11 @@ class V2AutoMatchTest {
             com.pedropathing.math.Pose park = AutoPoses.of(run == red ? Alliance.RED : Alliance.BLUE, V2AutoPoses.PARK);
             double off = Math.hypot(run.end[0] - park.x(), run.end[1] - park.y());
             assertTrue(off < PARKED_WITHIN_IN, String.format(Locale.ROOT, "ended %.1f in from the park spot%n%s", off, run.report));
+            // Parked in the alliance's loading zone (RED's, or its point mirror for BLUE).
+            double zx = run == red ? run.end[0] : -run.end[0], zy = run == red ? run.end[1] : -run.end[1];
+            assertTrue(zx > V2AutoPoses.LOADING_ZONE_MIN_X && zx < V2AutoPoses.LOADING_ZONE_MAX_X
+                    && zy > V2AutoPoses.LOADING_ZONE_MIN_Y && zy < V2AutoPoses.LOADING_ZONE_MAX_Y,
+                    "parked outside the loading zone at " + java.util.Arrays.toString(run.end));
             assertTrue(run.match.feedTicks() > 0, "the gate never opened\n" + run.report);
             assertTrue(run.match.offSpotGateOpens().isEmpty(), "gate opened outside a shooting zone: "
                     + run.match.offSpotGateOpens() + "\n" + run.report);

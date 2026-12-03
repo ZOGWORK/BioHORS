@@ -17,10 +17,15 @@ import com.pedropathing.math.Pose;
  *   -> turn out of the corner to face north, then head on up the lane west of the hive
  *   -> lined up square in front of flower 1: volley 4 into the north cell (now up), the turret
  *      turned about 165 deg to the cell behind
- *   -> bar down, straight in to flower 1, collect 4, and volley them from right there: tip 2
+ *   -> bar down, straight in to flower 1, collect 4, straight back out to the same spot and
+ *      volley them from there: tip 2 (one spot for both, so one flywheel speed and hood)
  *   -> down the lane to flower 0 (west wall), centred, collect 4
  *   -> back out and reverse into the start spot: volley 4 into the south cell, straight ahead
- *   -> slide west along the wall into the south-west corner (the garden's, empty by then): park
+ *   -> up the lane west of the hive, bar stowed, to park in the south end of the loading zone
+ *      (west wall), against the wall, facing north
+ *
+ * The flower bar is down only from each flower's line-up spot to the volley there; every crossing
+ * of the field is made with it stowed.
  * </pre>
  *
  * A turret pointing more than TURRET_MAX_DEG off the chassis cannot shoot, so each spot's heading
@@ -62,8 +67,8 @@ public final class V2AutoPoses {
     public static final Pose SCORE_NORTH = new Pose(FLOWER_1_X, 49.0, Math.PI / 2);
     /** The bar goes down here, then the robot drives straight in. */
     public static final Pose FLOWER_APPROACH = SCORE_NORTH;
-    /** In the flower: V1's distance from it (11.46 in), the same flower mech. The second north volley
-     *  (tip 2) goes from here, 50 in out, the turret at about -167 deg. */
+    /** In the flower: V1's distance from it (11.46 in), the same flower mech. No volley from here:
+     *  the robot backs out to SCORE_NORTH to fire tip 2. */
     public static final Pose FLOWER_PICKUP = new Pose(FLOWER_1_X, 58.0, Math.PI / 2);
     /** Flower 0, the same: square to the west wall and centred on the flower. */
     public static final Pose WEST_FLOWER_APPROACH = new Pose(-46.0, FLOWER_0_Y, Math.PI);
@@ -71,10 +76,13 @@ public final class V2AutoPoses {
     /** The south spot: the preload spot, 1.25 in off the wall, facing north, the south cell straight
      *  ahead (the turret near 0) and 53 in out, a shallow shot. SET FROM SIM. */
     public static final Pose SCORE_SOUTH = new Pose(START.x(), -WALL_IN + BACK_IN + 1.25, Math.PI / 2);
-    /** Park: in the south-west corner (the garden's, empty by then), about 1 in off both walls, a
-     *  straight slide west along the wall from the south spot, still facing north (turning there,
-     *  1.25 in off the wall, swings a corner into it). SET FROM SIM. */
-    public static final Pose PARK = new Pose(-WALL_IN + HALF_WIDTH_IN + 1.0, SCORE_SOUTH.y(), Math.PI / 2);
+    /** The alliance's loading zone, the field file's loadingZoneRed (MEASURED FROM CAD). */
+    public static final double LOADING_ZONE_MIN_X = -70.674, LOADING_ZONE_MAX_X = -59.101,
+            LOADING_ZONE_MIN_Y = 23.907, LOADING_ZONE_MAX_Y = 46.599;
+    /** Park: the south end of the loading zone, against the west wall (1 in off), facing north. The
+     *  frame's back and front (y 25.0 to 41.9) are inside the zone's y; its 13.2 in width is wider
+     *  than the zone (11.6 in), so 1.6 in sticks out east. SET BY HAND (the team, 2026-12-03). */
+    public static final Pose PARK = new Pose(-WALL_IN + HALF_WIDTH_IN + 1.0, LOADING_ZONE_MIN_Y + BACK_IN + 1.0, Math.PI / 2);
 
     // ---- Bezier control points (RED). Each leg's heading is ONE interpolation (tangent or one
     // linear turn), never a string of pieces: a piecewise heading made V1's last leg twitch. ----
@@ -87,6 +95,10 @@ public final class V2AutoPoses {
     /** Flower 1 -> flower 0's approach: back out south-west, down the lane west of the hive, turning
      *  from north to west to arrive square to flower 0. SET FROM SIM. */
     public static final Pose[] TO_WEST_FLOWER = {new Pose(-46.0, 46.0), new Pose(-54.0, 0.0), new Pose(-34.0, FLOWER_0_Y)};
+    /** The south spot -> the park, forward: north off the wall, west to the lane (x about -52, clear
+     *  of flower 0 on the west wall), up the lane, then onto the wall into the zone. SET FROM SIM. */
+    public static final Pose[] TO_PARK = {new Pose(-13.0, -48.0), new Pose(-52.0, -44.0), new Pose(-52.0, 4.0),
+            new Pose(PARK.x(), 12.0)};
     /** Flower 0 -> the south spot, backing out: east off the wall, then down onto the spot. SET FROM SIM. */
     public static final Pose[] TO_SOUTH_SPOT = {new Pose(-40.0, FLOWER_0_Y), new Pose(START.x(), -46.0)};
 }

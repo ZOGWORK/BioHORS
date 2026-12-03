@@ -80,13 +80,15 @@ public class TwoTipV2Auto extends LinearOpMode {
         TO_FLOWER,          // bar down where it stands
         COLLECT_FLOWER,     // straight in, slowly, intake on
         WAIT_FLOWER,        // at the pickup until full or the wait ends
-        SHOOT_FLOWER,       // 4 more into the north cell from the pickup: tip 2 (the south cell comes up)
-        TO_WEST_FLOWER,     // down the lane toward flower 0, turning to face it
+        BACK_TO_NORTH,      // straight back out to the line-up spot, still facing the flower
+        SHOOT_FLOWER,       // 4 more into the north cell from the same spot: tip 2 (the south cell comes up)
+        TO_WEST_FLOWER,     // down the lane toward flower 0, bar stowed, turning to face it
+        BAR_DOWN_WEST,      // lined up square to flower 0: bar down where it stands
         COLLECT_WEST,       // slowly in, bar down, intake on
         WAIT_WEST,
-        TO_SOUTH_SPOT,      // back out and reverse into the start spot
+        TO_SOUTH_SPOT,      // back out and reverse into the start spot, bar stowed
         SHOOT_WEST,         // 4 into the south cell, straight ahead
-        TO_PARK,            // slide west along the wall to the south-west corner
+        TO_PARK,            // up the lane, bar stowed, into the south end of the loading zone
         DONE
     }
 
@@ -169,6 +171,7 @@ public class TwoTipV2Auto extends LinearOpMode {
                 if (volleyDone) enter(matchTimer.seconds() <= PARK_IF_BEFORE_S ? State.TO_PARK : State.DONE);
                 break;
             case TO_FLOWER:
+            case BAR_DOWN_WEST:
                 // The bar must be down before the drive in.
                 if (stateTimer.seconds() >= BAR_DROP_S) next();
                 break;
@@ -183,7 +186,8 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case WAIT_FLOWER:
                 if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
-                    enter(matchTimer.seconds() >= SKIP_LAST_VOLLEY_AFTER_S ? State.TO_PARK : State.SHOOT_FLOWER);
+                    if (matchTimer.seconds() >= SKIP_LAST_VOLLEY_AFTER_S) enter(State.TO_PARK);
+                    else next();
                 }
                 break;
             case WAIT_WEST:
@@ -239,10 +243,20 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case WAIT_FLOWER:
                 break;
+            case BACK_TO_NORTH:
+                // Straight back to the spot the garden volley was fired from, no turn: tip 2 goes from
+                // the same point, so the flywheel speed and the hood stay as they are.
+                go(Paths.line(here(), p(SCORE_NORTH)).constant(h(SCORE_NORTH.heading())), LANE_SPEED);
+                break;
             case TO_WEST_FLOWER:
-                // One smooth turn over the whole leg, from facing flower 1 (north) to facing flower 0 (west).
-                if (robot.flowerBar != null) robot.flowerBar.setDown(true);
+                // One smooth turn over the whole leg, from facing flower 1 (north) to facing flower 0
+                // (west). The bar is stowed for the crossing and drops at the line-up spot.
+                if (robot.flowerBar != null) robot.flowerBar.setDown(false);
                 go(curve(TO_WEST_FLOWER, WEST_FLOWER_APPROACH).heading(turn(here().heading(), h(Math.PI))), LANE_SPEED);
+                break;
+            case BAR_DOWN_WEST:
+                if (robot.flowerBar != null) robot.flowerBar.setDown(true);
+                follower.hold(here());
                 break;
             case COLLECT_WEST:
                 go(Paths.line(here(), p(WEST_FLOWER_PICKUP)).constant(h(WEST_FLOWER_PICKUP.heading())), PICKUP_SPEED);
@@ -251,12 +265,13 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case TO_SOUTH_SPOT:
                 // Reversed tangent: backs east off the wall, then reverses south onto the spot,
-                // arriving facing north, the south cell straight ahead.
+                // arriving facing north, the south cell straight ahead. Bar stowed for the crossing.
+                if (robot.flowerBar != null) robot.flowerBar.setDown(false);
                 go(curve(V2AutoPoses.TO_SOUTH_SPOT, SCORE_SOUTH).heading(Interpolator.tangent.reverse()), DRIVE_SPEED);
                 break;
             case TO_PARK:
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                go(Paths.line(here(), p(PARK)).constant(h(PARK.heading())), DRIVE_SPEED);
+                go(curve(V2AutoPoses.TO_PARK, PARK).heading(Interpolator.tangent), DRIVE_SPEED);
                 break;
             case DONE:
                 stopMechanisms();
