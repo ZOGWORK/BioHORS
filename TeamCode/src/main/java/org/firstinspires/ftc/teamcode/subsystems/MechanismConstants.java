@@ -224,7 +224,7 @@ public final class MechanismConstants {
      *  the free speed. NEEDS MEASUREMENT: hold a pollen against the rollers and read "Intake speed". */
     public static double INTAKE_JAM_TICKS_PER_S = 700.0;
     /** The stall must last this long before the intake reverses, seconds. SET BY HAND (the team,
-     *  2026-11-06: no reversing on a short stall, only one that lasts more than 5 s; was 0.25). */
+     *  2026-12-02: only a stall that lasts more than 2 s; was 5 s from 2026-11-06, 0.25 before). */
     public static double INTAKE_JAM_DETECT_S = 2.0;
     /** How long a jam reverse runs before pulling in again, seconds. PLACEHOLDER. */
     public static double INTAKE_JAM_REVERSE_S = 0.3;
