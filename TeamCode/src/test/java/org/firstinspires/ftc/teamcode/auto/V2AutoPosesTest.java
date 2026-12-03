@@ -19,6 +19,7 @@ class V2AutoPosesTest {
     private static final Object[][] SPOTS = {
             {"SCORE_PRELOAD", V2AutoPoses.SCORE_PRELOAD, FieldTargets.Cell.SOUTH},
             {"SCORE_NORTH", V2AutoPoses.SCORE_NORTH, FieldTargets.Cell.NORTH},
+            {"FLOWER_PICKUP (tip 2 volley)", V2AutoPoses.FLOWER_PICKUP, FieldTargets.Cell.NORTH},
             {"SCORE_SOUTH", V2AutoPoses.SCORE_SOUTH, FieldTargets.Cell.SOUTH},
     };
 

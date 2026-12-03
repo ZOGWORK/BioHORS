@@ -229,9 +229,10 @@ the wrong reason costs the team more than a plain stop does.
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
   spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.4 s; one Pedro Bezier per leg,
   each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
-  it shoots facing flower 1 (turret over the shoulder) and from the start spot (cell straight ahead),
-  sweeps the garden with its side on the wall, takes each flower square and centred, and parks by
-  sliding west along the south wall. `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
+  it lines up square to flower 1 and shoots there and again from inside the flower (turret about
+  -165 deg: its travel is -170..+90, `V2Constants`), shoots from the start spot (cell straight ahead),
+  sweeps the garden with its side on the wall, takes each flower square and centred, and parks in
+  the south-west corner by sliding west along the south wall. `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
   writes `build/sim/v2-auto-<alliance>.trace.csv`; its physics test (real balls, real hive) writes
   `build/sim/v2-auto-<alliance>-physics.rlog`. **Auto videos are AdvantageScope recordings** of that
   log with the V2 robot model `advantagescope/Robot_BioHORS_V2` (built from the STEP by
