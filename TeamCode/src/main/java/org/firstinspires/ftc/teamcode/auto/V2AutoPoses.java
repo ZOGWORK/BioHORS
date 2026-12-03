@@ -21,8 +21,8 @@ import com.pedropathing.math.Pose;
  *      volley them from there: tip 2 (one spot for both, so one flywheel speed and hood)
  *   -> down the lane to flower 0 (west wall), centred, collect 4
  *   -> back out and reverse into the start spot: volley 4 into the south cell, straight ahead
- *   -> up the lane west of the hive, bar stowed, to park in the south end of the loading zone
- *      (west wall), against the wall, facing north
+ *   -> up the lane west of the hive, bar stowed, turning to face east (toward the hive), to park
+ *      with the back just inside the south end of the loading zone (west wall)
  *
  * The flower bar is down only from each flower's line-up spot to the volley there; every crossing
  * of the field is made with it stowed.
@@ -79,10 +79,12 @@ public final class V2AutoPoses {
     /** The alliance's loading zone, the field file's loadingZoneRed (MEASURED FROM CAD). */
     public static final double LOADING_ZONE_MIN_X = -70.674, LOADING_ZONE_MAX_X = -59.101,
             LOADING_ZONE_MIN_Y = 23.907, LOADING_ZONE_MAX_Y = 46.599;
-    /** Park: the south end of the loading zone, against the west wall (1 in off), facing north. The
-     *  frame's back and front (y 25.0 to 41.9) are inside the zone's y; its 13.2 in width is wider
-     *  than the zone (11.6 in), so 1.6 in sticks out east. SET BY HAND (the team, 2026-12-03). */
-    public static final Pose PARK = new Pose(-WALL_IN + HALF_WIDTH_IN + 1.0, LOADING_ZONE_MIN_Y + BACK_IN + 1.0, Math.PI / 2);
+    /** Park: facing east (toward the hive), the back about 3 in inside the south end of the loading
+     *  zone, the rest of the robot out on the field. SET BY HAND (the team, 2026-12-03: "just a
+     *  little" in, facing the hive, then "rotate right 90" from facing north). */
+    public static final Pose PARK = new Pose(LOADING_ZONE_MAX_X - 3.0 + BACK_IN, 34.0, 0.0);
+    /** Drive centre to the frame's front face, inches. MEASURED FROM CAD. */
+    public static final double FRONT_IN = 9.89;
 
     // ---- Bezier control points (RED). Each leg's heading is ONE interpolation (tangent or one
     // linear turn), never a string of pieces: a piecewise heading made V1's last leg twitch. ----
@@ -95,10 +97,10 @@ public final class V2AutoPoses {
     /** Flower 1 -> flower 0's approach: back out south-west, down the lane west of the hive, turning
      *  from north to west to arrive square to flower 0. SET FROM SIM. */
     public static final Pose[] TO_WEST_FLOWER = {new Pose(-46.0, 46.0), new Pose(-54.0, 0.0), new Pose(-34.0, FLOWER_0_Y)};
-    /** The south spot -> the park, forward: north off the wall, west to the lane (x about -52, clear
-     *  of flower 0 on the west wall), up the lane, then onto the wall into the zone. SET FROM SIM. */
+    /** The south spot -> the park: north off the wall, west to the lane (x about -52, clear of
+     *  flower 0 on the west wall) and up it, turning once, smoothly, from north to facing the hive. SET FROM SIM. */
     public static final Pose[] TO_PARK = {new Pose(-13.0, -48.0), new Pose(-52.0, -44.0), new Pose(-52.0, 4.0),
-            new Pose(PARK.x(), 12.0)};
+            new Pose(-54.0, 20.0)};
     /** Flower 0 -> the south spot, backing out: east off the wall, then down onto the spot. SET FROM SIM. */
     public static final Pose[] TO_SOUTH_SPOT = {new Pose(-40.0, FLOWER_0_Y), new Pose(START.x(), -46.0)};
 }

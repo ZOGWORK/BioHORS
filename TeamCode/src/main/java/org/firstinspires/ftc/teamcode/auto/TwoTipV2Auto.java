@@ -88,7 +88,7 @@ public class TwoTipV2Auto extends LinearOpMode {
         WAIT_WEST,
         TO_SOUTH_SPOT,      // back out and reverse into the start spot, bar stowed
         SHOOT_WEST,         // 4 into the south cell, straight ahead
-        TO_PARK,            // up the lane, bar stowed, into the south end of the loading zone
+        TO_PARK,            // up the lane, bar stowed, turning to face east, the back just in the loading zone
         DONE
     }
 
@@ -271,7 +271,7 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case TO_PARK:
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                go(curve(V2AutoPoses.TO_PARK, PARK).heading(Interpolator.tangent), DRIVE_SPEED);
+                go(curve(V2AutoPoses.TO_PARK, PARK).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
                 break;
             case DONE:
                 stopMechanisms();

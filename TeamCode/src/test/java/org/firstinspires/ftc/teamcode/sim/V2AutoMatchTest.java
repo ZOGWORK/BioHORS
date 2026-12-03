@@ -83,11 +83,21 @@ class V2AutoMatchTest {
             com.pedropathing.math.Pose park = AutoPoses.of(run == red ? Alliance.RED : Alliance.BLUE, V2AutoPoses.PARK);
             double off = Math.hypot(run.end[0] - park.x(), run.end[1] - park.y());
             assertTrue(off < PARKED_WITHIN_IN, String.format(Locale.ROOT, "ended %.1f in from the park spot%n%s", off, run.report));
-            // Parked in the alliance's loading zone (RED's, or its point mirror for BLUE).
-            double zx = run == red ? run.end[0] : -run.end[0], zy = run == red ? run.end[1] : -run.end[1];
-            assertTrue(zx > V2AutoPoses.LOADING_ZONE_MIN_X && zx < V2AutoPoses.LOADING_ZONE_MAX_X
-                    && zy > V2AutoPoses.LOADING_ZONE_MIN_Y && zy < V2AutoPoses.LOADING_ZONE_MAX_Y,
-                    "parked outside the loading zone at " + java.util.Arrays.toString(run.end));
+            // Parked a little into the alliance's loading zone (RED's, or its point mirror for BLUE):
+            // at least one frame corner inside it, the drive centre outside it.
+            int cornersIn = 0;
+            double sgn = run == red ? 1 : -1, c = Math.cos(run.end[2]), s = Math.sin(run.end[2]);
+            for (double[] k : new double[][] {{V2AutoPoses.FRONT_IN, 1}, {V2AutoPoses.FRONT_IN, -1},
+                    {-V2AutoPoses.BACK_IN, 1}, {-V2AutoPoses.BACK_IN, -1}}) {
+                double l = k[1] * V2AutoPoses.HALF_WIDTH_IN;
+                if (inLoadingZone(sgn * (run.end[0] + k[0] * c - l * s), sgn * (run.end[1] + k[0] * s + l * c))) cornersIn++;
+            }
+            assertTrue(cornersIn >= 1, "no part of the robot in the loading zone, ended at " + java.util.Arrays.toString(run.end));
+            assertTrue(!inLoadingZone(sgn * run.end[0], sgn * run.end[1]), "parked too far in: the centre is in the loading zone");
+            // Facing across toward the hive (east for RED, west for BLUE), within 10 deg.
+            double toHiveSide = run == red ? 0.0 : Math.PI;
+            assertTrue(Math.abs(Math.IEEEremainder(run.end[2] - toHiveSide, 2 * Math.PI)) < Math.toRadians(10),
+                    "not facing the hive's side at the end: " + java.util.Arrays.toString(run.end));
             assertTrue(run.match.feedTicks() > 0, "the gate never opened\n" + run.report);
             assertTrue(run.match.offSpotGateOpens().isEmpty(), "gate opened outside a shooting zone: "
                     + run.match.offSpotGateOpens() + "\n" + run.report);
@@ -123,6 +133,12 @@ class V2AutoMatchTest {
             assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
             assertTrue(r.match.unintendedContacts().isEmpty(), a + " physics contact: " + r.match.unintendedContacts());
         }
+    }
+
+    /** Inside RED's loading zone (field file loadingZoneRed). */
+    static boolean inLoadingZone(double x, double y) {
+        return x > V2AutoPoses.LOADING_ZONE_MIN_X && x < V2AutoPoses.LOADING_ZONE_MAX_X
+                && y > V2AutoPoses.LOADING_ZONE_MIN_Y && y < V2AutoPoses.LOADING_ZONE_MAX_Y;
     }
 
     Run run(Alliance alliance, String suffix) throws IOException {

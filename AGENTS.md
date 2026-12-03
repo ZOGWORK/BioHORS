@@ -232,8 +232,9 @@ the wrong reason costs the team more than a plain stop does.
   it lines up square to flower 1 and fires both north volleys from that one spot (turret about
   -164 deg: its travel is -170..+90, `V2Constants`), backing straight out of the flower for tip 2;
   shoots from the start spot (cell straight ahead); sweeps the garden with its side on the wall; takes
-  each flower square and centred; keeps the flower bar stowed on every crossing; and parks in the
-  south end of its loading zone (the red box on the west wall). `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
+  each flower square and centred; keeps the flower bar stowed on every crossing; and parks facing
+  east with its back just (about 3 in) inside the south end of its loading zone (the red box on the
+  west wall). `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and
   writes `build/sim/v2-auto-<alliance>.trace.csv`; its physics test (real balls, real hive) writes
   `build/sim/v2-auto-<alliance>-physics.rlog`. **Auto videos are AdvantageScope recordings** of that
   log with the V2 robot model `advantagescope/Robot_BioHORS_V2` (built from the STEP by
