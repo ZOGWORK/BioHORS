@@ -5,8 +5,9 @@ Usage (Python with cadquery-ocp and numpy installed):
 
 Same method as step_to_glb.py (V1), with V2's frame and moving parts:
     model.glb    everything except the moving parts below
-    model_0.glb  the turret: the shooter ("Daniel Shooter V3 Assembly", less the flywheel), the
-                 100 T ring gear and the turret plate. Turns about the robot's +z (up).
+    model_0.glb  the turret: the shooter ("Daniel Shooter V3 Assembly", less the flywheel) and the
+                 100 T ring gear it sits on. Turns about the robot's +z (up). The turret plate under
+                 the ring is fixed to the chassis and stays in model.glb.
     model_1.glb  the flywheel (the 72 mm Rhino wheel and its 192 mm shaft). Spins about its axle,
                  which turns with the turret.
     model_2.glb  the flower bar ("Flower Bar Assembled" and "Flower Bar Axle"), drawn STOWED as the
@@ -90,7 +91,7 @@ def to_robot_m(p):
 FLYWHEEL = lambda j: "Daniel Shooter V3" in j and ("Rhino Wheel" in j or "192mm Steel Shaft" in j)
 COMPONENTS = [
     ("model_0", "turret",
-     lambda j: not FLYWHEEL(j) and ("Daniel Shooter V3" in j or "Healical Gear (100R" in j or "/Turret Plate" in j),
+     lambda j: not FLYWHEEL(j) and ("Daniel Shooter V3" in j or "Healical Gear (100R" in j),
      lambda name: name.startswith("Healical Gear (100R")),
     ("model_1", "flywheel", FLYWHEEL, lambda name: "Rhino Wheel" in name),
     ("model_2", "flower bar",

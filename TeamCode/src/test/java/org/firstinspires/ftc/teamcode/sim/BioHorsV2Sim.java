@@ -124,6 +124,11 @@ public final class BioHorsV2Sim implements MatchRobot {
         hoodPlant = new PositionalServoPlant(hood, BioHorsSim.GATE);
         flowerLeftPlant = new PositionalServoPlant(flowerLeft, BioHorsSim.GATE);
         flowerRightPlant = new PositionalServoPlant(flowerRight, BioHorsSim.GATE);
+        // The robot starts inside the 18 in sizing cube with the flower bar folded up (STOWED), not
+        // down: start the bar's servos and plants there.
+        for (FakeServo bar : new FakeServo[] {flowerLeft, flowerRight}) bar.setPosition(MechanismConstants.FLOWER_BAR_STOWED);
+        flowerLeftPlant.setPosition(MechanismConstants.FLOWER_BAR_STOWED);
+        flowerRightPlant.setPosition(MechanismConstants.FLOWER_BAR_STOWED);
     }
 
     /**
