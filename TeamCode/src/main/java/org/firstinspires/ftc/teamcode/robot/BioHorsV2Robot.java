@@ -40,8 +40,11 @@ public class BioHorsV2Robot {
     /** Both RGB indicator lights: purple, green when four pollen are aboard. */
     public final IndicatorLights lights;
 
-    /** The flower bar (flowerLeft + flowerRight). Null if the config has neither servo. */
+    /** The flower bar (flowerLeft + flowerRight). Null if the config lacks EITHER servo: the bar
+     *  needs both. {@link #flowerBarMissing} then says which. */
     public final FlowerBarController flowerBar;
+    /** Why there is no flower bar (the hardware map's error, naming the missing servo), or null. */
+    public final String flowerBarMissing;
     /** The hood servo. Null if the config has none (the hood stays where it is). */
     public final Servo hood;
 
@@ -68,14 +71,17 @@ public class BioHorsV2Robot {
 
         // Optional devices: a config without them still runs the drive and the shooter.
         FlowerBarController bar = null;
+        String barMissing = null;
         try {
             Servo fl = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_LEFT_NAME);
             Servo fr = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_RIGHT_NAME);
             bar = new FlowerBarController(fl, fr, () -> MechanismConstants.FLOWER_BAR_STOWED,
                     () -> MechanismConstants.FLOWER_BAR_DOWN, () -> MechanismConstants.FLOWER_BAR_SHOOTING);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            barMissing = e.getMessage();
         }
         flowerBar = bar;
+        flowerBarMissing = barMissing;
         Servo hoodServo = null;
         try {
             hoodServo = hardwareMap.get(Servo.class, V2Constants.HOOD_NAME);

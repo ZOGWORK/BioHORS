@@ -122,7 +122,8 @@ public class TwoTipV2Auto extends LinearOpMode {
         while (opModeInInit()) {
             telemetry.addData("Alliance", "%s (change it with the Choose Alliance OpMode)", alliance);
             telemetry.addData("Start", "%s", p(START));
-            telemetry.addData("Flower bar", robot.flowerBar != null ? "found" : "MISSING (flowerLeft / flowerRight)");
+            telemetry.addData("Flower bar", robot.flowerBar != null ? "found"
+                    : "MISSING, no flower pickups: " + robot.flowerBarMissing);
             telemetry.update();
         }
         if (isStopRequested()) {
