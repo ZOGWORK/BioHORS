@@ -73,11 +73,12 @@ public final class V2Constants {
      *  one holds the turret, plug it back and trim until the turret does not move and neither servo
      *  hums. 0 = no trim. PLACEHOLDER. */
     public static double TURRET_RIGHT_TRIM_POS = 0.0;
-    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward): 20 deg inside the
-     *  servo travel (-190..+110) at each end. SET BY HAND (the team, 2026-12-03). NEEDS CONFIRMATION
-     *  on the robot that the wires and the frame clear the shooter at -170. */
-    public static double TURRET_MIN_DEG = -170.0;
-    public static double TURRET_MAX_DEG = 90.0;
+    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward): the servo's whole
+     *  300 deg of travel, -190..+110 (servo positions 0 and 1), with the 60 deg dead zone behind on
+     *  the left. SET BY HAND (the team, 2026-12-03: wires routed for the full sweep, no margin).
+     *  NEEDS CONFIRMATION on the robot that the wires and the frame clear the shooter at both ends. */
+    public static double TURRET_MIN_DEG = -190.0;
+    public static double TURRET_MAX_DEG = 110.0;
     /** Within this many degrees of the command counts as on target. PLACEHOLDER. */
     public static double TURRET_ON_TARGET_DEG = 2.0;
     /** How fast the turret really turns, deg/s, used only to judge when it has arrived (a servo

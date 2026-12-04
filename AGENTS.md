@@ -230,7 +230,7 @@ the wrong reason costs the team more than a plain stop does.
   spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.4 s; one Pedro Bezier per leg,
   each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
   it lines up square to flower 1 and fires both north volleys from that one spot (turret about
-  -164 deg: its travel is -170..+90, `V2Constants`), backing straight out of the flower for tip 2;
+  -164 deg: its travel is the servo's full -190..+110, `V2Constants`), backing straight out of the flower for tip 2;
   shoots from the start spot (cell straight ahead); sweeps the garden with its side on the wall; takes
   each flower square and centred; keeps the flower bar stowed on every crossing; and parks facing
   east with its back just (about 3 in) inside the south end of its loading zone (the red box on the

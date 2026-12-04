@@ -15,8 +15,8 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * it. Put the gears on with the shooter pointing straight forward.
  *
  * After PLAY (gamepad1), the turret moves slowly (SWEEP_DEG_PER_S) toward:
- *   Dpad left .... the left limit (TURRET_MAX_DEG, +90: counter-clockwise seen from above)
- *   Dpad right ... the right limit (TURRET_MIN_DEG, -170: clockwise seen from above)
+ *   Dpad left .... the left limit (TURRET_MAX_DEG, +110: counter-clockwise seen from above)
+ *   Dpad right ... the right limit (TURRET_MIN_DEG, -190: clockwise seen from above)
  *   A ............ forward (0)
  *   Bumpers ...... 5 deg left / right of where it is now
  *

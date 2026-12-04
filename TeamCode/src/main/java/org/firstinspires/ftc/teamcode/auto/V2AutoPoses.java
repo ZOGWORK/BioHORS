@@ -61,7 +61,7 @@ public final class V2AutoPoses {
     /** Flower 1 (north wall, x -24) and flower 0 (west wall, y -24): MEASURED FROM CAD (field file). */
     public static final double FLOWER_1_X = -24.0, FLOWER_0_Y = -24.0;
     /** The north spot: lined up square in front of flower 1 and centred on it, 41 in from the north
-     *  cell, which is behind the robot: the turret turns about -165 deg (its travel reaches -170,
+     *  cell, which is behind the robot: the turret turns about -165 deg (its travel reaches -190,
      *  V2Constants). 9 in short of the pickup, so the robot arrives with the bar still up and drops
      *  it here before driving in; the bar tip, once down, stops 4 in short of the flower. SET FROM SIM. */
     public static final Pose SCORE_NORTH = new Pose(FLOWER_1_X, 49.0, Math.PI / 2);

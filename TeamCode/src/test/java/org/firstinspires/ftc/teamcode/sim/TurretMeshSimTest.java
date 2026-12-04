@@ -20,11 +20,11 @@ class TurretMeshSimTest {
     // Written out here on purpose, not read from V2Constants, so a wrong constant cannot also be
     // the expectation: forward is 40 deg of servo travel past the servo's middle (300 deg range).
     static final double FORWARD = 0.5 + 40.0 / 300.0;     // turret 0
-    static final double RIGHT_LIMIT = FORWARD - 170.0 / 300.0;  // turret -170 (clockwise)
-    static final double LEFT_LIMIT = FORWARD + 90.0 / 300.0;    // turret +90
+    static final double RIGHT_LIMIT = 0.0;   // turret -190 (clockwise): the servo's end, FORWARD - 190/300
+    static final double LEFT_LIMIT = 1.0;    // turret +110: the servo's other end, FORWARD + 110/300
 
     static final int INIT_TICKS = 25;
-    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 260 deg at 45 deg/s, takes 5.8 s
+    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 300 deg at 45 deg/s, takes 6.7 s
 
     @Test
     void initHoldsForwardAndTheDpadReachesEachLimit() {
