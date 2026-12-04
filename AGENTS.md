@@ -218,10 +218,10 @@ the wrong reason costs the team more than a plain stop does.
   turned by two geared goBILDA torque servos (`turretLeft`, `turretRight`: 80 T gears -> 20 T pinion,
   25 T helical -> 100 T ring, so 1:1), an intake motor (`intake`, stages 1-2) and a transfer motor
   (`transfer`, the rest), ONE gate (`gate`), and two goBILDA RGB indicator lights (`lightLeft`,
-  `lightRight`, servo ports: purple, green with four pollen, three blue blinks on the hold-X reset).
+  `lightRight`, servo ports: purple, green with four pollen, three blue blinks on the hold-X reset, red on a shooter fault or a bad pose, a 0.3 s white flash and a rumble on both gamepads when the shot becomes READY).
   No nectar shooter. Code: `robot/BioHorsV2Robot`, `subsystems/V2Constants`,
   `TurretController`, `TransferController`, `IndicatorLights`, `IntakeCurrentSensor` (FULL from the intake's current), `TransferBallSensor` (ANY pollen from the transfer's encoder: the shooter idles at 800 rpm in teleop and goes to full speed with pollen aboard),
-  `teleop/V2TeleOp` (V1's utilities on V2: A = flower bar, gamepad2 as V1's second driver, PoseSanity and the Pinpoint status in words, shooter-fault guard, endgame / low battery / slow loop cues, the V2 pre-match check), `opmodes/TurretMesh` (INIT holds the turret forward to mesh the gears; the dpad walks it to each limit). V2 keeps V1's flower bar (`flowerLeft`, `flowerRight`, V1's positions) and adds
+  `teleop/V2TeleOp` (V1's utilities on V2: A = flower bar, gamepad2 as V1's second driver, PoseSanity and the Pinpoint status in words, shooter-fault guard, endgame / low battery / slow loop cues, the V2 pre-match check), `opmodes/TurretMesh` (INIT holds the turret forward to mesh the gears; the dpad walks it to each limit), `opmodes/SystemsCheck` (pit check after PLAY: intake, transfer and shooter encoders checked, gate, turret, flower bar and lights to watch; `SystemsCheckSimTest`). V2 keeps V1's flower bar (`flowerLeft`, `flowerRight`, V1's positions) and adds
   an optional hood servo (`hood`, 22 deg from vertical at its lowest, `V2Constants.HOOD_*` PLACEHOLDER).
   Geometry MEASURED FROM CAD ("Main Brobot.step", 2026-12-03): frame 16.9 x 13.2 in, front 9.89 /
   back 7.02 in from the drive centre, turret pivot 0.21 in behind it, Pinpoint pods 4.75 in left and

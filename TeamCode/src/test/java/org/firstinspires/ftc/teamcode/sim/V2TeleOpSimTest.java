@@ -38,6 +38,8 @@ class V2TeleOpSimTest {
     static final double GREEN = 0.500;
     static final double BLUE = 0.611;
     static final double OFF = 0.0;
+    static final double RED = 0.277;
+    static final double WHITE = 1.0;
 
     /** Four stacked pollen pressing on the rollers, fraction of motor torque. PLACEHOLDER (as IntakeCurrentSensorTest). */
     static final double FULL_LOAD = 0.25;
@@ -367,6 +369,8 @@ class V2TeleOpSimTest {
             assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds with the Pinpoint faulted, tick " + i);
         }
         assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
+        assertBoth(s.get(50), PURPLE, "purple before the fault");
+        assertBoth(s.get(70), RED, "red while the Pinpoint is faulted");
     }
 
     @Test
@@ -384,6 +388,7 @@ class V2TeleOpSimTest {
             assertTrue(s.get(i).transferPower() <= 0.0, "nothing fed with the fault, tick " + i);
         }
         assertTrue(telemetrySaid("SHOOTER FAULT"), "the Shot line says SHOOTER FAULT");
+        assertBoth(s.get(140), RED, "red while the shooter is faulted");
     }
 
     @Test
@@ -402,6 +407,33 @@ class V2TeleOpSimTest {
         assertTrue(low < 600, "within about a second of the sag, at loop " + low);
         // The endgame is the last 30 s of a 120 s teleop: from 90 s = 4500 loops after PLAY.
         assertTrue(endgame >= 4490 && endgame <= 4510, "ENDGAME from 90 s, at loop " + endgame);
+    }
+
+    @Test
+    void theLightsFlashWhiteOnceWhenTheShotBecomesReady() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Pollen aboard: the shooter goes to full speed and, standing still and aimed, is READY.
+        sim.setTransferLoad(POLLEN_AGAINST_GATE);
+        List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> { }, null);
+        int onsets = 0, firstWhite = -1, whiteLoops = 0;
+        boolean was = false;
+        for (int i = 0; i < s.size(); i++) {
+            boolean white = s.get(i).lightLeft() == WHITE;
+            if (white && !was) onsets++;
+            if (white) {
+                whiteLoops++;
+                if (firstWhite < 0) firstWhite = i;
+            }
+            was = white;
+        }
+        assertEquals(1, onsets, "one READY flash while it stays ready");
+        // LIGHT_READY_FLASH_S 0.3 s = 15 loops, written out here on purpose.
+        assertTrue(whiteLoops >= 14 && whiteLoops <= 16, "the flash lasts 0.3 s: " + whiteLoops + " loops");
+        assertTrue(s.get(firstWhite).shooterRpm() > 0.85 * FULL_RPM,
+                "the flash comes once the shooter is at full speed: " + s.get(firstWhite).shooterRpm() + " rpm at loop " + firstWhite);
+        assertTrue(telemetrySaid("READY"), "the Shot line says READY");
+        assertBoth(s.get(499), PURPLE, "back to purple after the flash (fewer than four aboard)");
     }
 
     @Test
