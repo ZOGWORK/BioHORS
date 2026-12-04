@@ -37,7 +37,12 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  *   A ..................... nothing.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
  *   Left trigger (hold) ... outtake: intake and transfer both run out
- *   Dpad down ............. shooter on / off
+ *   (always, from PLAY) ... the shooter spins at SHOOTER_IDLE_RPM, and at full speed (its target,
+ *                           dpad left / right trim it) while any pollen is aboard, while firing, and
+ *                           through a Y volley. Never off in teleop. At PLAY the intake and transfer
+ *                           run inward for BALL_PROBE_S to find out whether pollen is aboard
+ *                           (TransferBallSensor); a driver's intake, outtake or fire ends it early.
+ *   Dpad down ............. full speed on / off regardless of pollen (idle again when off)
  *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
  *                           RESET_HOLD_S): the pose snaps to it, the turret centres, and both lights
  *                           blink BLUE three times, then go back to purple / green.
@@ -83,7 +88,10 @@ public class V2TeleOp extends LinearOpMode {
         }
 
         FieldTargets.Cell cell = FieldTargets.upCellAtKickoff(alliance);
-        boolean shooterToggled = false;
+        boolean forceFull = false;   // dpad down
+        double fullRpm = robot.shooter.getTargetRpm();
+        ElapsedTime sincePlay = new ElapsedTime();
+        boolean probeDone = false;   // the PLAY check, once over, stays over
         boolean wasFull = false;
         boolean dpadDownLast = false, dpadLeftLast = false, dpadRightLast = false;
         boolean xLast = false, xArmed = false;
@@ -130,26 +138,37 @@ public class V2TeleOp extends LinearOpMode {
                 reachable = robot.turret.setAngleDeg(TurretController.angleToTargetDeg(
                         pose.x(), pose.y(), pose.heading(), target[0], target[1]) + nudgeDeg);
             }
-            if (gamepad1.dpad_down && !dpadDownLast) shooterToggled = !shooterToggled;
-            if (gamepad1.dpad_left && !dpadLeftLast) robot.shooter.adjustTargetRpm(-MechanismConstants.SHOOTER_TRIM_STEP_RPM);
-            if (gamepad1.dpad_right && !dpadRightLast) robot.shooter.adjustTargetRpm(MechanismConstants.SHOOTER_TRIM_STEP_RPM);
+            if (gamepad1.dpad_down && !dpadDownLast) forceFull = !forceFull;
+            if (gamepad1.dpad_left && !dpadLeftLast) fullRpm = Math.max(0.0, fullRpm - MechanismConstants.SHOOTER_TRIM_STEP_RPM);
+            if (gamepad1.dpad_right && !dpadRightLast) fullRpm += MechanismConstants.SHOOTER_TRIM_STEP_RPM;
             if (gamepad1.y && !yLast) volley.press();
-            robot.shooter.setShooterOn(shooterToggled || volley.wantsShooters());
 
             // ----- Intake / transfer: B toggles firing; the Y volley fires for its window -----
             if (gamepad1.b && !bLast) gateToggledOpen = !gateToggledOpen;
             boolean firing = gateToggledOpen || volley.requestsGates();
-            if (gamepad1.left_trigger > TRIGGER) {   // hold: outtake
+            boolean outtaking = gamepad1.left_trigger > TRIGGER;
+            boolean intaking = gamepad1.right_trigger > TRIGGER;
+            if (outtaking || intaking || firing || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
+            boolean probing = !probeDone;
+            if (outtaking) {   // hold: outtake
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
             } else {
-                boolean intaking = gamepad1.right_trigger > TRIGGER;
-                robot.intake.setPower(intaking || firing ? IntakeController.INTAKE_POWER : 0.0);
+                robot.intake.setPower(intaking || firing || probing ? IntakeController.INTAKE_POWER : 0.0);
                 if (firing) robot.transfer.feed();
-                else robot.transfer.setPower(intaking ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
+                else robot.transfer.setPower(intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
             robot.gate.setClosed(!firing);   // only open while firing
-            if (firing) robot.intakeFull.emptied();
+            if (firing) {
+                robot.intakeFull.emptied();
+                robot.pollenAboard.emptied();
+            }
+
+            // ----- Shooter: always spinning; full speed with pollen aboard, firing, a volley or dpad down -----
+            boolean fullSpeed = forceFull || firing || volley.running()
+                    || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
+            robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
+            robot.shooter.setShooterOn(true);
 
             robot.updateMechanisms();
             volley.update(robot.shooter.isAtTarget());
@@ -158,10 +177,15 @@ public class V2TeleOp extends LinearOpMode {
             if (full && !wasFull) gamepad1.rumble(300);
             wasFull = full;
 
-            boolean ready = robot.shooter.isAtTarget() && robot.turret.isOnTarget();
+            boolean ready = fullSpeed && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
             telemetry.addData("Shot", !reachable ? "OUT OF TURRET RANGE: turn the robot"
-                    : ready ? "READY" : robot.shooter.isShooterOn() ? "spinning up / turning" : "off");
-            telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
+                    : ready ? "READY" : fullSpeed ? "spinning up / turning" : "idle (no pollen)");
+            telemetry.addData("Shooter", "%.0f / %.0f rpm  %s", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm(),
+                    fullSpeed ? "FULL" : "IDLE");
+            Boolean aboard = robot.pollenAboard.loaded();
+            telemetry.addData("Pollen aboard", "%s%s  (transfer speed %.2f of empty; loaded under %.2f)",
+                    aboard == null ? "not known yet" : aboard ? "YES" : "no", probing ? ", checking" : "",
+                    robot.pollenAboard.speedFraction(), V2Constants.TRANSFER_LOADED_SPEED_FRACTION);
             telemetry.addData("Turret", "cmd %.1f deg, est %.1f deg, nudge %+.0f deg", robot.turret.commandDeg(),
                     robot.turret.estimatedAngleDeg(), nudgeDeg);
             telemetry.addData("Gate", firing ? (volley.requestsGates() ? "OPEN (Y volley)" : "OPEN (B)")

@@ -139,6 +139,15 @@ public final class BioHorsV2Sim implements MatchRobot {
         intake.setExternalTorqueFraction(-torqueFractionIn);
     }
 
+    /**
+     * Load on the transfer, fraction of motor torque against pulling in: pollen in the transfer
+     * pushed against the closed gate. TRANSFER_DIRECTION is FORWARD, so the raw sign is the same
+     * as in. How much a real pollen loads it is NOT measured; tests pick a clear value.
+     */
+    public void setTransferLoad(double torqueFractionIn) {
+        transfer.setExternalTorqueFraction(-torqueFractionIn);
+    }
+
     /** Steady intake current at full power under this load, amps: what the team reads off
      *  "Intake amps" to calibrate INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS. */
     public static double steadyIntakeAmps(double torqueFractionIn) {

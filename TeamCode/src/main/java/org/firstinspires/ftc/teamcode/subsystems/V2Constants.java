@@ -167,4 +167,23 @@ public final class V2Constants {
     public static double INTAKE_SENSE_DEBOUNCE_S = 0.15;
     /** Current smoothing per loop, 0..1 (1 = no smoothing). PLACEHOLDER. */
     public static double INTAKE_SENSE_FILTER_ALPHA = 0.3;
+
+    // ===== Any-pollen detection from the transfer's encoder (TransferBallSensor) =====
+    // A pollen in the transfer is pushed against the closed gate and slows it. Uses the intake
+    // sensing's min power, settle, debounce and smoothing above.
+    /** Transfer encoder speed running inward at full power with NO pollen aboard, ticks/s.
+     *  PLACEHOLDER (the sim's free speed): read "Transfer speed" on the robot, empty, and set this
+     *  so the line shows 1.00. */
+    public static double TRANSFER_EMPTY_TICKS_PER_S = 2800.0;
+    /** Under this fraction of the empty speed, a pollen is aboard. PLACEHOLDER: NEEDS MEASUREMENT
+     *  (read "Transfer speed" with one pollen aboard; set this between that and 1.00). */
+    public static double TRANSFER_LOADED_SPEED_FRACTION = 0.7;
+
+    // ===== Teleop shooter speed =====
+    /** The flywheel's speed in teleop with no pollen aboard, rpm: always spinning, so a spin-up
+     *  starts part way. CARRIED OVER: V1's MechanismConstants.SHOOTER_IDLE_RPM. */
+    public static double SHOOTER_IDLE_RPM = 800.0;
+    /** At PLAY the teleop runs the intake and transfer inward this long to find out whether any
+     *  pollen is aboard. SET BY HAND (the team, 2026-12-03: "1 second or something"). */
+    public static double BALL_PROBE_S = 1.0;
 }

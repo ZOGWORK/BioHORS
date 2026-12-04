@@ -52,6 +52,7 @@ class V2TeleOpSimTest {
     static final class Sample {
         final double lightLeft, lightRight, gate, turretLeft, turretRight;
         final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
+        double shooterRpm, transferPower;
 
         Sample(double lightLeft, double lightRight, double gate, double turretLeft, double turretRight,
                double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
@@ -74,6 +75,8 @@ class V2TeleOpSimTest {
         double lightHighUs() { return lightHighUs; }
         double turretLowUs() { return turretLowUs; }
         double turretHighUs() { return turretHighUs; }
+        double shooterRpm() { return shooterRpm; }
+        double transferPower() { return transferPower; }
     }
 
     @Test
@@ -212,6 +215,77 @@ class V2TeleOpSimTest {
         assertEquals(before, afterLeft, 1e-6, "three LB presses back: no nudge left");
     }
 
+    // Written out here on purpose, not read from the code: V1's idle (800 rpm) and the pollen
+    // shooter's full target (3050 rpm). A pollen against the gate is modelled as half the
+    // transfer's torque (a clear value: what a real one does is not measured).
+    static final double IDLE_RPM = 800.0;
+    static final double FULL_RPM = 3050.0;
+    static final double POLLEN_AGAINST_GATE = 0.5;
+
+    @Test
+    void withNoPollenTheShooterIdlesAfterTheOneSecondCheck() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> { }, null);
+        // Sample 0 is one loop after PLAY: a flywheel already spinning through INIT would be near idle.
+        assertTrue(s.get(0).shooterRpm() < IDLE_RPM / 2, "not spinning before PLAY: " + s.get(0).shooterRpm());
+        assertTrue(s.get(10).transferPower() > 0.5, "the transfer runs to check for pollen at PLAY");
+        assertEquals(0.0, s.get(70).transferPower(), 1e-9, "and stops after the 1 s check");
+        for (int i = 200; i < 300; i++) {
+            assertEquals(IDLE_RPM, s.get(i).shooterRpm(), 150.0, "idling with no pollen, tick " + i);
+        }
+    }
+
+    @Test
+    void aDriverTapDuringTheCheckEndsIt() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Outtake tapped at 0.2 s for 0.06 s, then let go: the check must not start again.
+        List<Sample> s = run(sim, 80, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.left_trigger = tick >= 10 && tick < 13 ? 1f : 0f;
+        }, null);
+        assertTrue(s.get(5).transferPower() > 0.5, "checking before the tap");
+        assertTrue(s.get(11).transferPower() < 0.0, "the tap runs the transfer out");
+        for (int i = 14; i < 60; i++) {
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "the check stays over after the tap, tick " + i);
+        }
+    }
+
+    @Test
+    void withPollenAboardTheShooterSpinsAtFullSpeed() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        sim.setTransferLoad(POLLEN_AGAINST_GATE);
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> { }, null);
+        for (int i = 250; i < 300; i++) {
+            assertEquals(FULL_RPM, s.get(i).shooterRpm(), 150.0, "full speed with pollen aboard, tick " + i);
+        }
+    }
+
+    @Test
+    void yWithNoPollenSpinsUpToFullThenBackToIdle() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Idle by tick 150; Y at tick 150.
+        List<Sample> s = run(sim, 600, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.y = tick >= 150 && tick < 153;
+        }, null);
+        assertEquals(IDLE_RPM, s.get(149).shooterRpm(), 150.0, "idle before Y");
+        double peak = 0.0;
+        for (int i = 150; i < 350; i++) peak = Math.max(peak, s.get(i).shooterRpm());
+        assertTrue(peak > FULL_RPM - 150.0, "Y spins it up to full speed: peak " + peak);
+        int firstOpen = -1;
+        for (int i = 150; i < s.size() && firstOpen < 0; i++) if (s.get(i).gate() == V2Constants.GATE_OPEN) firstOpen = i;
+        assertTrue(firstOpen > 0, "the volley fired");
+        // Spun up first: within 15 % of full when the gate opens (it overshoots and settles), far
+        // from the idle 800 a volley that fired at once would have.
+        assertTrue(s.get(firstOpen).shooterRpm() > 0.85 * FULL_RPM,
+                "spun up before the gate opened (tick " + firstOpen + "): " + s.get(firstOpen).shooterRpm() + " rpm");
+        for (int i = 550; i < 600; i++) {
+            assertEquals(IDLE_RPM, s.get(i).shooterRpm(), 150.0, "back to idle after the volley, tick " + i);
+        }
+    }
+
     @Test
     void tappingXDoesNotBlink() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -266,9 +340,12 @@ class V2TeleOpSimTest {
     private static Sample sample(BioHorsV2Sim sim) {
         FakeServo l = sim.lightLeft;
         FakeServo t = sim.turretLeft;
-        return new Sample(sim.lightLeft.getPosition(), sim.lightRight.getPosition(), sim.gate.getPosition(),
+        Sample s = new Sample(sim.lightLeft.getPosition(), sim.lightRight.getPosition(), sim.gate.getPosition(),
                 sim.turretLeft.getPosition(), sim.turretRight.getPosition(),
                 l.getPwmRange().usPulseLower, l.getPwmRange().usPulseUpper,
                 t.getPwmRange().usPulseLower, t.getPwmRange().usPulseUpper);
+        s.shooterRpm = sim.shooterRpm();
+        s.transferPower = sim.transfer.getPower();
+        return s;
     }
 }
