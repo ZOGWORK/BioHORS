@@ -84,11 +84,11 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.FULL_AMPS, BioHorsV2Sim.steadyIntakeAmps(FULL_LOAD));
 
         // Intake the whole time. Ticks 90-179: four pollen stacked (the intake is loaded).
-        // Ticks 180-199: RB fires them, so the load goes.
+        // Tick 180: B opens the gate and fires them, so the load goes; tick 200: B closes it.
         List<Sample> s = run(sim, 250, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             g1.right_trigger = 1f;
-            g1.right_bumper = tick >= 180 && tick < 200;
+            g1.b = (tick >= 180 && tick < 183) || (tick >= 200 && tick < 203);
         }, tick -> sim.setIntakeLoad(tick >= 90 && tick < 180 ? FULL_LOAD : 0.0));
 
         assertBoth(s.get(0), PURPLE, "purple from the first loop");
@@ -100,7 +100,7 @@ class V2TeleOpSimTest {
         }
 
         assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
-        assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while RB fires");
+        assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it firing");
         assertEquals(V2Constants.GATE_CLOSED, s.get(240).gate(), 1e-9, "gate closed again after");
 
         // The turret's servos get the wide 500-2500 us range; the lights must keep the SDK default
@@ -149,6 +149,67 @@ class V2TeleOpSimTest {
         assertTrue(firstBlink >= 74 && firstBlink <= 78, "the blink starts once X is held 0.5 s, at tick " + firstBlink);
         assertBoth(s.get(lastBlink + 5), PURPLE, "back to purple after the blinks");
         assertTrue(Math.abs(s.get(240).turretLeft() - centre) > 0.02, "and the turret aims again");
+    }
+
+    @Test
+    void bTogglesTheGateOpenAndClosed() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // B tapped at tick 20 and again at tick 80, 0.06 s each.
+        List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.b = (tick >= 20 && tick < 23) || (tick >= 80 && tick < 83);
+        }, null);
+        assertEquals(V2Constants.GATE_CLOSED, s.get(10).gate(), 1e-9, "closed before B");
+        assertEquals(V2Constants.GATE_OPEN, s.get(25).gate(), 1e-9, "B opens it");
+        assertEquals(V2Constants.GATE_OPEN, s.get(70).gate(), 1e-9, "and it stays open with B let go");
+        assertEquals(V2Constants.GATE_CLOSED, s.get(90).gate(), 1e-9, "B again closes it");
+        assertEquals(V2Constants.GATE_CLOSED, s.get(119).gate(), 1e-9, "and it stays closed");
+    }
+
+    @Test
+    void yVolleyOpensTheGateOnceAtSpeedForItsWindowThenCloses() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The shooter starts off; Y tapped at tick 10.
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.y = tick >= 10 && tick < 13;
+        }, null);
+        int firstOpen = -1, lastOpen = -1;
+        for (int i = 0; i < s.size(); i++) {
+            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
+                if (firstOpen < 0) firstOpen = i;
+                lastOpen = i;
+            }
+        }
+        assertTrue(firstOpen > 0, "the volley opened the gate");
+        // The shooter must spin up first: not the loop after Y.
+        assertTrue(firstOpen >= 10 + 5, "the gate waits for the shooter to spin up, opened at tick " + firstOpen);
+        // FIRE_WINDOW_S is 1.0 s = 50 loops at 0.02 s, written out here on purpose.
+        int openLoops = lastOpen - firstOpen + 1;
+        assertTrue(openLoops >= 49 && openLoops <= 51, "open for the 1 s window: " + openLoops + " loops");
+        for (int i = firstOpen; i <= lastOpen; i++) {
+            assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
+        }
+        assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
+    }
+
+    @Test
+    void bumpersNudgeTheTurretAimOneDegreeAPress() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The robot stands still, so the aim only moves for the nudge. RB tapped three times from
+        // tick 30, then LB three times from tick 90.
+        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.right_bumper = tick >= 30 && tick < 60 && (tick - 30) % 10 < 3;
+            g1.left_bumper = tick >= 90 && tick < 120 && (tick - 90) % 10 < 3;
+        }, null);
+        double before = s.get(25).turretLeft();
+        double afterRight = s.get(80).turretLeft();
+        double afterLeft = s.get(140).turretLeft();
+        // 1 deg of turret is 1/300 of servo travel at 1:1; RIGHT is clockwise, a lower position.
+        assertEquals(before - 3.0 / 300.0, afterRight, 1e-6, "three RB presses: 3 deg right");
+        assertEquals(before, afterLeft, 1e-6, "three LB presses back: no nudge left");
     }
 
     @Test
