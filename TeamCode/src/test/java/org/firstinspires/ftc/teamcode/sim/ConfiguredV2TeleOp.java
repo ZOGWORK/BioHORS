@@ -14,18 +14,22 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String CLASS = "org.firstinspires.ftc.teamcode.sim.ConfiguredV2TeleOp";
     static final String EMPTY_AMPS = "sim.v2.intakeEmptyAmps";
     static final String FULL_AMPS = "sim.v2.intakeFullAmps";
+    static final String BALL_SPEED = "sim.v2.ballGroundSpeedInPerS";
 
     @Override
     public void runOpMode() {
         double savedEmpty = V2Constants.INTAKE_EMPTY_AMPS;
         double savedFull = V2Constants.INTAKE_FULL_AMPS;
+        double savedBall = V2Constants.BALL_GROUND_SPEED_IN_PER_S;
         try {
             if (blackboard.containsKey(EMPTY_AMPS)) V2Constants.INTAKE_EMPTY_AMPS = (Double) blackboard.get(EMPTY_AMPS);
             if (blackboard.containsKey(FULL_AMPS)) V2Constants.INTAKE_FULL_AMPS = (Double) blackboard.get(FULL_AMPS);
+            if (blackboard.containsKey(BALL_SPEED)) V2Constants.BALL_GROUND_SPEED_IN_PER_S = (Double) blackboard.get(BALL_SPEED);
             super.runOpMode();
         } finally {
             V2Constants.INTAKE_EMPTY_AMPS = savedEmpty;
             V2Constants.INTAKE_FULL_AMPS = savedFull;
+            V2Constants.BALL_GROUND_SPEED_IN_PER_S = savedBall;
         }
     }
 }

@@ -4,10 +4,13 @@ import com.bylazar.configurables.annotations.Configurable;
 
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.aim.AimController;
+import org.firstinspires.ftc.teamcode.aim.AimVelocityFilter;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
@@ -95,12 +98,28 @@ public class V2TeleOp extends LinearOpMode {
     /** The READY flash and rumble come at most this often, seconds, so a speed wobbling at its
      *  tolerance does not stutter them. CARRIED OVER (V1's RUMBLE_COOLDOWN_S). */
     public static double READY_CUE_COOLDOWN_S = 1.2;
+    // The pose change gives a velocity only across a loop this long, seconds (V1's guard).
+    private static final double MIN_VELOCITY_DT_S = 1e-4;
+    private static final double MAX_VELOCITY_DT_S = 0.25;
+
+    /** The localizer's own field velocity, in/s; null when it has none. */
+    private static Velocity velocityOf(Localizer localizer) {
+        try {
+            return localizer.velocity();
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     @Override
     public void runOpMode() {
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
         Localizer localizer = Constants.createLocalizer(hardwareMap);
         PoseSanity poseSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
+        // The robot's field velocity for the moving-shot lead, smoothed and clamped as on V1.
+        AimVelocityFilter velocityFilter = new AimVelocityFilter(MainHorsTeleOp.AIM_VELOCITY_ALPHA,
+                Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
+        Pose lastPose = null;
 
         Alliance alliance = PoseHandoff.savedAlliance() != null ? PoseHandoff.savedAlliance() : Alliance.RED;
         double[] saved = PoseHandoff.savedPose();
@@ -173,6 +192,23 @@ public class V2TeleOp extends LinearOpMode {
             boolean poseOk = poseUsable && poseSanity.fault().isEmpty();
             if (poseOk) cell = FieldTargets.cellForHalf(pose.y(), cell);
 
+            // ----- Field velocity for the moving-shot lead, as on V1: the Pinpoint's own, else the
+            // pose change over the loop; smoothed and clamped. None usable: zero this loop. -----
+            double rawVx = Double.NaN, rawVy = Double.NaN;
+            if (poseOk) {
+                Velocity pv = velocityOf(localizer);
+                if (pv != null && Double.isFinite(pv.vx) && Double.isFinite(pv.vy)) {
+                    rawVx = pv.vx;
+                    rawVy = pv.vy;
+                } else if (lastPose != null && dt > MIN_VELOCITY_DT_S && dt < MAX_VELOCITY_DT_S
+                        && Double.isFinite(lastPose.x()) && Double.isFinite(lastPose.y())) {
+                    rawVx = (pose.x() - lastPose.x()) / dt;
+                    rawVy = (pose.y() - lastPose.y()) / dt;
+                }
+            }
+            double[] velocity = velocityFilter.update(rawVx, rawVy);
+            lastPose = pose;
+
             // ----- Drive (gamepad1), capped while the flower bar is down -----
             boolean barDown = robot.flowerBar != null && robot.flowerBar.isDown();
             double scale = barDown ? Math.min(1.0, MainHorsTeleOp.BAR_DOWN_SPEED_CAP) : 1.0;
@@ -190,6 +226,8 @@ public class V2TeleOp extends LinearOpMode {
                 xArmed = false;
                 localizer.setPose(MainHorsTeleOp.resetPose(alliance));
                 pose = localizer.pose();
+                lastPose = null;            // no velocity across the reset jump
+                velocityFilter.reset();
                 poseSanity.reset();   // the driver has put the pose right: trust it again
                 nudgeDeg = 0.0;
                 robot.lights.blinkBlue();
@@ -209,9 +247,13 @@ public class V2TeleOp extends LinearOpMode {
             if (robot.lights.isBlinking()) {
                 robot.turret.setAngleDeg(0.0);
             } else if (poseOk) {
+                // Shooting on the move: aim where the cell will be relative to the ball, i.e. ahead
+                // of the robot's motion by the flight time. Zero lead while the ball speed is unset.
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
+                double[] aim = AimController.leadAimPoint(pose.x(), pose.y(), velocity[0], velocity[1],
+                        target[0], target[1], V2Constants.BALL_GROUND_SPEED_IN_PER_S);
                 reachable = robot.turret.setAngleDeg(TurretController.angleToTargetDeg(
-                        pose.x(), pose.y(), pose.heading(), target[0], target[1]) + nudgeDeg);
+                        pose.x(), pose.y(), pose.heading(), aim[0], aim[1]) + nudgeDeg);
             }
 
             // ----- Shooter buttons -----
