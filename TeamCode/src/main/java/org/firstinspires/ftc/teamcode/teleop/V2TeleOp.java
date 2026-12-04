@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
@@ -24,8 +25,16 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * Controls (gamepad1):
  *   Left stick ............ drive (forward / strafe); right stick X turns
  *   (always) .............. the turret tracks our hive's cell on this half of the field
- *   Right bumper (hold) ... FIRE: open the gate and run the transfer into the shooter. The driver decides; the
- *                           telemetry says READY when the shooter is at speed and the turret on target.
+ *   Right / left bumper ... nudge the turret's aim RIGHT / LEFT by TURRET_NUDGE_STEP_DEG a press, up
+ *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
+ *   B ..................... FIRE toggle: opens the gate and runs the intake and transfer into the
+ *                           shooter; B again closes it. The driver decides; the telemetry says
+ *                           READY when the shooter is at speed and the turret on target.
+ *   Y ..................... VOLLEY (VolleySequence, as V1): shooter on, and once it is at speed (or
+ *                           after VolleySequence.SPINUP_TIMEOUT_S) the gate opens and the intake
+ *                           and transfer feed for VolleySequence.FIRE_WINDOW_S, then it closes.
+ *                           Y again cancels.
+ *   A ..................... nothing.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
  *   Left trigger (hold) ... outtake: intake and transfer both run out
  *   Dpad down ............. shooter on / off
@@ -44,6 +53,11 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 public class V2TeleOp extends LinearOpMode {
 
     private static final double TRIGGER = 0.3;
+
+    /** One bumper press turns the turret's aim this far, degrees. CARRIED OVER (V1's AIM_NUDGE_STEP_RAD, 1 deg). */
+    public static double TURRET_NUDGE_STEP_DEG = 1.0;
+    /** The nudge stops at this many degrees either way. CARRIED OVER (V1's AIM_NUDGE_MAX_RAD, 10 deg). */
+    public static double TURRET_NUDGE_MAX_DEG = 10.0;
 
     @Override
     public void runOpMode() {
@@ -73,6 +87,10 @@ public class V2TeleOp extends LinearOpMode {
         boolean wasFull = false;
         boolean dpadDownLast = false, dpadLeftLast = false, dpadRightLast = false;
         boolean xLast = false, xArmed = false;
+        boolean lbLast = false, rbLast = false, bLast = false, yLast = false;
+        boolean gateToggledOpen = false;
+        double nudgeDeg = 0.0;   // + = left (CCW), like the turret's own degrees
+        VolleySequence volley = new VolleySequence();
         ElapsedTime xHold = new ElapsedTime();
 
         while (opModeIsActive()) {
@@ -94,27 +112,33 @@ public class V2TeleOp extends LinearOpMode {
                 xArmed = false;
                 localizer.setPose(MainHorsTeleOp.resetPose(alliance));
                 pose = localizer.pose();
+                nudgeDeg = 0.0;
                 robot.lights.blinkBlue();
                 gamepad1.rumble(120);
             }
             xLast = xNow;
 
             // ----- Turret + shooter (the turret stays centred while the reset blink runs) -----
-            // The turret always aims at our hive's cell (no button).
+            // The turret always aims at our hive's cell, plus the driver's bumper nudge.
+            if (gamepad1.left_bumper && !lbLast) nudgeDeg = Math.min(TURRET_NUDGE_MAX_DEG, nudgeDeg + TURRET_NUDGE_STEP_DEG);
+            if (gamepad1.right_bumper && !rbLast) nudgeDeg = Math.max(-TURRET_NUDGE_MAX_DEG, nudgeDeg - TURRET_NUDGE_STEP_DEG);
             boolean reachable = true;
             if (robot.lights.isBlinking()) {
                 robot.turret.setAngleDeg(0.0);
             } else {
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
-                reachable = robot.turret.aimAt(pose.x(), pose.y(), pose.heading(), target[0], target[1]);
+                reachable = robot.turret.setAngleDeg(TurretController.angleToTargetDeg(
+                        pose.x(), pose.y(), pose.heading(), target[0], target[1]) + nudgeDeg);
             }
             if (gamepad1.dpad_down && !dpadDownLast) shooterToggled = !shooterToggled;
             if (gamepad1.dpad_left && !dpadLeftLast) robot.shooter.adjustTargetRpm(-MechanismConstants.SHOOTER_TRIM_STEP_RPM);
             if (gamepad1.dpad_right && !dpadRightLast) robot.shooter.adjustTargetRpm(MechanismConstants.SHOOTER_TRIM_STEP_RPM);
-            robot.shooter.setShooterOn(shooterToggled);
+            if (gamepad1.y && !yLast) volley.press();
+            robot.shooter.setShooterOn(shooterToggled || volley.wantsShooters());
 
-            // ----- Intake / transfer -----
-            boolean firing = gamepad1.right_bumper;
+            // ----- Intake / transfer: B toggles firing; the Y volley fires for its window -----
+            if (gamepad1.b && !bLast) gateToggledOpen = !gateToggledOpen;
+            boolean firing = gateToggledOpen || volley.requestsGates();
             if (gamepad1.left_trigger > TRIGGER) {   // hold: outtake
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
@@ -128,6 +152,7 @@ public class V2TeleOp extends LinearOpMode {
             if (firing) robot.intakeFull.emptied();
 
             robot.updateMechanisms();
+            volley.update(robot.shooter.isAtTarget());
 
             boolean full = robot.intakeFull.isFull();
             if (full && !wasFull) gamepad1.rumble(300);
@@ -137,8 +162,10 @@ public class V2TeleOp extends LinearOpMode {
             telemetry.addData("Shot", !reachable ? "OUT OF TURRET RANGE: turn the robot"
                     : ready ? "READY" : robot.shooter.isShooterOn() ? "spinning up / turning" : "off");
             telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
-            telemetry.addData("Turret", "cmd %.1f deg, est %.1f deg", robot.turret.commandDeg(),
-                    robot.turret.estimatedAngleDeg());
+            telemetry.addData("Turret", "cmd %.1f deg, est %.1f deg, nudge %+.0f deg", robot.turret.commandDeg(),
+                    robot.turret.estimatedAngleDeg(), nudgeDeg);
+            telemetry.addData("Gate", firing ? (volley.requestsGates() ? "OPEN (Y volley)" : "OPEN (B)")
+                    : volley.running() ? "Y volley: spinning up" : "closed");
             telemetry.addData("Hopper", robot.intakeFull.isFull() ? "FULL" : "not full");
             telemetry.addData("Intake amps", "%.2f (full at %.2f)", robot.intakeFull.amps(),
                     IntakeCurrentSensor.thresholdAmps());
@@ -147,6 +174,10 @@ public class V2TeleOp extends LinearOpMode {
             telemetry.update();
 
             dpadDownLast = gamepad1.dpad_down;
+            lbLast = gamepad1.left_bumper;
+            rbLast = gamepad1.right_bumper;
+            bLast = gamepad1.b;
+            yLast = gamepad1.y;
             dpadLeftLast = gamepad1.dpad_left;
             dpadRightLast = gamepad1.dpad_right;
         }
