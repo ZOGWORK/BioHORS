@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
+import org.firstinspires.ftc.teamcode.subsystems.TransferBallSensor;
 import org.firstinspires.ftc.teamcode.subsystems.TransferController;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
@@ -35,6 +36,8 @@ public class BioHorsV2Robot {
     public final TransferController transfer;
     public final IntakeCurrentSensor intakeFull;
     public final ShooterController shooter;
+    /** Any pollen aboard, from the transfer's encoder (a stand-in until a sensor is fitted). */
+    public final TransferBallSensor pollenAboard;
     public final TurretController turret;
     public final GateController gate;
     /** Both RGB indicator lights: purple, green when four pollen are aboard. */
@@ -61,7 +64,7 @@ public class BioHorsV2Robot {
         DcMotor frontRight = hardwareMap.get(DcMotor.class, "frontRight");
         DcMotor backRight = hardwareMap.get(DcMotor.class, "backRight");
         DcMotorEx intakeMotor = hardwareMap.get(DcMotorEx.class, V2Constants.INTAKE_NAME);
-        DcMotor transferMotor = hardwareMap.get(DcMotor.class, V2Constants.TRANSFER_NAME);
+        DcMotorEx transferMotor = hardwareMap.get(DcMotorEx.class, V2Constants.TRANSFER_NAME);
         DcMotor shooterMotor = hardwareMap.get(DcMotor.class, V2Constants.SHOOTER_NAME);
         Servo turretLeft = hardwareMap.get(Servo.class, V2Constants.TURRET_LEFT_NAME);
         Servo turretRight = hardwareMap.get(Servo.class, V2Constants.TURRET_RIGHT_NAME);
@@ -121,6 +124,7 @@ public class BioHorsV2Robot {
         intake = new IntakeController(intakeMotor);
         transfer = new TransferController(transferMotor);
         intakeFull = new IntakeCurrentSensor(intakeMotor);
+        pollenAboard = new TransferBallSensor(transferMotor);
         shooter = new ShooterController(MechanismConstants.POLLEN_SHOOTER, shooterMotor, telemetry, battery);
         turret = new TurretController(turretLeft, turretRight);
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
@@ -130,6 +134,7 @@ public class BioHorsV2Robot {
     /** Once per loop: the shooter's velocity loop, the turret estimate and the full check. */
     public void updateMechanisms() {
         intakeFull.update(intake.getPower());
+        pollenAboard.update(transfer.getPower());
         shooter.update();
         turret.update();
         lights.update(intakeFull.isFull());
