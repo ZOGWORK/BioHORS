@@ -52,7 +52,7 @@ class V2TeleOpSimTest {
     static final class Sample {
         final double lightLeft, lightRight, gate, turretLeft, turretRight;
         final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
-        double shooterRpm, transferPower;
+        double shooterRpm, transferPower, flowerLeft, drivePower;
 
         Sample(double lightLeft, double lightRight, double gate, double turretLeft, double turretRight,
                double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
@@ -77,6 +77,8 @@ class V2TeleOpSimTest {
         double turretHighUs() { return turretHighUs; }
         double shooterRpm() { return shooterRpm; }
         double transferPower() { return transferPower; }
+        double flowerLeft() { return flowerLeft; }
+        double drivePower() { return drivePower; }
     }
 
     @Test
@@ -286,6 +288,135 @@ class V2TeleOpSimTest {
         }
     }
 
+    // ---------------------------------------------------------------- V1's utilities on V2
+
+    // V1's flower bar positions (MechanismConstants, SET BY HAND by the team) and drive cap (0.6),
+    // written out here on purpose.
+    static final double BAR_STOWED = 0.80;
+    static final double BAR_DOWN = 0.0;
+    static final double BAR_DOWN_DRIVE_CAP = 0.6;
+
+    @Test
+    void aTogglesTheFlowerBarAndItsDownPositionCapsTheDrive() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Full stick forward the whole time; A tapped at tick 30 and again at tick 90.
+        List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.left_stick_y = -1f;
+            g1.a = (tick >= 30 && tick < 33) || (tick >= 90 && tick < 93);
+        }, null);
+        assertEquals(BAR_STOWED, s.get(20).flowerLeft(), 1e-9, "stowed before A");
+        assertTrue(s.get(20).drivePower() > 0.9, "full drive with the bar up: " + s.get(20).drivePower());
+        assertEquals(BAR_DOWN, s.get(60).flowerLeft(), 1e-9, "A puts the bar down");
+        assertTrue(s.get(60).drivePower() <= BAR_DOWN_DRIVE_CAP + 1e-9, "the drive is capped with the bar down: " + s.get(60).drivePower());
+        assertEquals(BAR_STOWED, s.get(110).flowerLeft(), 1e-9, "A again stows it");
+        assertTrue(telemetrySaid("BAR DOWN: slow"), "the Shot line says the bar is down");
+    }
+
+    @Test
+    void gamepad2RunsTheMechanismsLikeV1() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Gamepad2 only: left trigger held 30-59 (bar down), A held 70-79 (outtake), B tapped at 100.
+        List<Sample> s = run(sim, 140, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g2.left_trigger = tick >= 30 && tick < 60 ? 1f : 0f;
+            g2.a = tick >= 70 && tick < 80;
+            g2.b = tick >= 100 && tick < 103;
+        }, null);
+        assertEquals(BAR_DOWN, s.get(45).flowerLeft(), 1e-9, "gamepad2's left trigger holds the bar down");
+        assertEquals(BAR_STOWED, s.get(65).flowerLeft(), 1e-9, "and it stows when let go");
+        assertTrue(s.get(75).transferPower() < 0.0, "gamepad2's A runs the transfer out");
+        assertEquals(V2Constants.GATE_CLOSED, s.get(95).gate(), 1e-9, "gate closed before gamepad2's B");
+        assertEquals(V2Constants.GATE_OPEN, s.get(120).gate(), 1e-9, "gamepad2's B opens it");
+    }
+
+    @Test
+    void aPoseJumpHoldsTheTurretUntilAnXReset() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // At tick 60, for one loop, the Pinpoint says the robot is 30 in away (a glitch: no robot
+        // drives that far in a loop). X held 150-185 (the reset).
+        List<Sample> s = run(sim, 240, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.x = tick >= 150 && tick < 185;
+        }, tick -> {
+            if (tick == 60) sim.pinpoint.moveChassisTo((-40.0 + 30.0) * 25.4, -40.0 * 25.4, 0.0);
+        });
+        double held = s.get(58).turretLeft();
+        for (int i = 62; i < 150; i++) {
+            assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds on a jumped pose, tick " + i);
+        }
+        assertTrue(telemetrySaid("POSE INVALID"), "the Shot line says the pose is invalid");
+        assertTrue(Math.abs(s.get(239).turretLeft() - held) > 0.02, "after the X reset it aims again");
+    }
+
+    @Test
+    void aPinpointFaultHoldsTheTurretAndSaysWhichPod() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The robot drives forward so the aim keeps changing; the Y pod drops out at tick 60.
+        List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.left_stick_y = -0.5f;
+        }, tick -> {
+            if (tick == 60) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
+        });
+        assertTrue(Math.abs(s.get(55).turretLeft() - s.get(30).turretLeft()) > 1e-4, "aiming while driving before the fault");
+        double held = s.get(62).turretLeft();
+        for (int i = 63; i < 120; i++) {
+            assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds with the Pinpoint faulted, tick " + i);
+        }
+        assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
+    }
+
+    @Test
+    void aShooterEncoderFaultKeepsTheGateShut() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The shooter's encoder reads zero however fast it turns; B tapped at tick 10 to fire.
+        sim.shooter.setMeasuredShaftSpeedFraction(0.0);
+        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.b = tick >= 10 && tick < 13;
+        }, null);
+        assertEquals(V2Constants.GATE_OPEN, s.get(15).gate(), 1e-9, "B opens the gate before the fault latches");
+        for (int i = 100; i < 150; i++) {
+            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "shut once the encoder fault latches, tick " + i);
+            assertTrue(s.get(i).transferPower() <= 0.0, "nothing fed with the fault, tick " + i);
+        }
+        assertTrue(telemetrySaid("SHOOTER FAULT"), "the Shot line says SHOOTER FAULT");
+    }
+
+    @Test
+    void lowBatteryAndTheEndgameShowOnTheShotLine() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // 95 s of teleop; the battery sags to 11.0 V at 10 s (V1's LOW_V is 11.5 V).
+        run(sim, 4750, (phase, tick, g1, g2) -> { }, tick -> {
+            if (tick == 500) sim.battery.setVoltage(11.0);
+        });
+        // Counted in loops after PLAY: the first transmission with a teleop-only line is loop 0.
+        int play = firstTelemetryWith("Pollen aboard");
+        int low = firstTelemetryWith("LOW BATTERY") - play;
+        int endgame = firstTelemetryWith("ENDGAME") - play;
+        assertTrue(low > 500, "LOW BATTERY once it sagged, at loop " + low);
+        assertTrue(low < 600, "within about a second of the sag, at loop " + low);
+        // The endgame is the last 30 s of a 120 s teleop: from 90 s = 4500 loops after PLAY.
+        assertTrue(endgame >= 4490 && endgame <= 4510, "ENDGAME from 90 s, at loop " + endgame);
+    }
+
+    @Test
+    void initShowsThePreMatchCheck() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        run(sim, 5, (phase, tick, g1, g2) -> { }, null);
+        List<String> init = lastRun.telemetry().transmissions().get(0);
+        String all = String.join("\n", init);
+        assertTrue(all.contains("OK Pinpoint READY"), "the Pinpoint line: " + all);
+        assertTrue(all.contains("battery 12.0 V"), "the battery line (the sim's 12.0 V): " + all);
+        assertTrue(all.contains("OK shooter encoder at rest"), "the shooter encoder line: " + all);
+        assertTrue(all.contains("OK flower bar servos"), "the flower bar line: " + all);
+    }
+
     @Test
     void tappingXDoesNotBlink() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -317,7 +448,7 @@ class V2TeleOpSimTest {
         List<Sample> samples = new ArrayList<>();
         final OpModePhase[] phase = {OpModePhase.INIT};
         final int[] tick = {0};
-        OpModeRunResult result = OpModeRunner.forTeamClass(ConfiguredV2TeleOp.CLASS, sim.hardwareMap)
+        lastRun = OpModeRunner.forTeamClass(ConfiguredV2TeleOp.CLASS, sim.hardwareMap)
                 .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                 .keepBlackboard(true)
                 .initLoopTicks(INIT_LOOP_TICKS)
@@ -337,6 +468,22 @@ class V2TeleOpSimTest {
         return samples;
     }
 
+    /** The last run's result, for its telemetry. */
+    private static OpModeRunResult lastRun;
+
+    /** True if any telemetry transmission of the last run has a line containing {@code text}. */
+    private static boolean telemetrySaid(String text) {
+        for (List<String> t : lastRun.telemetry().transmissions()) for (String line : t) if (line.contains(text)) return true;
+        return false;
+    }
+
+    /** The first transmission index (counting INIT ones) with a line containing {@code text}, or -1. */
+    private static int firstTelemetryWith(String text) {
+        List<List<String>> all = lastRun.telemetry().transmissions();
+        for (int i = 0; i < all.size(); i++) for (String line : all.get(i)) if (line.contains(text)) return i;
+        return -1;
+    }
+
     private static Sample sample(BioHorsV2Sim sim) {
         FakeServo l = sim.lightLeft;
         FakeServo t = sim.turretLeft;
@@ -346,6 +493,10 @@ class V2TeleOpSimTest {
                 t.getPwmRange().usPulseLower, t.getPwmRange().usPulseUpper);
         s.shooterRpm = sim.shooterRpm();
         s.transferPower = sim.transfer.getPower();
+        s.flowerLeft = sim.flowerLeft.getPosition();
+        double drive = 0.0;
+        for (org.horizon36596.simloop.fakehardware.FakeMotor m : sim.driveMotors) drive = Math.max(drive, Math.abs(m.getPower()));
+        s.drivePower = drive;
         return s;
     }
 }

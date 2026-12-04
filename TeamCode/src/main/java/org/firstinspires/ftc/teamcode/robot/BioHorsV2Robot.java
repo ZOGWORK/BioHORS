@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.subsystems.DriveController;
@@ -53,6 +54,14 @@ public class BioHorsV2Robot {
 
     /** The Pinpoint, for its device status. Null if the config has none. */
     public final GoBildaPinpointDriver pinpoint;
+
+    /** The battery is read at most this often, seconds: each read is its own hub transaction.
+     *  CARRIED OVER (BioHorsRobot.BATTERY_READ_PERIOD_S). */
+    public static double BATTERY_READ_PERIOD_S = BioHorsRobot.BATTERY_READ_PERIOD_S;
+    private final VoltageSensor batterySensor;
+    private final ElapsedTime sinceBatteryRead = new ElapsedTime();
+    private boolean voltsReadOnce = false;
+    private double cachedVolts = Double.NaN;
 
     public BioHorsV2Robot(HardwareMap hardwareMap, Telemetry telemetry) {
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
@@ -103,6 +112,7 @@ public class BioHorsV2Robot {
             battery = hardwareMap.voltageSensor.iterator().next();
         } catch (Exception ignored) {
         }
+        batterySensor = battery;
 
         // Drive directions: the same as pedro/Constants. NEEDS MEASUREMENT on V2 (the drive motors
         // were remounted): run the Pedro Mecanum Tuner and copy what it finds into both places.
@@ -152,6 +162,51 @@ public class BioHorsV2Robot {
         if (flowerBar != null) {
             flowerBar.setShooting(false);
             flowerBar.setDown(false);
+        }
+    }
+
+    /** Battery volts, read at most every BATTERY_READ_PERIOD_S; NaN with no voltage sensor. */
+    public double batteryVolts() {
+        if (batterySensor == null) return Double.NaN;
+        if (!voltsReadOnce || sinceBatteryRead.seconds() >= BATTERY_READ_PERIOD_S) {
+            voltsReadOnce = true;
+            sinceBatteryRead.reset();
+            try {
+                cachedVolts = batterySensor.getVoltage();
+            } catch (Exception e) {
+                cachedVolts = Double.NaN;
+            }
+        }
+        return cachedVolts;
+    }
+
+    /** The Pinpoint's status, or null if it is missing or cannot be read. */
+    public GoBildaPinpointDriver.DeviceStatus pinpointStatus() {
+        if (pinpoint == null) return null;
+        try {
+            return pinpoint.getDeviceStatus();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** True when the Pinpoint reports READY. */
+    public boolean pinpointReady() {
+        return pinpointStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
+    }
+
+    /** The Pinpoint's status in words, with its light colour (goBILDA's user guide). */
+    public String pinpointStatusText() {
+        GoBildaPinpointDriver.DeviceStatus s = pinpointStatus();
+        if (s == null) return pinpoint == null ? "MISSING (not in the config)" : "NO READING (check its cable)";
+        switch (s) {
+            case READY: return "READY (green)";
+            case NOT_READY: return "STARTING UP (red)";
+            case CALIBRATING: return "CALIBRATING, keep still (red)";
+            case FAULT_NO_PODS_DETECTED: return "NO PODS DETECTED (purple): check both pod cables";
+            case FAULT_X_POD_NOT_DETECTED: return "X POD NOT DETECTED (blue): check the forward pod's cable";
+            case FAULT_Y_POD_NOT_DETECTED: return "Y POD NOT DETECTED (orange): check the sideways pod's cable";
+            default: return s.name();
         }
     }
 
