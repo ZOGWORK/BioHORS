@@ -237,6 +237,21 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void aDriverTapDuringTheCheckEndsIt() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Outtake tapped at 0.2 s for 0.06 s, then let go: the check must not start again.
+        List<Sample> s = run(sim, 80, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.left_trigger = tick >= 10 && tick < 13 ? 1f : 0f;
+        }, null);
+        assertTrue(s.get(5).transferPower() > 0.5, "checking before the tap");
+        assertTrue(s.get(11).transferPower() < 0.0, "the tap runs the transfer out");
+        for (int i = 14; i < 60; i++) {
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "the check stays over after the tap, tick " + i);
+        }
+    }
+
+    @Test
     void withPollenAboardTheShooterSpinsAtFullSpeed() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);

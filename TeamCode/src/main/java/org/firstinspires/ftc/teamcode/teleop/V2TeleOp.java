@@ -91,6 +91,7 @@ public class V2TeleOp extends LinearOpMode {
         boolean forceFull = false;   // dpad down
         double fullRpm = robot.shooter.getTargetRpm();
         ElapsedTime sincePlay = new ElapsedTime();
+        boolean probeDone = false;   // the PLAY check, once over, stays over
         boolean wasFull = false;
         boolean dpadDownLast = false, dpadLeftLast = false, dpadRightLast = false;
         boolean xLast = false, xArmed = false;
@@ -147,7 +148,8 @@ public class V2TeleOp extends LinearOpMode {
             boolean firing = gateToggledOpen || volley.requestsGates();
             boolean outtaking = gamepad1.left_trigger > TRIGGER;
             boolean intaking = gamepad1.right_trigger > TRIGGER;
-            boolean probing = sincePlay.seconds() < V2Constants.BALL_PROBE_S && !outtaking && !intaking && !firing;
+            if (outtaking || intaking || firing || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
+            boolean probing = !probeDone;
             if (outtaking) {   // hold: outtake
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
