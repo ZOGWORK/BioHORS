@@ -90,6 +90,13 @@ public final class V2Constants {
      *  behind the drive centre (midway between the four mecanum wheels), on the centreline. */
     public static double TURRET_X_OFFSET_IN = -0.21;
     public static double TURRET_Y_OFFSET_IN = 0.0;
+    /** Shooting on the move: the average HORIZONTAL speed of a shot from the turret to the cell,
+     *  in/s, relative to the robot (horizontal distance / flight time). With it set, a moving robot's
+     *  turret aims ahead of its motion by the ball's flight time (AimController.leadAimPoint, the
+     *  same lead V1 uses, limited to AimController.MAX_LEAD_RAD). NEEDS MEASUREMENT: shoot from a
+     *  known distance at the teleop's full speed and time the flight (distance / time).
+     *  0 = UNSET: the turret aims straight at the cell, as it does now. */
+    public static double BALL_GROUND_SPEED_IN_PER_S = 0.0;
 
     // ===== Flower bar (the V2 robot has one: flowerLeft + flowerRight, the V1 names) =====
     // Positions are V1's (MechanismConstants.FLOWER_BAR_*): CARRIED OVER, NEEDS MEASUREMENT on V2.

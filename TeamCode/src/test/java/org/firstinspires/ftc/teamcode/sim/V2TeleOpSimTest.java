@@ -461,6 +461,45 @@ class V2TeleOpSimTest {
         }
     }
 
+    /** A ball ground speed for the moving-shot test only, in/s. Not a measurement: picked so the
+     *  lead at this strafe is a few degrees, under AimController.MAX_LEAD_RAD's 10 deg cap. */
+    static final double TEST_BALL_SPEED = 300.0;
+
+    @Test
+    void aStrafingRobotsTurretLeadsAgainstItsMotion() {
+        double[][] still = strafeAndRecordTurret(null);
+        double[][] lead = strafeAndRecordTurret(TEST_BALL_SPEED);
+        int k = 50;   // 1 s of strafing: at a steady speed, well short of anything
+        assertEquals(still[k][0], lead[k][0], 1e-6, "the same path in both runs (x)");
+        assertEquals(still[k][1], lead[k][1], 1e-6, "the same path in both runs (y)");
+        double vx = (lead[k + 1][0] - lead[k - 1][0]) / 0.04, vy = (lead[k + 1][1] - lead[k - 1][1]) / 0.04;
+        assertTrue(Math.hypot(vx, vy) > 20.0, "the robot is really strafing: " + Math.hypot(vx, vy) + " in/s");
+        // The line of sight is where the turret points with no lead. The ball keeps the robot's
+        // velocity, so the turret must turn against the velocity's sideways part by about
+        // atan(sideways speed / ball speed), written out here rather than read from AimController.
+        double los = lead[k][2] + Math.toRadians(still[k][3]);
+        double sideways = -vx * Math.sin(los) + vy * Math.cos(los);   // CCW of the line of sight
+        double expectedDeg = -Math.toDegrees(Math.atan(sideways / TEST_BALL_SPEED));
+        double leadDeg = lead[k][3] - still[k][3];
+        assertTrue(Math.abs(expectedDeg) > 3.0, "a lead worth testing: " + expectedDeg + " deg");
+        assertEquals(expectedDeg, leadDeg, 0.25 * Math.abs(expectedDeg),
+                "the turret leads against the strafe: " + leadDeg + " deg, expected about " + expectedDeg);
+    }
+
+    /** Strafes left for 2 s from the RED start; per active tick: x, y, heading, turret deg. */
+    private static double[][] strafeAndRecordTurret(Double ballSpeed) {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        if (ballSpeed != null) OpMode.blackboard.put(ConfiguredV2TeleOp.BALL_SPEED, ballSpeed);
+        double[][] out = new double[100][];
+        run(sim, 100, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.left_stick_x = -0.6f;   // left: toward mid-field, away from the wall
+        }, t -> out[t] = new double[] {sim.drivePlant.getX(), sim.drivePlant.getY(),
+                sim.drivePlant.getHeading(), sim.turretDeg()});
+        OpMode.blackboard.clear();
+        return out;
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static void assertBoth(Sample t, double position, String why) {
