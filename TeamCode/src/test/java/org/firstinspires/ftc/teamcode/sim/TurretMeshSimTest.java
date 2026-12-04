@@ -24,7 +24,7 @@ class TurretMeshSimTest {
     static final double LEFT_LIMIT = FORWARD + 90.0 / 300.0;    // turret +90
 
     static final int INIT_TICKS = 25;
-    static final int STAGE_TICKS = 300;  // 6 s: more than the 4.8 s a 260 deg walk takes at 45 deg/s
+    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 260 deg at 45 deg/s, takes 5.8 s
 
     @Test
     void initHoldsForwardAndTheDpadReachesEachLimit() {
