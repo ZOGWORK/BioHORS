@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.utilities;
 import com.bylazar.configurables.annotations.Configurable;
 
 import org.firstinspires.ftc.teamcode.robot.BioHorsRobot;
+import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,27 @@ public final class PreMatchCheck {
         boolean still = Math.abs(p) < REST_RPM && Math.abs(n) < REST_RPM;
         out.add(String.format(Locale.ROOT, still ? "OK shooter encoders at rest" : "!! shooter encoders not at rest: pollen %.0f, nectar %.0f rpm",
                 p, n));
+        return out;
+    }
+
+    /**
+     * The V2 robot's lines: the Pinpoint (its status in words), the battery, the one shooter's
+     * encoder at rest, and the flower bar's two servos. The hood is optional and not checked.
+     */
+    public static List<String> lines(BioHorsV2Robot robot) {
+        List<String> out = new ArrayList<>();
+        out.add((robot.pinpointReady() ? "OK Pinpoint " : "!! Pinpoint ") + robot.pinpointStatusText());
+        double v = robot.batteryVolts();
+        if (!Double.isFinite(v)) {
+            out.add("!! battery: no voltage reading");
+        } else {
+            out.add(String.format(Locale.ROOT, v >= MIN_START_V ? "OK battery %.1f V" : "!! battery %.1f V (swap it: under %.1f V)",
+                    v, MIN_START_V));
+        }
+        double r = robot.shooter.measuredRpmNow();
+        out.add(String.format(Locale.ROOT, Math.abs(r) < REST_RPM ? "OK shooter encoder at rest"
+                : "!! shooter encoder not at rest: %.0f rpm", r));
+        out.add(robot.flowerBar != null ? "OK flower bar servos" : "!! flower bar: " + robot.flowerBarMissing);
         return out;
     }
 
