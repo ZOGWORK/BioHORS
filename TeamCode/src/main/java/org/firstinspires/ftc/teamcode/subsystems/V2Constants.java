@@ -55,9 +55,13 @@ public final class V2Constants {
     public static final double SERVO_RANGE_DEG = 300.0;
     public static final double SERVO_PWM_LOW_US = 500.0;    // SPEC (goBILDA 2000 series)
     public static final double SERVO_PWM_HIGH_US = 2500.0;  // SPEC (goBILDA 2000 series)
-    /** Both servos are bolted the same way up (CAD), so neither is reversed. NEEDS CONFIRMATION. */
-    public static Servo.Direction TURRET_LEFT_DIRECTION = Servo.Direction.FORWARD;
-    public static Servo.Direction TURRET_RIGHT_DIRECTION = Servo.Direction.FORWARD;
+    /** Both servos are bolted the same way up, and a rising servo position turns the turret
+     *  CLOCKWISE on the robot, so both are REVERSED to make positive turret degrees CCW. MEASURED
+     *  (the team, 2026-12-03: Turret Mesh's dpad left turned the turret right, and the teleop's aim
+     *  went the wrong way). Reversing moves "forward" to a different physical servo position, so the
+     *  gears are meshed again at Turret Mesh's INIT after this change. */
+    public static Servo.Direction TURRET_LEFT_DIRECTION = Servo.Direction.REVERSE;
+    public static Servo.Direction TURRET_RIGHT_DIRECTION = Servo.Direction.REVERSE;
 
     /** Servo position with the shooter pointing straight forward (turret 0 deg). SET BY HAND (the
      *  team, 2026-12-03): the 300 deg of servo travel sits from -190 to +110 deg, not +/-150, so the
