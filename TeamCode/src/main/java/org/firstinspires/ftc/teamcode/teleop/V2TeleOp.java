@@ -74,9 +74,11 @@ import java.util.Locale;
  *   - INIT shows the pre-match check (PreMatchCheck, V2 lines) and the Pinpoint's status in words.
  * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up).
  *
- * Both indicator lights are PURPLE, and GREEN with four pollen aboard. That and the rumble come from
- * the intake current (IntakeCurrentSensor): calibrate INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the
- * "Intake amps" line first.
+ * Both indicator lights (IndicatorLights): RED while a shooter fault or an invalid pose stops the
+ * shot; one WHITE flash, with a short rumble on both pads, the moment the shot becomes READY (at
+ * most once every READY_CUE_COOLDOWN_S); GREEN with four pollen aboard; PURPLE otherwise; BLUE
+ * blinks on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate
+ * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
 @Configurable
 // No group: ungrouped OpModes are listed first on the Driver Station.
@@ -90,6 +92,9 @@ public class V2TeleOp extends LinearOpMode {
     public static double TURRET_NUDGE_STEP_DEG = 1.0;
     /** The nudge stops at this many degrees either way. CARRIED OVER (V1's AIM_NUDGE_MAX_RAD, 10 deg). */
     public static double TURRET_NUDGE_MAX_DEG = 10.0;
+    /** The READY flash and rumble come at most this often, seconds, so a speed wobbling at its
+     *  tolerance does not stutter them. CARRIED OVER (V1's RUMBLE_COOLDOWN_S). */
+    public static double READY_CUE_COOLDOWN_S = 1.2;
 
     @Override
     public void runOpMode() {
@@ -133,6 +138,9 @@ public class V2TeleOp extends LinearOpMode {
         boolean probeDone = false;   // the PLAY check, once over, stays over
         boolean wasFull = false;
         boolean faultLast = false;
+        boolean readyLast = false;
+        ElapsedTime sinceReadyCue = new ElapsedTime();
+        boolean readyCued = false;
         boolean gateToggledOpen = false;
         double nudgeDeg = 0.0;   // + = left (CCW), like the turret's own degrees
         VolleySequence volley = new VolleySequence();
@@ -266,8 +274,21 @@ public class V2TeleOp extends LinearOpMode {
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(true);
 
+            robot.lights.setFault(shooterFault || !poseOk);
             robot.updateMechanisms();
             volley.update(!shooterFault && robot.shooter.isAtTarget());
+
+            // ----- READY cue: one white flash and a short rumble as the shot becomes ready -----
+            boolean ready = fullSpeed && !shooterFault && poseOk && reachable
+                    && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
+            if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
+                robot.lights.flashWhite();
+                gamepad1.rumble(200);
+                gamepad2.rumble(200);
+                sinceReadyCue.reset();
+                readyCued = true;
+            }
+            readyLast = ready;
 
             boolean full = robot.intakeFull.isFull();
             if (full && !wasFull) {
@@ -289,7 +310,6 @@ public class V2TeleOp extends LinearOpMode {
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 
             // ----- Telemetry -----
-            boolean ready = fullSpeed && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
             String shot = shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
                     : !poseOk ? "POSE INVALID: turret holding (" + poseProblem(robot, poseUsable, poseSanity) + ")"
                     : !reachable ? "OUT OF TURRET RANGE: turn the robot"

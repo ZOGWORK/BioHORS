@@ -7,16 +7,22 @@ import java.util.function.Supplier;
 
 /**
  * The V2 robot's two goBILDA RGB indicator lights. A light reads a servo signal and turns it into
- * a colour, so each is configured and driven as a plain Servo. Both always show the same colour:
- *   PURPLE ......... normally (fewer than four pollen, or not known yet)
+ * a colour, so each is configured and driven as a plain Servo. Both always show the same colour,
+ * the first of these that applies:
+ *   BLUE x3 blink .. the turret is resetting (started by {@link #blinkBlue()})
+ *   RED ............ something stops the shot: a shooter fault or an invalid pose ({@link #setFault})
+ *   WHITE flash .... the shot just became READY ({@link #flashWhite()}, LIGHT_READY_FLASH_S)
  *   GREEN .......... four pollen aboard (the intake current says FULL)
- *   BLUE x3 blink .. the turret is resetting (started by {@link #blinkBlue()}), then back to the above
+ *   PURPLE ......... otherwise (fewer than four pollen, or not known yet)
  */
 public class IndicatorLights {
 
     private final Servo[] lights;
     private final ElapsedTime blinkTimer;
+    private final ElapsedTime flashTimer;
     private boolean blinking = false;
+    private boolean flashing = false;
+    private boolean fault = false;
     private double shown = Double.NaN;
 
     public IndicatorLights(Servo... lights) {
@@ -27,6 +33,7 @@ public class IndicatorLights {
     public IndicatorLights(Supplier<ElapsedTime> timers, Servo... lights) {
         this.lights = lights;
         this.blinkTimer = timers.get();
+        this.flashTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
     }
 
@@ -40,7 +47,18 @@ public class IndicatorLights {
         return blinking;
     }
 
-    /** Call every loop: the blink if one is running, else green when full and purple otherwise. */
+    /** Red while true: set every loop by the teleop (the auto never sets it). */
+    public void setFault(boolean fault) {
+        this.fault = fault;
+    }
+
+    /** One short white flash (restarts it if already flashing). */
+    public void flashWhite() {
+        flashing = true;
+        flashTimer.reset();
+    }
+
+    /** Call every loop: the colour from the list in the class comment. */
     public void update(boolean full) {
         if (blinking) {
             double period = V2Constants.LIGHT_BLINK_ON_S + V2Constants.LIGHT_BLINK_OFF_S;
@@ -51,6 +69,15 @@ public class IndicatorLights {
             }
             blinking = false;
         }
+        if (fault) {
+            show(V2Constants.LIGHT_RED);
+            return;
+        }
+        if (flashing && flashTimer.seconds() < V2Constants.LIGHT_READY_FLASH_S) {
+            show(V2Constants.LIGHT_WHITE);
+            return;
+        }
+        flashing = false;
         show(full ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 

@@ -132,6 +132,12 @@ public final class V2Constants {
     public static double LIGHT_BLUE = 0.611;
     /** Between blinks. SPEC. */
     public static double LIGHT_OFF = 0.0;
+    /** Shooter fault or an invalid pose (the turret cannot aim). SPEC. */
+    public static double LIGHT_RED = 0.277;
+    /** The READY flash. SPEC. */
+    public static double LIGHT_WHITE = 1.0;
+    /** How long the READY flash lasts, seconds. SET BY HAND: long enough to catch from the corner of an eye. */
+    public static double LIGHT_READY_FLASH_S = 0.3;
     /** Turret reset: blue this many times, then back to purple / green. SET BY HAND (the team). */
     public static int LIGHT_BLINK_COUNT = 3;
     public static double LIGHT_BLINK_ON_S = 0.15;   // PLACEHOLDER: change if it is hard to see
