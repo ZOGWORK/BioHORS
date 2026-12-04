@@ -120,7 +120,7 @@ public final class BioHorsV2Sim implements MatchRobot {
         // at an end stop: start the plant and both servos there.
         turretLeft.setPosition(V2Constants.TURRET_CENTRE_POS);
         turretRight.setPosition(V2Constants.TURRET_CENTRE_POS);
-        turretPlant.setPosition(V2Constants.TURRET_CENTRE_POS);
+        turretPlant.setPosition(turretRawForward());
         hoodPlant = new PositionalServoPlant(hood, BioHorsSim.GATE);
         flowerLeftPlant = new PositionalServoPlant(flowerLeft, BioHorsSim.GATE);
         flowerRightPlant = new PositionalServoPlant(flowerRight, BioHorsSim.GATE);
@@ -171,9 +171,25 @@ public final class BioHorsV2Sim implements MatchRobot {
         flowerRightPlant.update(dt);
     }
 
+    /**
+     * How the real turret is built: a rising PHYSICAL servo position (what the servo does with no
+     * direction setting) turns the turret CLOCKWISE seen from above. MEASURED (the team,
+     * 2026-12-03: with both servos FORWARD, Turret Mesh's dpad left turned the turret right). The
+     * robot code is not told this; it is why V2Constants reverses both turret servos.
+     */
+    static final boolean TURRET_RAW_RISE_TURNS_CW = true;
+
+    /** The physical servo position the gears were meshed at: where Turret Mesh's INIT holds the
+     *  servo with the shooter forward, given the code's direction setting. */
+    static double turretRawForward() {
+        return V2Constants.TURRET_LEFT_DIRECTION == com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE
+                ? 1.0 - V2Constants.TURRET_CENTRE_POS : V2Constants.TURRET_CENTRE_POS;
+    }
+
     /** The turret's true angle, degrees, CCW from the robot's forward (0 = the shooter forward). */
     public double turretDeg() {
-        double servoDeg = (turretPlant.getPosition() - V2Constants.TURRET_CENTRE_POS) * V2Constants.SERVO_RANGE_DEG;
+        double rawDeg = (turretPlant.getPosition() - turretRawForward()) * V2Constants.SERVO_RANGE_DEG;
+        double servoDeg = TURRET_RAW_RISE_TURNS_CW ? -rawDeg : rawDeg;
         return servoDeg * V2Constants.TURRET_DEG_PER_SERVO_DEG;
     }
 
