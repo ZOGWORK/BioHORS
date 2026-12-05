@@ -108,6 +108,11 @@ public final class RlogTelemetry {
     public static void stop() {
         if (!running) return;
         running = false;
+        shutDownLogger();
+    }
+
+    /** Ends and clears PsiKit's Logger (its file, its server, its receivers), whatever state it is in. */
+    private static void shutDownLogger() {
         try {
             Logger.end();
         } catch (Throwable ignored) {
@@ -203,7 +208,10 @@ public final class RlogTelemetry {
 
     private static void fail(Throwable t) {
         lastError = t.getClass().getSimpleName() + ": " + t.getMessage();
-        stop();
+        running = false;
+        // Always, not only when running: a start that failed part way (PsiKit's Logger marks itself
+        // running before it reads the clock) must not leave the Logger and its receivers behind.
+        shutDownLogger();
     }
 
     // ---- Frames and the 3D model ----

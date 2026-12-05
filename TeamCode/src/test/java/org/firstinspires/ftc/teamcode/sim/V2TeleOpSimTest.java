@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 import org.horizon36596.simloop.fakehardware.FakeServo;
 import org.horizon36596.simloop.opmode.GamepadScript;
 import org.horizon36596.simloop.loop.RunResult;
@@ -553,6 +554,34 @@ class V2TeleOpSimTest {
             assertEquals(sim.getX(), robot.getX(), 1e-12);
             assertEquals(sim.getY(), robot.getY(), 1e-12);
             assertEquals(sim.getRotation().getRadians(), robot.getRotation().getRadians(), 1e-12);
+        }
+    }
+
+    @Test
+    void aFailedLogStartLeavesNothingRunning() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Paths.get("build", "sim", "robot-log").toAbsolutePath();
+        java.nio.file.Files.createDirectories(dir);
+        String savedDir = RlogTelemetry.DIR, savedFile = RlogTelemetry.FILE_NAME;
+        boolean savedLive = RlogTelemetry.LIVE_SERVER;
+        try {
+            RlogTelemetry.DIR = dir.toString();
+            RlogTelemetry.FILE_NAME = "failed-start.rlog";
+            RlogTelemetry.LIVE_SERVER = false;
+            // PsiKit's Logger.start() marks itself running, then reads the clock: a clock that throws
+            // fails the start part way through.
+            boolean started = RlogTelemetry.start("FailedStart", () -> {
+                throw new IllegalStateException("no clock");
+            });
+            assertTrue(!started && !RlogTelemetry.isRunning(), "the start failed");
+            assertTrue(String.valueOf(RlogTelemetry.lastError()).contains("no clock"), "the reason is kept: " + RlogTelemetry.lastError());
+            java.lang.reflect.Field running = org.psilynx.psikit.core.Logger.class.getDeclaredField("running");
+            running.setAccessible(true);
+            assertTrue(!running.getBoolean(null), "PsiKit's Logger was shut down, not left half started");
+        } finally {
+            RlogTelemetry.DIR = savedDir;
+            RlogTelemetry.FILE_NAME = savedFile;
+            RlogTelemetry.LIVE_SERVER = savedLive;
+            org.psilynx.psikit.core.Logger.reset();
         }
     }
 
