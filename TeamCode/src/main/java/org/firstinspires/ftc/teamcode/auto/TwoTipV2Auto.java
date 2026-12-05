@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 import org.firstinspires.ftc.teamcode.zenith.ScoreCommand;
 
 import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.*;
@@ -138,10 +139,15 @@ public class TwoTipV2Auto extends LinearOpMode {
             return;
         }
         matchTimer.reset();
+        // The match log (SolversScope / AdvantageScope), time base the match clock.
+        RlogTelemetry.start("TwoTipV2Auto", matchTimer::seconds);
+        com.qualcomm.robotcore.util.ElapsedTime logLoop = new com.qualcomm.robotcore.util.ElapsedTime();
+        double flywheelSpinRad = 0.0;
         robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM);
         robot.shooter.setShooterOn(true);
         enter(State.SHOOT_PRELOADS);
         while (opModeIsActive()) {
+            RlogTelemetry.beginLoop();
             follower.update();
             run();
             mechanisms();
@@ -152,7 +158,20 @@ public class TwoTipV2Auto extends LinearOpMode {
             telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
             telemetry.addData("Turret", "%.1f deg", robot.turret.commandDeg());
             telemetry.update();
+
+            double dt = logLoop.seconds();
+            logLoop.reset();
+            flywheelSpinRad = (flywheelSpinRad + robot.shooter.getCurrentRpm() / 60.0 * 2.0 * Math.PI * dt) % (2.0 * Math.PI);
+            Pose now = follower.pose();
+            RlogTelemetry.recordPose(now.x(), now.y(), now.heading());
+            RlogTelemetry.recordV2(robot, flywheelSpinRad);
+            RlogTelemetry.record("Auto/state", state.name());
+            RlogTelemetry.record("Auto/stateS", stateTimer.seconds());
+            RlogTelemetry.record("Robot/loopMs", dt * 1000.0);
+            RlogTelemetry.record("Match/timeS", matchTimer.seconds());
+            RlogTelemetry.endLoop();
         }
+        RlogTelemetry.stop();
         finish();
     }
 

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.teleop.V2TeleOp;
+import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 
 /**
  * The V2 teleop, unchanged, with the intake-current calibration set first (as the team will set
@@ -15,21 +16,34 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String EMPTY_AMPS = "sim.v2.intakeEmptyAmps";
     static final String FULL_AMPS = "sim.v2.intakeFullAmps";
     static final String BALL_SPEED = "sim.v2.ballGroundSpeedInPerS";
+    /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
+    static final String LOG_DIR = "sim.v2.logDir";
+    static final String LOG_FILE = "sim.v2.logFile";
 
     @Override
     public void runOpMode() {
         double savedEmpty = V2Constants.INTAKE_EMPTY_AMPS;
         double savedFull = V2Constants.INTAKE_FULL_AMPS;
         double savedBall = V2Constants.BALL_GROUND_SPEED_IN_PER_S;
+        String savedDir = RlogTelemetry.DIR, savedFile = RlogTelemetry.FILE_NAME;
+        boolean savedLive = RlogTelemetry.LIVE_SERVER;
         try {
             if (blackboard.containsKey(EMPTY_AMPS)) V2Constants.INTAKE_EMPTY_AMPS = (Double) blackboard.get(EMPTY_AMPS);
             if (blackboard.containsKey(FULL_AMPS)) V2Constants.INTAKE_FULL_AMPS = (Double) blackboard.get(FULL_AMPS);
             if (blackboard.containsKey(BALL_SPEED)) V2Constants.BALL_GROUND_SPEED_IN_PER_S = (Double) blackboard.get(BALL_SPEED);
+            if (blackboard.containsKey(LOG_DIR)) {
+                RlogTelemetry.DIR = (String) blackboard.get(LOG_DIR);
+                RlogTelemetry.FILE_NAME = (String) blackboard.get(LOG_FILE);
+                RlogTelemetry.LIVE_SERVER = false;   // no port opened in a test
+            }
             super.runOpMode();
         } finally {
             V2Constants.INTAKE_EMPTY_AMPS = savedEmpty;
             V2Constants.INTAKE_FULL_AMPS = savedFull;
             V2Constants.BALL_GROUND_SPEED_IN_PER_S = savedBall;
+            RlogTelemetry.DIR = savedDir;
+            RlogTelemetry.FILE_NAME = savedFile;
+            RlogTelemetry.LIVE_SERVER = savedLive;
         }
     }
 }

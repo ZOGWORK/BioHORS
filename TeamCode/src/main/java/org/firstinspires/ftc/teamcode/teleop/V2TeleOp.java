@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
 import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
 import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
+import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 
 import java.util.List;
 import java.util.Locale;
@@ -151,6 +152,10 @@ public class V2TeleOp extends LinearOpMode {
         boolean forceFull = false;   // dpad down
         double fullRpm = robot.shooter.getTargetRpm();
         ElapsedTime sincePlay = new ElapsedTime();
+        // The match log (SolversScope / AdvantageScope): a file on the Control Hub, and live on
+        // port 5800 while RlogTelemetry.LIVE_SERVER is on. Time base: seconds since PLAY.
+        RlogTelemetry.start("V2TeleOp", sincePlay::seconds);
+        double flywheelSpinRad = 0.0;   // the 3D model's flywheel angle, from the measured rpm
         ElapsedTime loopTimer = new ElapsedTime();
         MainHorsTeleOp.LoopTimes loopTimes = new MainHorsTeleOp.LoopTimes(LOOP_TIME_WINDOW);
         boolean firstLoop = true;
@@ -183,6 +188,7 @@ public class V2TeleOp extends LinearOpMode {
             loopTimer.reset();
             if (!firstLoop) loopTimes.record(dt * 1000.0);
             firstLoop = false;
+            RlogTelemetry.beginLoop();
 
             localizer.update();
             Pose pose = localizer.pose();
@@ -244,6 +250,7 @@ public class V2TeleOp extends LinearOpMode {
             lbLast = lbNow;
             rbLast = rbNow;
             boolean reachable = true;
+            double leadDeg = 0.0;   // how far the moving-shot lead turns the turret, + = left
             if (robot.lights.isBlinking()) {
                 robot.turret.setAngleDeg(0.0);
             } else if (poseOk) {
@@ -252,8 +259,10 @@ public class V2TeleOp extends LinearOpMode {
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
                 double[] aim = AimController.leadAimPoint(pose.x(), pose.y(), velocity[0], velocity[1],
                         target[0], target[1], V2Constants.BALL_GROUND_SPEED_IN_PER_S);
-                reachable = robot.turret.setAngleDeg(TurretController.angleToTargetDeg(
-                        pose.x(), pose.y(), pose.heading(), aim[0], aim[1]) + nudgeDeg);
+                double aimDeg = TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), aim[0], aim[1]);
+                leadDeg = Math.toDegrees(AimController.wrap(Math.toRadians(aimDeg - TurretController.angleToTargetDeg(
+                        pose.x(), pose.y(), pose.heading(), target[0], target[1]))));
+                reachable = robot.turret.setAngleDeg(aimDeg + nudgeDeg);
             }
 
             // ----- Shooter buttons -----
@@ -388,8 +397,29 @@ public class V2TeleOp extends LinearOpMode {
                     ? String.format(Locale.ROOT, "%.0f ms (avg %.0f, max %.0f)", loopTimes.lastMs(),
                             loopTimes.averageMs(), loopTimes.peakMs())
                     : "-- ms");
+            telemetry.addData("Log", RlogTelemetry.isRunning()
+                    ? (RlogTelemetry.LIVE_SERVER ? "recording, live on port 5800" : "recording (live off)")
+                    : RlogTelemetry.lastError() != null ? "OFF: " + RlogTelemetry.lastError() : "off");
             telemetry.update();
+
+            // ----- The match log: everything above, one frame per loop -----
+            flywheelSpinRad += robot.shooter.getCurrentRpm() / 60.0 * 2.0 * Math.PI * dt;
+            flywheelSpinRad %= 2.0 * Math.PI;
+            RlogTelemetry.recordPose(pose.x(), pose.y(), pose.heading());
+            RlogTelemetry.recordV2(robot, flywheelSpinRad);
+            RlogTelemetry.record("Drive/vxInPerS", velocity[0]);
+            RlogTelemetry.record("Drive/vyInPerS", velocity[1]);
+            RlogTelemetry.record("Drive/poseOk", poseOk);
+            RlogTelemetry.record("Turret/leadDeg", leadDeg);
+            RlogTelemetry.record("Turret/nudgeDeg", nudgeDeg);
+            RlogTelemetry.record("Shooter/fullSpeed", fullSpeed);
+            RlogTelemetry.record("Shot/ready", ready);
+            RlogTelemetry.record("Shot/cell", alliance + " " + cell);
+            RlogTelemetry.record("Robot/loopMs", dt * 1000.0);
+            RlogTelemetry.record("Match/timeS", sincePlay.seconds());
+            RlogTelemetry.endLoop();
         }
+        RlogTelemetry.stop();
         robot.stop();
     }
 
