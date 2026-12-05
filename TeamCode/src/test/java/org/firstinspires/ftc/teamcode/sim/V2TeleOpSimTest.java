@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.horizon36596.simloop.fakehardware.FakeServo;
 import org.horizon36596.simloop.opmode.GamepadScript;
+import org.horizon36596.simloop.loop.RunResult;
 import org.horizon36596.simloop.opmode.OpModePhase;
 import org.horizon36596.simloop.opmode.OpModeRunResult;
 import org.horizon36596.simloop.opmode.OpModeRunner;
@@ -498,6 +499,61 @@ class V2TeleOpSimTest {
                 sim.drivePlant.getHeading(), sim.turretDeg()});
         OpMode.blackboard.clear();
         return out;
+    }
+
+    @Test
+    void theMatchLogRecordsTheShooterTurretAndPose() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Paths.get("build", "sim", "robot-log").toAbsolutePath();
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Path file = dir.resolve("v2-teleop-robot.rlog");
+        java.nio.file.Files.deleteIfExists(file);
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_DIR, dir.toString());
+        OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
+        sim.setTransferLoad(POLLEN_AGAINST_GATE);   // pollen aboard: the shooter goes to full speed
+        int ticks = 300;
+        List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> { }, null);
+        // The turret the last loop commanded (STOP then centres it, so not sim.turretDeg() after the
+        // run): forward is 40 deg past the servo's middle, 300 deg of servo per unit, 1:1 to the turret.
+        double lastLoopTurretDeg = (s.get(ticks - 1).turretLeft() - (0.5 + 40.0 / 300.0)) * 300.0;
+
+        RunResult log = RunResult.fromRlog("V2TeleOp", file, ticks);
+        assertTrue(log.frameCount() >= ticks - 2, "about one frame per loop: " + log.frameCount());
+        // What the robot logged matches what the hardware did (the sim's truth), written out here.
+        assertEquals(FULL_RPM, log.finalValue("RealOutputs/Shooter/targetRpm"), 1e-6, "target: full speed");
+        // The flywheel speed, frame by frame through the spin-up to full speed (where it is far from
+        // its target), matches the real one. The code reads the encoder BEFORE the world moves in its
+        // loop and the sample is taken after, so loop i's log is the sim's speed at loop i - 1.
+        List<Double> measured = log.metric("RealOutputs/Shooter/measuredRpm");
+        List<Double> target = log.metric("RealOutputs/Shooter/targetRpm");
+        int full = 0;
+        while (full < target.size() && target.get(full) < FULL_RPM - 1.0) full++;
+        assertTrue(full < ticks - 30, "the shooter went to full speed: from loop " + full);
+        int checked = 0;
+        for (int i = full + 2; s.get(i - 1).shooterRpm() < 0.9 * FULL_RPM; i++) {
+            assertEquals(s.get(i - 1).shooterRpm(), measured.get(i), 200.0,
+                    "the logged flywheel speed is the real one, loop " + i);
+            checked++;
+        }
+        assertTrue(checked >= 2, "checked during the spin-up: " + checked + " loops");
+        assertTrue(log.maxValue("RealOutputs/Shooter/power") > 0.3, "the flywheel was driven");
+        assertEquals(lastLoopTurretDeg, log.finalValue("RealOutputs/Turret/commandDeg"), 0.1, "the logged turret angle is the one sent to the servos");
+        assertEquals(-40.0, log.finalValue("RealOutputs/Drive/xIn"), 0.5, "the logged pose (x)");
+        assertEquals(-40.0, log.finalValue("RealOutputs/Drive/yIn"), 0.5, "the logged pose (y)");
+        assertTrue(log.keys().stream().anyMatch(k -> k.contains("Field/Robot")), "the field pose for the 2D/3D views: " + log.keys());
+        assertTrue(log.keys().stream().anyMatch(k -> k.contains("Field/RobotComponents")), "the model's moving parts");
+    }
+
+    @Test
+    void theRobotsFieldFrameIsTheSims() {
+        for (double[] p : new double[][] {{0, 0, 0}, {-40, -40, 0.3}, {60, -12, -2.0}}) {
+            org.psilynx.psikit.core.wpi.math.Pose2d robot = org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.fieldPose(p[0], p[1], p[2]);
+            org.psilynx.psikit.core.wpi.math.Pose2d sim = AdvantageScopeFrame.pose2d(p[0], p[1], p[2]);
+            assertEquals(sim.getX(), robot.getX(), 1e-12);
+            assertEquals(sim.getY(), robot.getY(), 1e-12);
+            assertEquals(sim.getRotation().getRadians(), robot.getRotation().getRadians(), 1e-12);
+        }
     }
 
     // ------------------------------------------------------------------ helpers

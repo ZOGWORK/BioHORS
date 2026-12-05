@@ -251,35 +251,12 @@ public final class BioHorsV2Sim implements MatchRobot {
     }
 
     // ---- AdvantageScope model (advantagescope/Robot_BioHORS_V2, from "Main Brobot.step") ----
-    // The joints step_to_glb_v2.py printed, robot frame inches. MEASURED FROM CAD.
-    static final double[] TURRET_JOINT_IN = {-0.209, 0.002, 7.931};
-    static final double[] FLYWHEEL_JOINT_IN = {-0.756, 0.002, 11.261};
-    static final double[] FLOWER_BAR_JOINT_IN = {7.483, 0.022, 5.197};
-    /** The bar swings this far forward from STOWED (the CAD's pose) to DOWN. CARRIED OVER: V1's
-     *  flower mech, the same parts (BiobuzzMatch.FLOWER_BAR_STOWED_RAISE_RAD). */
-    static final double FLOWER_BAR_SWING_RAD = Math.toRadians(90.0) * 0.75 / 0.65;
+    // The joints and the parts' poses live in the robot code (RlogTelemetry.v2Components), so the
+    // robot's own match log and the sim draw the model the same way. The sim feeds the TRUE angles.
 
     @Override public org.psilynx.psikit.core.wpi.math.Pose3d[] robotComponents(double pollenSpinRad) {
-        double t = Math.toRadians(turretDeg()), c = Math.cos(t), s = Math.sin(t);
-        double fx = FLYWHEEL_JOINT_IN[0] - TURRET_JOINT_IN[0], fy = FLYWHEEL_JOINT_IN[1] - TURRET_JOINT_IN[1];
-        double down = MechanismConstants.FLOWER_BAR_DOWN, stowed = MechanismConstants.FLOWER_BAR_STOWED;
-        double bar = (stowed - flowerLeftPlant.getPosition()) / (stowed - down) * FLOWER_BAR_SWING_RAD;
-        return new org.psilynx.psikit.core.wpi.math.Pose3d[] {
-                part(TURRET_JOINT_IN[0], TURRET_JOINT_IN[1], TURRET_JOINT_IN[2], 0.0, t),
-                // The flywheel rides the turret: its axle swings about the turret's axis, then it spins
-                // about that axle (the ball goes out over its top, so the top moves forward: +spin).
-                part(TURRET_JOINT_IN[0] + c * fx - s * fy, TURRET_JOINT_IN[1] + s * fx + c * fy,
-                        FLYWHEEL_JOINT_IN[2], pollenSpinRad, t),
-                // Positive about +y swings the bar's top forward and down.
-                part(FLOWER_BAR_JOINT_IN[0], FLOWER_BAR_JOINT_IN[1], FLOWER_BAR_JOINT_IN[2], bar, 0.0)};
-    }
-
-    /** A model part posed at (fwd, left, up) inches: turned pitch about +y, then yaw about +z. */
-    private static org.psilynx.psikit.core.wpi.math.Pose3d part(double fwd, double left, double up, double pitch, double yaw) {
-        double m = 0.0254;
-        return new org.psilynx.psikit.core.wpi.math.Pose3d(
-                new org.psilynx.psikit.core.wpi.math.Translation3d(fwd * m, left * m, up * m),
-                new org.psilynx.psikit.core.wpi.math.Rotation3d(0.0, pitch, yaw));
+        return org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.v2Components(turretDeg(), pollenSpinRad,
+                org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.flowerBarSwingRad(flowerLeftPlant.getPosition()));
     }
 
     static boolean gateOpenAt(double position) {

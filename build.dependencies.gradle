@@ -20,6 +20,10 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
     implementation 'com.bylazar:fullpanels:1.0.15'   // Panels: @Configurable fields, telemetry, field view (SDK 12 build)
+    // PsiKit: the match log (utilities/RlogTelemetry), an RLOG file on the Control Hub and a live
+    // RLOG server on port 5800, read by SolversScope and AdvantageScope. The same version SimLoop
+    // uses for the sim's logs, so the two can never disagree.
+    implementation 'org.psilynx.psikit:core:0.2.0-beta2'
 
     // Zenith: plays autos/*.auto.json through the Pedro v3 follower and the named commands.
     // Command library: SolversLib (zenith.json deploy.commandLibrary = "solverslib"), the one
