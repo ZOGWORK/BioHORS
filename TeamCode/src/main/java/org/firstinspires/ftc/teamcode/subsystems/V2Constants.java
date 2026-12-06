@@ -99,8 +99,17 @@ public final class V2Constants {
     public static double BALL_GROUND_SPEED_IN_PER_S = 0.0;
 
     // ===== Flower bar (the V2 robot has one: flowerLeft + flowerRight, the V1 names) =====
-    // Positions are V1's (MechanismConstants.FLOWER_BAR_*): CARRIED OVER, NEEDS MEASUREMENT on V2.
+    // DOWN and SHOOTING are V1's (MechanismConstants.FLOWER_BAR_*): CARRIED OVER, NEEDS MEASUREMENT on V2.
     // Optional in the config: without the two servos the robot runs without a flower bar.
+    /** Where the bar sits at INIT and whenever it is stowed (the left servo's number; the right
+     *  one gets the same number and is REVERSE). A higher number folds it further back toward the
+     *  turret; DOWN is 0.0 and the servo ends at 1.0. SET BY HAND (the team, 2026-12-06): at V1's
+     *  0.80 the V2 bar leaned forward over the front of the frame at INIT, so it was moved back to
+     *  0.90. NEEDS CHECK on the robot that the bar clears the frame and the turret here: V2TeleOp's
+     *  INIT nudges it (dpad up / down, {@link #FLOWER_BAR_NUDGE_STEP}) and prints the number to copy in. */
+    public static double FLOWER_BAR_STOWED = 0.90;
+    /** One INIT dpad press of V2TeleOp moves the stowed position this much. SET BY HAND. */
+    public static double FLOWER_BAR_NUDGE_STEP = 0.01;
 
     // ===== Hood (adjustable shot angle, "Speed Servo" on 50 T gears in the CAD) =====
     /** Config name of the hood servo. Optional: without it the hood stays where it is. */

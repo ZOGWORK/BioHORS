@@ -11,7 +11,8 @@ import java.util.function.DoubleSupplier;
  *
  * Positions (the left servo's number; the right one gets 1 - it, MechanismConstants):
  * <ul>
- *   <li>START: both servos centred, at init, until the first command.</li>
+ *   <li>START: where both sit at init, until the first command (V1: FLOWER_BAR_START; V2: its
+ *       own STOWED, V2Constants.FLOWER_BAR_STOWED).</li>
  *   <li>STOWED: the bar up. The robot is at its shortest.</li>
  *   <li>DOWN: out and low, for collecting from a flower. The robot is at its longest.</li>
  *   <li>SHOOTING: raised slightly from DOWN while launching, so the shots clear it.</li>
@@ -37,9 +38,15 @@ public class FlowerBarController {
         this(left, right, () -> stowedPos, () -> downPos, () -> shootingPos);
     }
 
-    /** With positions read at each command (live-tunable constants). */
+    /** With positions read at each command (live-tunable constants); starts at V1's START. */
     public FlowerBarController(Servo left, Servo right, DoubleSupplier stowedPos, DoubleSupplier downPos,
                                DoubleSupplier shootingPos) {
+        this(left, right, MechanismConstants.FLOWER_BAR_START, stowedPos, downPos, shootingPos);
+    }
+
+    /** As above, starting at {@code startPos} (the V2 robot starts at its own stowed position). */
+    public FlowerBarController(Servo left, Servo right, double startPos, DoubleSupplier stowedPos,
+                               DoubleSupplier downPos, DoubleSupplier shootingPos) {
         this.left = left;
         this.right = right;
         this.stowedPos = stowedPos;
@@ -47,8 +54,8 @@ public class FlowerBarController {
         this.shootingPos = shootingPos;
         left.setDirection(Servo.Direction.FORWARD);
         right.setDirection(Servo.Direction.REVERSE);  // mirrored mount
-        left.setPosition(MechanismConstants.FLOWER_BAR_START);
-        right.setPosition(MechanismConstants.FLOWER_BAR_START);
+        left.setPosition(startPos);
+        right.setPosition(startPos);
     }
 
     public void setDown(boolean down) {

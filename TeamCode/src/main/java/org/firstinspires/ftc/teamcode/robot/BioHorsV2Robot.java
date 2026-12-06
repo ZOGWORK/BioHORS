@@ -87,7 +87,8 @@ public class BioHorsV2Robot {
         try {
             Servo fl = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_LEFT_NAME);
             Servo fr = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_RIGHT_NAME);
-            bar = new FlowerBarController(fl, fr, () -> MechanismConstants.FLOWER_BAR_STOWED,
+            // V2's own stowed position (further back than V1's), also where the bar starts at INIT.
+            bar = new FlowerBarController(fl, fr, V2Constants.FLOWER_BAR_STOWED, () -> V2Constants.FLOWER_BAR_STOWED,
                     () -> MechanismConstants.FLOWER_BAR_DOWN, () -> MechanismConstants.FLOWER_BAR_SHOOTING);
         } catch (Exception e) {
             barMissing = e.getMessage();

@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.subsystems.StowNudge;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
 import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
@@ -76,7 +77,8 @@ import java.util.Locale;
  *     end (EndgameAlerts, timed from PLAY), and a countdown on the Shot line.
  *   - LOW BATTERY (LowBatteryWarning) and SLOW LOOP (MainHorsTeleOp.SLOW_LOOP_MS) on the Shot line.
  *   - INIT shows the pre-match check (PreMatchCheck, V2 lines) and the Pinpoint's status in words.
- * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up).
+ * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up);
+ * dpad up / down move the flower bar's stowed position back / forward (V2Constants.FLOWER_BAR_STOWED).
  *
  * Both indicator lights (IndicatorLights): RED while a shooter fault or an invalid pose stops the
  * shot; one WHITE flash, with a short rumble on both pads, the moment the shot becomes READY (at
@@ -129,7 +131,19 @@ public class V2TeleOp extends LinearOpMode {
         localizer.setPose(poseFromAuto ? new Pose(saved[0], saved[1], saved[2])
                 : MainHorsTeleOp.defaultStartPose(alliance));
 
+        StowNudge barNudge = new StowNudge(V2Constants.FLOWER_BAR_NUDGE_STEP, gamepad1.dpad_up, gamepad1.dpad_down);
         while (opModeInInit()) {
+            // Flower bar stow tuning on the bench: dpad up folds it further back, dpad down brings it
+            // forward. Lasts until the robot app restarts; copy the number into V2Constants to keep it.
+            if (robot.flowerBar != null) {
+                double stow = barNudge.update(V2Constants.FLOWER_BAR_STOWED, gamepad1.dpad_up, gamepad1.dpad_down);
+                if (stow != V2Constants.FLOWER_BAR_STOWED) {
+                    V2Constants.FLOWER_BAR_STOWED = stow;
+                    robot.flowerBar.setDown(false);
+                }
+                telemetry.addData("Flower bar stow", "%.3f (dpad up = further back, down = forward; "
+                        + "copy into V2Constants.FLOWER_BAR_STOWED)", V2Constants.FLOWER_BAR_STOWED);
+            }
             Alliance picked = gamepad1.dpad_left ? Alliance.RED : gamepad1.dpad_right ? Alliance.BLUE : alliance;
             if (picked != alliance) {
                 alliance = picked;
