@@ -39,9 +39,10 @@ import java.util.Locale;
  *   (always) .............. the turret tracks our hive's cell on this half of the field
  *   Right / left bumper ... nudge the turret's aim RIGHT / LEFT by TURRET_NUDGE_STEP_DEG a press, up
  *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
- *   B ..................... FIRE toggle: opens the gate and runs the intake and transfer into the
- *                           shooter; B again closes it. The driver decides; the telemetry says
- *                           READY when the shooter is at speed and the turret on target.
+ *   B ..................... GATE toggle: opens the gate; B again closes it. The gate only: the
+ *                           intake and transfer run on the triggers, and the shooter's speed does
+ *                           not change. The telemetry says READY when the shooter is at speed and
+ *                           the turret on target.
  *   Y ..................... VOLLEY (VolleySequence, as V1): shooter at full speed, and once it is
  *                           there (or after VolleySequence.SPINUP_TIMEOUT_S) the gate opens and the
  *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S, then it
@@ -62,7 +63,7 @@ import java.util.Locale;
  * move wins.
  *
  * Shooter: off in INIT; from PLAY it spins at SHOOTER_IDLE_RPM, and at full speed while any pollen
- * is aboard, while firing, through a Y volley, or with dpad down on. At PLAY the intake and transfer
+ * is aboard, through a Y volley, or with dpad down on. At PLAY the intake and transfer
  * run inward for BALL_PROBE_S to find out whether pollen is aboard (TransferBallSensor); either
  * driver's intake, outtake or fire ends that check for good.
  *
@@ -74,7 +75,7 @@ import java.util.Locale;
  *     (ShooterController.encoderFault, latched), the gate stays shut and nothing is fed into a
  *     flywheel whose speed nobody can read. One long left-side rumble when it latches. TEMPORARY:
  *     with V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT on, B still opens and closes the gate
- *     alone (bench work with the shooter unplugged).
+ *     (bench work with the shooter unplugged).
  *   - Endgame: three short rumbles as the endgame starts and one long one FINAL_WARNING_S before the
  *     end (EndgameAlerts, timed from PLAY), and a countdown on the Shot line.
  *   - LOW BATTERY (LowBatteryWarning) and SLOW LOOP (MainHorsTeleOp.SLOW_LOOP_MS) on the Shot line.
@@ -319,14 +320,17 @@ public class V2TeleOp extends LinearOpMode {
             }
             faultLast = shooterFault;
 
-            // ----- Intake / transfer / gate: B toggles firing; the Y volley fires for its window -----
+            // ----- Intake / transfer / gate: B toggles the gate only; the Y volley fires for its window -----
             boolean bNow = gamepad1.b || gamepad2.b;
             if (bNow && !bLast) gateToggledOpen = !gateToggledOpen;
             bLast = bNow;
-            boolean firing = (gateToggledOpen || volley.requestsGates()) && !shooterFault;
+            // The volley feeds (intake and transfer) while its gate is open; B moves the gate alone.
+            boolean firing = volley.requestsGates() && !shooterFault;
+            // B's gate stays shut on a shooter fault, unless the TEMPORARY override is on.
+            boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
             boolean outtaking = gamepad1.left_trigger > TRIGGER || gamepad2.a;
             boolean intaking = gamepad1.right_trigger > TRIGGER || gamepad2.right_trigger > TRIGGER;
-            if (outtaking || intaking || firing || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
+            if (outtaking || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
             boolean probing = !probeDone;
             if (outtaking) {
                 robot.intake.outtake();
@@ -336,11 +340,9 @@ public class V2TeleOp extends LinearOpMode {
                 if (firing) robot.transfer.feed();
                 else robot.transfer.setPower(intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
-            // Only open while firing; or, with the shooter faulted and the TEMPORARY override on,
-            // while B has it toggled open (the gate alone, nothing fed).
-            boolean gateBypass = shooterFault && gateToggledOpen && V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT;
-            robot.gate.setClosed(!(firing || gateBypass));
-            if (firing) {
+            robot.gate.setClosed(!(firing || bGateOpen));
+            // Pollen leave through an open gate when the volley feeds or the driver runs the intake.
+            if (firing || (bGateOpen && intaking)) {
                 robot.intakeFull.emptied();
                 robot.pollenAboard.emptied();
             }
@@ -355,7 +357,7 @@ public class V2TeleOp extends LinearOpMode {
             aLast = aNow;
             gp2BarLast = gp2BarNow;
 
-            // ----- Shooter: always spinning; full speed with pollen aboard, firing, a volley or dpad down -----
+            // ----- Shooter: always spinning; full speed with pollen aboard, a volley or dpad down -----
             boolean fullSpeed = forceFull || firing || volley.running()
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
@@ -418,8 +420,8 @@ public class V2TeleOp extends LinearOpMode {
                     robot.pollenAboard.speedFraction(), V2Constants.TRANSFER_LOADED_SPEED_FRACTION);
             telemetry.addData("Turret", "cmd %.1f deg, est %.1f deg, nudge %+.0f deg", robot.turret.commandDeg(),
                     robot.turret.estimatedAngleDeg(), nudgeDeg);
-            telemetry.addData("Gate", firing ? (volley.requestsGates() ? "OPEN (Y volley)" : "OPEN (B)")
-                    : gateBypass ? "OPEN (B, shooter fault ignored: nothing fed)"
+            telemetry.addData("Gate", firing ? "OPEN (Y volley)"
+                    : bGateOpen ? (shooterFault ? "OPEN (B, shooter fault ignored)" : "OPEN (B)")
                     : shooterFault && (gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
                     : volley.running() ? "Y volley: spinning up" : "closed");
             telemetry.addData("Flower bar", robot.flowerBar == null ? "MISSING: " + robot.flowerBarMissing

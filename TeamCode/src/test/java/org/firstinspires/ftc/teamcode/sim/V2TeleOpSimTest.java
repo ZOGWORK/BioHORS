@@ -99,7 +99,7 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.FULL_AMPS, BioHorsV2Sim.steadyIntakeAmps(FULL_LOAD));
 
         // Intake the whole time. Ticks 90-179: four pollen stacked (the intake is loaded).
-        // Tick 180: B opens the gate and fires them, so the load goes; tick 200: B closes it.
+        // Tick 180: B opens the gate and the held intake fires them, so the load goes; tick 200: B closes it.
         List<Sample> s = run(sim, 250, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             g1.right_trigger = 1f;
@@ -115,7 +115,7 @@ class V2TeleOpSimTest {
         }
 
         assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
-        assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it firing");
+        assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
         assertEquals(V2Constants.GATE_CLOSED, s.get(240).gate(), 1e-9, "gate closed again after");
 
         // The turret's servos get the wide 500-2500 us range; the lights must keep the SDK default
@@ -177,6 +177,9 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_CLOSED, s.get(10).gate(), 1e-9, "closed before B");
         assertEquals(V2Constants.GATE_OPEN, s.get(25).gate(), 1e-9, "B opens it");
         assertEquals(V2Constants.GATE_OPEN, s.get(70).gate(), 1e-9, "and it stays open with B let go");
+        for (int i = 30; i < 80; i++) {
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "B moves the gate only: the transfer stays off, tick " + i);
+        }
         assertEquals(V2Constants.GATE_CLOSED, s.get(90).gate(), 1e-9, "B again closes it");
         assertEquals(V2Constants.GATE_CLOSED, s.get(119).gate(), 1e-9, "and it stays closed");
     }
@@ -404,7 +407,7 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // The shooter's encoder reads zero however fast it turns (as unplugged); B tapped at tick 10
-        // to fire, and again at tick 160 to shut.
+        // to open the gate, and again at tick 160 to shut it.
         sim.shooter.setMeasuredShaftSpeedFraction(0.0);
         List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.b = (tick >= 10 && tick < 13) || (tick >= 160 && tick < 163);
