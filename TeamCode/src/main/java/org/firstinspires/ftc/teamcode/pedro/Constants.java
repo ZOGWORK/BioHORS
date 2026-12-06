@@ -77,32 +77,37 @@ public class Constants {
     }
 
     // ---- Foresight (path following) ----
-    // Every value below is a PLACEHOLDER until the Foresight Tuner runs on the robot (Tuning
-    // OpMode -> Foresight Tuner); it prints these same fields. The values were SET FROM SIM:
-    // chosen so the follower drives the SimLoop model (TeamCode/src/test/.../sim/BioHorsSim)
-    // cleanly, which says nothing about the real robot.
-    // Keep MAX_FORWARD/STRAFE and the decelerations equal to autos/robot.json's kinematics.
-    public static double MAX_FORWARD_IN_PER_S = 60.0;          // PLACEHOLDER (SET FROM SIM)
-    public static double MAX_STRAFE_IN_PER_S = 50.0;           // PLACEHOLDER (SET FROM SIM)
-    public static double FORWARD_DECEL_IN_PER_S2 = 60.0;       // PLACEHOLDER (SET FROM SIM)
-    public static double STRAFE_DECEL_IN_PER_S2 = 50.0;        // PLACEHOLDER (SET FROM SIM)
+    // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the team ran Tuning OpMode -> Foresight Tuner; it prints these same fields). Before
+    // that they were PLACEHOLDER (SET FROM SIM) for the SimLoop model: velocities 60 / 50,
+    // decelerations 60 / 50, kP 0.04 + 0.12 / 0.06 + 0.15, coast 0.02, brake 0.05, heading 3.0.
+    // Keep MAX_FORWARD/STRAFE and the decelerations equal to the V2 robot's
+    // TeamCode/src/main/assets/autos/robot-v2.json kinematics.
+    public static double MAX_FORWARD_IN_PER_S = 61.549531363540815;    // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+    public static double MAX_STRAFE_IN_PER_S = 52.15481053829162;      // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+    public static double FORWARD_DECEL_IN_PER_S2 = 44.00710034070027;  // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+    public static double STRAFE_DECEL_IN_PER_S2 = 64.6870867841446;    // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
 
     /** A fresh algorithm config (each follower owns one, since a path's speed cap edits it). */
     public static ForesightConfig foresightConfig() {
         return new ForesightConfig(c -> {
-            c.forwardTranslational.set(Controller.piecewise(Controller.proportional(0.04))
-                    .put(2.5, Controller.proportional(0.12)));            // PLACEHOLDER (SET FROM SIM)
-            c.strafeTranslational.set(Controller.piecewise(Controller.proportional(0.06))
-                    .put(2.5, Controller.proportional(0.15)));            // PLACEHOLDER (SET FROM SIM)
-            c.coast.set(Controller.proportionalFeedforward(0.02));        // PLACEHOLDER (SET FROM SIM)
-            c.brake.set(Controller.proportionalFeedforward(0.05));        // PLACEHOLDER (SET FROM SIM)
-            c.headingFeedback.set(Controller.proportional(3.0));          // PLACEHOLDER (SET FROM SIM)
+            // The tuner's layout: piecewise(secondary kP).put(2.5 in, primary kP). MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+            c.forwardTranslational.set(Controller.piecewise(Controller.proportional(0.07032571791321865))
+                    .put(2.5, Controller.proportional(0.19034047064753556)));
+            c.strafeTranslational.set(Controller.piecewise(Controller.proportional(0.0885239717148688))
+                    .put(2.5, Controller.proportional(0.23959505767988937)));
+            c.coast.set(Controller.proportionalFeedforward(0.01788645668154287));    // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+            c.brake.set(Controller.proportionalFeedforward(0.015203488179311438));   // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+            c.headingFeedback.set(Controller.proportional(3.357787296977688));       // MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
             // A path ends only once the heading is within 3 deg (Pedro's default is 11 deg), so a
             // volley that follows a path starts facing the cell. PLACEHOLDER (SET FROM SIM).
             c.headingDeviationTolerance.set(Math.toRadians(3.0));
-            c.headingBrakeCoefficients.set(Vector2D.cartesian(0.06, 0.004));      // PLACEHOLDER
-            c.linearBrakeCoefficients.set(Matrix.diag(0.08, 0.1));              // PLACEHOLDER
-            c.quadraticBrakeCoefficients.set(Matrix.diag(0.0015, 0.002));       // PLACEHOLDER
+            // Braking: (linear, quadratic) for heading; (forward, strafe) for the two matrices. MEASURED: Pedro Foresight Tuner on V2, 2026-12-06
+            // The strafe quadratic came out slightly negative (-8.75e-5): the fit says strafe
+            // braking is almost purely linear. Kept as measured; at 52 in/s it is -0.24 against
+            // the linear term's +0.92.
+            c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04034404390591877, 0.007015323322436036));
+            c.linearBrakeCoefficients.set(Matrix.diag(0.06997494715268864, 0.017599678268269404));
+            c.quadraticBrakeCoefficients.set(Matrix.diag(0.0010965718326845324, -8.75033867881982E-5));
             c.maxAchievableForwardVelocity.set(MAX_FORWARD_IN_PER_S);
             c.maxAchievableStrafeVelocity.set(MAX_STRAFE_IN_PER_S);
             c.naturalForwardDeceleration.set(FORWARD_DECEL_IN_PER_S2);

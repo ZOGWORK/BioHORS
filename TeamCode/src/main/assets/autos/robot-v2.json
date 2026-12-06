@@ -31,20 +31,20 @@
   },
   "kinematics": {
     "maxForwardVelInPerS": {
-      "value": 60,
-      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+      "value": 61.549531363540815,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
     },
     "maxStrafeVelInPerS": {
-      "value": 50,
-      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+      "value": 52.15481053829162,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
     },
     "forwardDecelInPerS2": {
-      "value": 60,
-      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+      "value": 44.00710034070027,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
     },
     "strafeDecelInPerS2": {
-      "value": 50,
-      "provenance": "PLACEHOLDER (SET FROM SIM): matches pedro/Constants and the SimLoop drive model, not the real robot; measure with Pedro's Foresight Tuner"
+      "value": 64.6870867841446,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
     },
     "accelInPerS2": {
       "value": 220,
