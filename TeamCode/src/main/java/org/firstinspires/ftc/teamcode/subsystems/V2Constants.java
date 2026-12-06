@@ -118,13 +118,12 @@ public final class V2Constants {
      *  stop stalls (heat, current). If it is, bring it forward with V2TeleOp's INIT nudge (dpad down)
      *  and copy the printed number in. */
     public static double FLOWER_BAR_STOWED = 1.0;
-    /** Out and low for a flower's opening. SET BY HAND (the team, 2026-12-06): as far down as the
-     *  servo goes, 0.0 (500 us), 100 us below V1's 0.0 (about 15 deg on a 300 deg servo). History:
-     *  V1's 0.0 (600 us) stopped the brush tilted, short of the floor; 0.025 (550 us) was the first
-     *  step down. NEEDS CHECK on the robot: pressed into the floor the servos stall (heat, current)
-     *  and can lift the robot's front off its wheels; if so, raise it with V2TeleOp's INIT nudge
-     *  (A, then dpad up). */
-    public static double FLOWER_BAR_DOWN = 0.0;
+    /** Out and low for a flower's opening. SET BY HAND (the team, 2026-12-06): 0.1 (700 us), 0.1
+     *  up from the servo's end (0.0, 500 us), which went too low on the robot. History: V1's 0.0
+     *  (600 us) stopped the brush tilted, short of the floor; then 0.025 and 0.0. NEEDS CHECK on the
+     *  robot that the brush clears the floor: pressed into it the servos stall (heat, current) and
+     *  can lift the robot's front. Tune with V2TeleOp's INIT nudge (A, then dpad up / down). */
+    public static double FLOWER_BAR_DOWN = 0.1;
     /** DOWN raised a little while shooting (autos). V1's PLACEHOLDER 0.15 (870 us), re-scaled to the
      *  wide range: CARRIED OVER, PLACEHOLDER. No V2 OpMode uses it yet. */
     public static double FLOWER_BAR_SHOOTING = 0.185;
