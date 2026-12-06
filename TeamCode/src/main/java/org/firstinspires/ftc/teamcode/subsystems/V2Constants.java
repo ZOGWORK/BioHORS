@@ -36,7 +36,8 @@ public final class V2Constants {
     // NEEDS MEASUREMENT: run each on the robot and flip as needed.
     public static DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
     public static DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    /** MEASURED (the team, 2026-12-06): FORWARD spun the flywheel the wrong way on the robot. */
+    public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
     // ===== Turret gearing =====
     // Two goBILDA torque servos, each with a big spur gear, both meshing ONE small pinion on a hex
