@@ -99,17 +99,42 @@ public final class V2Constants {
     public static double BALL_GROUND_SPEED_IN_PER_S = 0.0;
 
     // ===== Flower bar (the V2 robot has one: flowerLeft + flowerRight, the V1 names) =====
-    // DOWN and SHOOTING are V1's (MechanismConstants.FLOWER_BAR_*): CARRIED OVER, NEEDS MEASUREMENT on V2.
     // Optional in the config: without the two servos the robot runs without a flower bar.
-    /** Where the bar sits at INIT and whenever it is stowed (the left servo's number; the right
-     *  one gets the same number and is REVERSE). A higher number folds it further back toward the
-     *  turret; DOWN is 0.0 and the servo ends at 1.0. SET BY HAND (the team, 2026-12-06): at V1's
-     *  0.80 the V2 bar leaned forward over the front of the frame at INIT, so it was moved back to
-     *  0.90. NEEDS CHECK on the robot that the bar clears the frame and the turret here: V2TeleOp's
-     *  INIT nudges it (dpad up / down, {@link #FLOWER_BAR_NUDGE_STEP}) and prints the number to copy in. */
-    public static double FLOWER_BAR_STOWED = 0.90;
-    /** One INIT dpad press of V2TeleOp moves the stowed position this much. SET BY HAND. */
+    // Positions are the left servo's number; the right one gets the same number and is REVERSE.
+    // A higher number folds the bar back toward the turret, a lower one swings it down in front.
+    //
+    // V2 drives both flower servos on the wide 500-2500 us pulse (FLOWER_BAR_PWM_*), so 0.0 reaches
+    // further down than V1's 0.0 (the SDK's default 600-2400 us). The same pulse in microseconds:
+    // us = 500 + 2000 * position here, 600 + 1800 * position on V1. ASSUMED goBILDA 2000-series
+    // servos like the turret's (SPEC 500-2500 us); NEEDS CONFIRMATION of the flower bar's servo model:
+    // a servo that cannot take 500 us stalls against its own end stop at the low end.
+    /** Flower bar servos' pulse range, microseconds. SPEC (goBILDA 2000 series), as the turret's. */
+    public static final double FLOWER_BAR_PWM_LOW_US = 500.0;
+    public static final double FLOWER_BAR_PWM_HIGH_US = 2500.0;
+    /** Where the bar sits at INIT and whenever it is stowed. SET BY HAND (the team, 2026-12-06): at
+     *  V1's 0.80 (2040 us) the V2 bar leaned forward over the front of the frame at INIT, so it was
+     *  moved back to V1's 0.90 (2220 us), which is 0.86 on V2's wide range. NEEDS CHECK on the robot
+     *  that the bar clears the frame and the turret here: V2TeleOp's INIT nudges it (dpad up / down)
+     *  and prints the number to copy in. */
+    public static double FLOWER_BAR_STOWED = 0.86;
+    /** Out and low for a flower's opening. SET BY HAND (the team, 2026-12-06): at V1's 0.0 (600 us)
+     *  the brush stopped tilted, short of the floor; the team wants it lower, just ABOVE the floor.
+     *  0.025 (550 us) is half of the extra 100 us the wide range gives (about 7.5 deg on a 300 deg
+     *  servo). NEEDS CHECK on the robot: lower it with V2TeleOp's INIT nudge (A, then dpad down)
+     *  only until the brush is just clear of the floor. Pressed into the floor the servos stall
+     *  (heat, current) and can lift the robot's front off its wheels. */
+    public static double FLOWER_BAR_DOWN = 0.025;
+    /** DOWN raised a little while shooting (autos). V1's PLACEHOLDER 0.15 (870 us), re-scaled to the
+     *  wide range: CARRIED OVER, PLACEHOLDER. No V2 OpMode uses it yet. */
+    public static double FLOWER_BAR_SHOOTING = 0.185;
+    /** One INIT dpad press of V2TeleOp moves the position being tuned this much. SET BY HAND. */
     public static double FLOWER_BAR_NUDGE_STEP = 0.01;
+
+    /** A V2 flower bar position as the V1 number with the same pulse (for V1's bar drawing). */
+    public static double flowerBarV1Position(double v2Position) {
+        double us = FLOWER_BAR_PWM_LOW_US + (FLOWER_BAR_PWM_HIGH_US - FLOWER_BAR_PWM_LOW_US) * v2Position;
+        return (us - 600.0) / 1800.0;   // SPEC: the SDK's default servo pulse, 600-2400 us
+    }
 
     // ===== Hood (adjustable shot angle, "Speed Servo" on 50 T gears in the CAD) =====
     /** Config name of the hood servo. Optional: without it the hood stays where it is. */
@@ -134,6 +159,10 @@ public final class V2Constants {
     /** SET BY HAND (the team, 2026-12-02, for now): open 0.5, closed 0. NEEDS MEASUREMENT on V2's gate. */
     public static double GATE_OPEN = 0.5;
     public static double GATE_CLOSED = 0.0;
+    /** TEMPORARY (the team, 2026-12-06, for bench work with the shooter unplugged): true lets B
+     *  still open and close the gate while the shooter's encoder is faulted (nothing is fed then:
+     *  the intake and transfer stay off). Set it back to false to keep the gate shut on a fault. */
+    public static boolean GATE_TOGGLE_IGNORES_SHOOTER_FAULT = true;
 
     // ===== Indicator lights (goBILDA RGB Indicator Light, PWM) =====
     // SPEC (goBILDA Product Insight #4 for 3118-0808-0002): servo positions for the SDK's DEFAULT

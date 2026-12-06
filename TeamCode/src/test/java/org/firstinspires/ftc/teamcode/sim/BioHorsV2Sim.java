@@ -228,7 +228,7 @@ public final class BioHorsV2Sim implements MatchRobot {
     @Override public double nectarShooterRpm() { return 0.0; }
     @Override public double flowerLeftPosition() { return flowerLeftPlant.getPosition(); }
     @Override public double flowerRightPosition() { return flowerRightPlant.getPosition(); }
-    @Override public double flowerBarDown() { return MechanismConstants.FLOWER_BAR_DOWN; }
+    @Override public double flowerBarDown() { return V2Constants.FLOWER_BAR_DOWN; }
     @Override public double flowerBarStowed() { return V2Constants.FLOWER_BAR_STOWED; }
     @Override public double aimHeading(double chassisHeading) { return chassisHeading + Math.toRadians(turretDeg()); }
 

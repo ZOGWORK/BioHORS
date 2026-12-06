@@ -47,13 +47,15 @@ class V2TeleOpSimTest {
     static final double FULL_LOAD = 0.25;
     static final int INIT_LOOP_TICKS = 25;
 
-    /** The INIT dpad nudge writes V2Constants.FLOWER_BAR_STOWED: put it back after each test. */
+    /** The INIT tuning writes V2Constants.FLOWER_BAR_STOWED and _DOWN: put them back after each test. */
     private static final double STOWED_AT_LOAD = V2Constants.FLOWER_BAR_STOWED;
+    private static final double DOWN_AT_LOAD = V2Constants.FLOWER_BAR_DOWN;
 
     @AfterEach
     void clearBlackboard() {
         OpMode.blackboard.clear();
         V2Constants.FLOWER_BAR_STOWED = STOWED_AT_LOAD;
+        V2Constants.FLOWER_BAR_DOWN = DOWN_AT_LOAD;
     }
 
     /** One loop's worth of what the devices were commanded. */
@@ -298,10 +300,10 @@ class V2TeleOpSimTest {
 
     // ---------------------------------------------------------------- V1's utilities on V2
 
-    // The flower bar's positions (V2's stowed, V2Constants, and V1's down, MechanismConstants: both
-    // SET BY HAND by the team) and drive cap (0.6), written out here on purpose.
-    static final double BAR_STOWED = 0.90;
-    static final double BAR_DOWN = 0.0;
+    // V2's flower bar positions (V2Constants, SET BY HAND by the team, on the 500-2500 us range)
+    // and drive cap (0.6), written out here on purpose.
+    static final double BAR_STOWED = 0.86;
+    static final double BAR_DOWN = 0.025;
     static final double BAR_DOWN_DRIVE_CAP = 0.6;
 
     @Test
@@ -331,11 +333,13 @@ class V2TeleOpSimTest {
         run(sim, 5, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.INIT_LOOP) initBar.add(sim.flowerLeft.getPosition());
         }, null);
-        assertEquals(BAR_STOWED, initBar.get(0), 1e-9, "INIT puts the bar at V2's stowed spot, back from V1's 0.80");
+        assertEquals(BAR_STOWED, initBar.get(0), 1e-9, "INIT puts the bar at V2's stowed spot, back from V1's 0.80 (2040 us)");
         assertEquals(BAR_STOWED, sim.flowerRight.getPosition(), 1e-9, "the right servo gets the same number");
         assertEquals(com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE, sim.flowerRight.getDirection(),
                 "and is REVERSE, so it turns the mirrored way");
         assertTrue(telemetrySaid("Flower bar stow"), "INIT prints the stow number");
+        assertEquals(500.0, sim.flowerLeft.getPwmRange().usPulseLower, 1e-9, "the wide pulse range, so 0.0 reaches lower than V1's");
+        assertEquals(2500.0, sim.flowerRight.getPwmRange().usPulseUpper, 1e-9, "on both servos");
     }
 
     @Test
@@ -396,19 +400,23 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void aShooterEncoderFaultKeepsTheGateShut() {
+    void aShooterEncoderFaultFeedsNothingButBStillTogglesTheGate() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // The shooter's encoder reads zero however fast it turns; B tapped at tick 10 to fire.
+        // The shooter's encoder reads zero however fast it turns (as unplugged); B tapped at tick 10
+        // to fire, and again at tick 160 to shut.
         sim.shooter.setMeasuredShaftSpeedFraction(0.0);
-        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
-            if (phase == OpModePhase.ACTIVE) g1.b = tick >= 10 && tick < 13;
+        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.b = (tick >= 10 && tick < 13) || (tick >= 160 && tick < 163);
         }, null);
         assertEquals(V2Constants.GATE_OPEN, s.get(15).gate(), 1e-9, "B opens the gate before the fault latches");
         for (int i = 100; i < 150; i++) {
-            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "shut once the encoder fault latches, tick " + i);
+            // TEMPORARY (V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT, on): the gate stays as B left it.
+            assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "B's gate stays open with the fault, tick " + i);
             assertTrue(s.get(i).transferPower() <= 0.0, "nothing fed with the fault, tick " + i);
         }
+        assertEquals(V2Constants.GATE_CLOSED, s.get(190).gate(), 1e-9, "B again shuts it");
+        assertTrue(telemetrySaid("shooter fault ignored"), "the Gate line says the fault is being ignored");
         assertTrue(telemetrySaid("SHOOTER FAULT"), "the Shot line says SHOOTER FAULT");
         assertBoth(s.get(140), RED, "red while the shooter is faulted");
     }
