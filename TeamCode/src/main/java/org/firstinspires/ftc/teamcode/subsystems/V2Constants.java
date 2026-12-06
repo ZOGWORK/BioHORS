@@ -111,19 +111,20 @@ public final class V2Constants {
     /** Flower bar servos' pulse range, microseconds. SPEC (goBILDA 2000 series), as the turret's. */
     public static final double FLOWER_BAR_PWM_LOW_US = 500.0;
     public static final double FLOWER_BAR_PWM_HIGH_US = 2500.0;
-    /** Where the bar sits at INIT and whenever it is stowed. SET BY HAND (the team, 2026-12-06): at
-     *  V1's 0.80 (2040 us) the V2 bar leaned forward over the front of the frame at INIT, so it was
-     *  moved back to V1's 0.90 (2220 us), which is 0.86 on V2's wide range. NEEDS CHECK on the robot
-     *  that the bar clears the frame and the turret here: V2TeleOp's INIT nudges it (dpad up / down)
-     *  and prints the number to copy in. */
-    public static double FLOWER_BAR_STOWED = 0.86;
-    /** Out and low for a flower's opening. SET BY HAND (the team, 2026-12-06): at V1's 0.0 (600 us)
-     *  the brush stopped tilted, short of the floor; the team wants it lower, just ABOVE the floor.
-     *  0.025 (550 us) is half of the extra 100 us the wide range gives (about 7.5 deg on a 300 deg
-     *  servo). NEEDS CHECK on the robot: lower it with V2TeleOp's INIT nudge (A, then dpad down)
-     *  only until the brush is just clear of the floor. Pressed into the floor the servos stall
-     *  (heat, current) and can lift the robot's front off its wheels. */
-    public static double FLOWER_BAR_DOWN = 0.025;
+    /** Where the bar sits at INIT and whenever it is stowed. SET BY HAND (the team, 2026-12-06):
+     *  as far back as the servo goes, 1.0 (2500 us). History: V1's 0.80 (2040 us) leaned forward
+     *  over the front of the frame; 0.86 (2220 us) was the first step back. NEEDS CHECK on the robot
+     *  that the bar is not pressed against the turret or the frame here: a servo held against a
+     *  stop stalls (heat, current). If it is, bring it forward with V2TeleOp's INIT nudge (dpad down)
+     *  and copy the printed number in. */
+    public static double FLOWER_BAR_STOWED = 1.0;
+    /** Out and low for a flower's opening. SET BY HAND (the team, 2026-12-06): as far down as the
+     *  servo goes, 0.0 (500 us), 100 us below V1's 0.0 (about 15 deg on a 300 deg servo). History:
+     *  V1's 0.0 (600 us) stopped the brush tilted, short of the floor; 0.025 (550 us) was the first
+     *  step down. NEEDS CHECK on the robot: pressed into the floor the servos stall (heat, current)
+     *  and can lift the robot's front off its wheels; if so, raise it with V2TeleOp's INIT nudge
+     *  (A, then dpad up). */
+    public static double FLOWER_BAR_DOWN = 0.0;
     /** DOWN raised a little while shooting (autos). V1's PLACEHOLDER 0.15 (870 us), re-scaled to the
      *  wide range: CARRIED OVER, PLACEHOLDER. No V2 OpMode uses it yet. */
     public static double FLOWER_BAR_SHOOTING = 0.185;

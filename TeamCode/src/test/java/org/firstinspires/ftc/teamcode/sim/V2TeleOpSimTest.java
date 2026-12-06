@@ -302,8 +302,8 @@ class V2TeleOpSimTest {
 
     // V2's flower bar positions (V2Constants, SET BY HAND by the team, on the 500-2500 us range)
     // and drive cap (0.6), written out here on purpose.
-    static final double BAR_STOWED = 0.86;
-    static final double BAR_DOWN = 0.025;
+    static final double BAR_STOWED = 1.0;
+    static final double BAR_DOWN = 0.0;
     static final double BAR_DOWN_DRIVE_CAP = 0.6;
 
     @Test
@@ -333,7 +333,7 @@ class V2TeleOpSimTest {
         run(sim, 5, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.INIT_LOOP) initBar.add(sim.flowerLeft.getPosition());
         }, null);
-        assertEquals(BAR_STOWED, initBar.get(0), 1e-9, "INIT puts the bar at V2's stowed spot, back from V1's 0.80 (2040 us)");
+        assertEquals(BAR_STOWED, initBar.get(0), 1e-9, "INIT puts the bar at V2's stowed spot, all the way back (2500 us)");
         assertEquals(BAR_STOWED, sim.flowerRight.getPosition(), 1e-9, "the right servo gets the same number");
         assertEquals(com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE, sim.flowerRight.getDirection(),
                 "and is REVERSE, so it turns the mirrored way");
