@@ -68,8 +68,22 @@ public final class BioHorsSim implements MatchRobot {
         @Override public double wheelBase() { return WHEEL_BASE_IN; }
         @Override public double wheelRadius() { return WHEEL_RADIUS_IN; }
         @Override public double ticksPerInch() { return DRIVE_TICKS_PER_INCH; }
-        @Override public double maxVelocityTicksPerSecond() { return DRIVE_MAX_TICKS_PER_S; }
-        @Override public double maxAccel() { return DRIVE_RESPONSE_PER_S; }
+        // Speeds and coasting decelerations: V2's, MEASURED (Pedro Foresight Tuner, 2026-12-06; the
+        // same numbers as pedro/Constants). The V1 robot is retired and its autos now run on the
+        // follower tuned for V2, so its sim drives like the tuned chassis too.
+        @Override public double maxVelocityTicksPerSecond() {
+            return org.firstinspires.ftc.teamcode.pedro.Constants.MAX_FORWARD_IN_PER_S * DRIVE_TICKS_PER_INCH;
+        }
+        @Override public double maxLateralVelocityTicksPerSecond() {
+            return org.firstinspires.ftc.teamcode.pedro.Constants.MAX_STRAFE_IN_PER_S * DRIVE_TICKS_PER_INCH;
+        }
+        @Override public double naturalForwardDecelerationInchesPerSecondSquared() {
+            return org.firstinspires.ftc.teamcode.pedro.Constants.FORWARD_DECEL_IN_PER_S2;
+        }
+        @Override public double naturalLateralDecelerationInchesPerSecondSquared() {
+            return org.firstinspires.ftc.teamcode.pedro.Constants.STRAFE_DECEL_IN_PER_S2;
+        }
+        @Override public double maxAccel() { return DRIVE_RESPONSE_PER_S; }   // PLACEHOLDER (not measured)
         /**
          * Which way each motor is BOLTED IN, [FL, FR, BL, BR]. The code reverses frontLeft and
          * backLeft in software (BioHorsRobot, BioHorsV2Robot, pedro/Constants), so on the metal
