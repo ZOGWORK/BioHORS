@@ -306,7 +306,7 @@ class V2TeleOpSimTest {
     // V2's flower bar positions (V2Constants, SET BY HAND by the team, on the 500-2500 us range)
     // and drive cap (0.6), written out here on purpose.
     static final double BAR_STOWED = 1.0;
-    static final double BAR_DOWN = 0.0;
+    static final double BAR_DOWN = 0.1;
     static final double BAR_DOWN_DRIVE_CAP = 0.6;
 
     @Test
