@@ -161,8 +161,9 @@ public final class V2Constants {
     public static double GATE_OPEN = 0.5;
     public static double GATE_CLOSED = 0.0;
     /** TEMPORARY (the team, 2026-12-06, for bench work with the shooter unplugged): true lets B
-     *  still open and close the gate while the shooter's encoder is faulted (nothing is fed then:
-     *  the intake and transfer stay off). Set it back to false to keep the gate shut on a fault. */
+     *  still open and close the gate while the shooter's encoder is faulted (B moves the gate only;
+     *  the Y volley still feeds nothing on a fault). Set it back to false to keep B's gate shut on
+     *  a fault. */
     public static boolean GATE_TOGGLE_IGNORES_SHOOTER_FAULT = true;
 
     // ===== Indicator lights (goBILDA RGB Indicator Light, PWM) =====
