@@ -50,9 +50,13 @@ public final class V2AutoPoses {
     /** The garden row is 1.4 in off the south wall (y -69.27): the robot faces west with its left
      *  side 1.25 in off the wall the whole sweep, and the 13.2 in mouth covers the row. SET FROM SIM. */
     public static final double GARDEN_LANE_Y = -WALL_IN + HALF_WIDTH_IN + 1.25;
-    /** Where the turn off the start ends: facing west, already down on the wall (1 in above the
-     *  lane), well before the first pollen (x -60.6). SET FROM SIM. */
-    public static final Pose GARDEN_SWEEP_START = new Pose(-36.0, GARDEN_LANE_Y + 1.0, Math.PI);
+    /** How far above the garden lane the turn into it stays, inches. SET FROM SIM (2026-12-06). */
+    public static final double GARDEN_TURN_CLEARANCE_IN = 3.0;
+    /** Where the turn off the start ends: facing west, 3 in above the lane, well before the first
+     *  pollen (x -60.6); the sweep then closes onto the lane. SET FROM SIM (2026-12-06: was 1 in
+     *  above; with the measured Foresight tuning the turn finished later and a corner touched the
+     *  south wall at x -30.8). */
+    public static final Pose GARDEN_SWEEP_START = new Pose(-36.0, GARDEN_LANE_Y + GARDEN_TURN_CLEARANCE_IN, Math.PI);
     /** Where it ends: the mouth past the last pollen (x -69.27), 1.7 in off the west wall. SET FROM SIM. */
     public static final Pose GARDEN_SWEEP_END = new Pose(-59.0, GARDEN_LANE_Y, Math.PI);
     /** Out of the garden corner: up off the wall while turning from west to north. SET FROM SIM. */
@@ -90,7 +94,7 @@ public final class V2AutoPoses {
     // linear turn), never a string of pieces: a piecewise heading made V1's last leg twitch. ----
     /** Start -> the garden lane: straight up off the wall first (a turn with the back 0.25 in off
      *  the wall swings its corners into it), then west, turning from north to west. SET FROM SIM. */
-    public static final Pose[] TO_GARDEN = {new Pose(-13.0, -50.0), new Pose(-26.0, GARDEN_LANE_Y + 1.0)};
+    public static final Pose[] TO_GARDEN = {new Pose(-13.0, -50.0), new Pose(-26.0, GARDEN_LANE_Y + GARDEN_TURN_CLEARANCE_IN)};
     /** Out of the turn -> the north spot, forward: due north up the lane west of the hive, crossing
      *  east above the hive frame (y &gt; 20) to arrive square to flower 1, facing north. SET FROM SIM. */
     public static final Pose[] TO_NORTH = {new Pose(-52.0, 0.0), new Pose(FLOWER_1_X, 34.0)};
