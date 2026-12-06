@@ -254,10 +254,13 @@ public final class RlogTelemetry {
                 part(FLOWER_BAR_JOINT_IN[0], FLOWER_BAR_JOINT_IN[1], FLOWER_BAR_JOINT_IN[2], barRad, 0.0)};
     }
 
-    /** How far the bar has swung from stowed for a servo position, radians (STOWED 0, DOWN the full swing). */
+    /** How far the V2 bar has swung from the CAD's pose for a V2 servo position, radians: V1's
+     *  scale (V1's STOWED 0, V1's DOWN the full swing), through the same pulse, so V2's further-back
+     *  stow draws slightly negative and its lower DOWN slightly past the full swing. */
     public static double flowerBarSwingRad(double servoPosition) {
         double down = MechanismConstants.FLOWER_BAR_DOWN, stowed = MechanismConstants.FLOWER_BAR_STOWED;
-        return (stowed - servoPosition) / (stowed - down) * FLOWER_BAR_SWING_RAD;
+        double v1 = org.firstinspires.ftc.teamcode.subsystems.V2Constants.flowerBarV1Position(servoPosition);
+        return (stowed - v1) / (stowed - down) * FLOWER_BAR_SWING_RAD;
     }
 
     /** A model part posed at (fwd, left, up) inches: turned pitch about +y, then yaw about +z. */

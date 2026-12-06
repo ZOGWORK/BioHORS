@@ -5,6 +5,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -87,8 +88,14 @@ public class BioHorsV2Robot {
         try {
             Servo fl = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_LEFT_NAME);
             Servo fr = hardwareMap.get(Servo.class, MechanismConstants.FLOWER_BAR_RIGHT_NAME);
-            bar = new FlowerBarController(fl, fr, () -> MechanismConstants.FLOWER_BAR_STOWED,
-                    () -> MechanismConstants.FLOWER_BAR_DOWN, () -> MechanismConstants.FLOWER_BAR_SHOOTING);
+            // The wide pulse range first (V2Constants: 0.0 reaches lower than V1's), then V2's own
+            // positions; the bar starts at INIT where it stows.
+            PwmControl.PwmRange barRange = new PwmControl.PwmRange(
+                    V2Constants.FLOWER_BAR_PWM_LOW_US, V2Constants.FLOWER_BAR_PWM_HIGH_US);
+            if (fl instanceof PwmControl) ((PwmControl) fl).setPwmRange(barRange);
+            if (fr instanceof PwmControl) ((PwmControl) fr).setPwmRange(barRange);
+            bar = new FlowerBarController(fl, fr, V2Constants.FLOWER_BAR_STOWED, () -> V2Constants.FLOWER_BAR_STOWED,
+                    () -> V2Constants.FLOWER_BAR_DOWN, () -> V2Constants.FLOWER_BAR_SHOOTING);
         } catch (Exception e) {
             barMissing = e.getMessage();
         }

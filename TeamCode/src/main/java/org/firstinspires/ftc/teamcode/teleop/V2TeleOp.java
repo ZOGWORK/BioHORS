@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.subsystems.StowNudge;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
 import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
@@ -71,12 +72,17 @@ import java.util.Locale;
  *     the Shot line says why, until the Pinpoint is READY again (or, for a jump, an X reset).
  *   - Shooter fault: once the shooter's encoder reads nothing or backwards while driven
  *     (ShooterController.encoderFault, latched), the gate stays shut and nothing is fed into a
- *     flywheel whose speed nobody can read. One long left-side rumble when it latches.
+ *     flywheel whose speed nobody can read. One long left-side rumble when it latches. TEMPORARY:
+ *     with V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT on, B still opens and closes the gate
+ *     alone (bench work with the shooter unplugged).
  *   - Endgame: three short rumbles as the endgame starts and one long one FINAL_WARNING_S before the
  *     end (EndgameAlerts, timed from PLAY), and a countdown on the Shot line.
  *   - LOW BATTERY (LowBatteryWarning) and SLOW LOOP (MainHorsTeleOp.SLOW_LOOP_MS) on the Shot line.
  *   - INIT shows the pre-match check (PreMatchCheck, V2 lines) and the Pinpoint's status in words.
- * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up).
+ * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up);
+ * A switches the flower bar tuning between its stowed and down positions (the bar goes there), and
+ * dpad up / down move that one back or up / forward or lower (V2Constants.FLOWER_BAR_STOWED, _DOWN);
+ * the bar is stowed at PLAY.
  *
  * Both indicator lights (IndicatorLights): RED while a shooter fault or an invalid pose stops the
  * shot; one WHITE flash, with a short rumble on both pads, the moment the shot becomes READY (at
@@ -129,7 +135,32 @@ public class V2TeleOp extends LinearOpMode {
         localizer.setPose(poseFromAuto ? new Pose(saved[0], saved[1], saved[2])
                 : MainHorsTeleOp.defaultStartPose(alliance));
 
+        StowNudge barNudge = new StowNudge(V2Constants.FLOWER_BAR_NUDGE_STEP, gamepad1.dpad_up, gamepad1.dpad_down);
+        boolean tuneDown = false;
+        boolean initALast = gamepad1.a;
         while (opModeInInit()) {
+            // Flower bar tuning on the bench: A switches between the stowed and the down position
+            // (the bar goes there); dpad up moves it back / up, dpad down forward / lower. Lasts
+            // until the robot app restarts; copy the numbers into V2Constants to keep them.
+            if (robot.flowerBar != null) {
+                if (gamepad1.a && !initALast) {
+                    tuneDown = !tuneDown;
+                    robot.flowerBar.setDown(tuneDown);
+                }
+                double was = tuneDown ? V2Constants.FLOWER_BAR_DOWN : V2Constants.FLOWER_BAR_STOWED;
+                double now = barNudge.update(was, gamepad1.dpad_up, gamepad1.dpad_down);
+                if (now != was) {
+                    if (tuneDown) V2Constants.FLOWER_BAR_DOWN = now;
+                    else V2Constants.FLOWER_BAR_STOWED = now;
+                    robot.flowerBar.setDown(tuneDown);
+                }
+                telemetry.addData("Flower bar stow", "%.3f%s", V2Constants.FLOWER_BAR_STOWED, tuneDown ? "" : "  <- dpad tunes");
+                telemetry.addData("Flower bar down", "%.3f%s", V2Constants.FLOWER_BAR_DOWN,
+                        tuneDown ? "  <- dpad tunes: just above the floor, never pressing on it" : "");
+                telemetry.addLine("  A = tune stow / down, dpad up = back or up, dpad down = forward or lower;"
+                        + " copy into V2Constants");
+            }
+            initALast = gamepad1.a;
             Alliance picked = gamepad1.dpad_left ? Alliance.RED : gamepad1.dpad_right ? Alliance.BLUE : alliance;
             if (picked != alliance) {
                 alliance = picked;
@@ -147,6 +178,8 @@ public class V2TeleOp extends LinearOpMode {
             robot.stop();
             return;
         }
+        // Never start the match with the bar left down from tuning it in INIT.
+        if (robot.flowerBar != null) robot.flowerBar.setDown(false);
 
         FieldTargets.Cell cell = FieldTargets.upCellAtKickoff(alliance);
         boolean forceFull = false;   // dpad down
@@ -303,7 +336,10 @@ public class V2TeleOp extends LinearOpMode {
                 if (firing) robot.transfer.feed();
                 else robot.transfer.setPower(intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
-            robot.gate.setClosed(!firing);   // only open while firing
+            // Only open while firing; or, with the shooter faulted and the TEMPORARY override on,
+            // while B has it toggled open (the gate alone, nothing fed).
+            boolean gateBypass = shooterFault && gateToggledOpen && V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT;
+            robot.gate.setClosed(!(firing || gateBypass));
             if (firing) {
                 robot.intakeFull.emptied();
                 robot.pollenAboard.emptied();
@@ -383,6 +419,7 @@ public class V2TeleOp extends LinearOpMode {
             telemetry.addData("Turret", "cmd %.1f deg, est %.1f deg, nudge %+.0f deg", robot.turret.commandDeg(),
                     robot.turret.estimatedAngleDeg(), nudgeDeg);
             telemetry.addData("Gate", firing ? (volley.requestsGates() ? "OPEN (Y volley)" : "OPEN (B)")
+                    : gateBypass ? "OPEN (B, shooter fault ignored: nothing fed)"
                     : shooterFault && (gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
                     : volley.running() ? "Y volley: spinning up" : "closed");
             telemetry.addData("Flower bar", robot.flowerBar == null ? "MISSING: " + robot.flowerBarMissing

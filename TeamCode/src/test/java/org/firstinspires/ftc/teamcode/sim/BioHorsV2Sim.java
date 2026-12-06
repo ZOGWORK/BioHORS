@@ -126,9 +126,9 @@ public final class BioHorsV2Sim implements MatchRobot {
         flowerRightPlant = new PositionalServoPlant(flowerRight, BioHorsSim.GATE);
         // The robot starts inside the 18 in sizing cube with the flower bar folded up (STOWED), not
         // down: start the bar's servos and plants there.
-        for (FakeServo bar : new FakeServo[] {flowerLeft, flowerRight}) bar.setPosition(MechanismConstants.FLOWER_BAR_STOWED);
-        flowerLeftPlant.setPosition(MechanismConstants.FLOWER_BAR_STOWED);
-        flowerRightPlant.setPosition(MechanismConstants.FLOWER_BAR_STOWED);
+        for (FakeServo bar : new FakeServo[] {flowerLeft, flowerRight}) bar.setPosition(V2Constants.FLOWER_BAR_STOWED);
+        flowerLeftPlant.setPosition(V2Constants.FLOWER_BAR_STOWED);
+        flowerRightPlant.setPosition(V2Constants.FLOWER_BAR_STOWED);
     }
 
     /**
@@ -228,8 +228,8 @@ public final class BioHorsV2Sim implements MatchRobot {
     @Override public double nectarShooterRpm() { return 0.0; }
     @Override public double flowerLeftPosition() { return flowerLeftPlant.getPosition(); }
     @Override public double flowerRightPosition() { return flowerRightPlant.getPosition(); }
-    @Override public double flowerBarDown() { return MechanismConstants.FLOWER_BAR_DOWN; }
-    @Override public double flowerBarStowed() { return MechanismConstants.FLOWER_BAR_STOWED; }
+    @Override public double flowerBarDown() { return V2Constants.FLOWER_BAR_DOWN; }
+    @Override public double flowerBarStowed() { return V2Constants.FLOWER_BAR_STOWED; }
     @Override public double aimHeading(double chassisHeading) { return chassisHeading + Math.toRadians(turretDeg()); }
 
     @Override public double[] pollenLaunch(double x, double y, double h, double vx, double vy) {
