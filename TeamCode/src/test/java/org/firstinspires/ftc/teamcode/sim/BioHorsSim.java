@@ -58,8 +58,8 @@ public final class BioHorsSim implements MatchRobot {
     static final double INTAKE_RESPONSE_PER_S = 8.0;            // PLACEHOLDER
 
     // ----- Pinpoint: where the pods really sit. Must match what pedro/Constants tells it. -----
-    static final double X_POD_OFFSET_IN = 4.75;                 // MEASURED FROM CAD (same as Constants)
-    static final double Y_POD_OFFSET_IN = 1.64;                 // MEASURED FROM CAD (same as Constants)
+    static final double X_POD_OFFSET_IN = -4.6834341935285435;  // MEASURED: Pedro Pinpoint Tuner, 2026-12-06 (same as Constants)
+    static final double Y_POD_OFFSET_IN = 0.5886113174318329;   // MEASURED: Pedro Pinpoint Tuner, 2026-12-06 (same as Constants)
     static final double POD_TICKS_PER_MM = 19.89436789;         // SPEC (goBILDA 4-bar pod)
 
     /** The chassis. */
@@ -142,8 +142,8 @@ public final class BioHorsSim implements MatchRobot {
             hardwareMap.register(DRIVE_NAMES[i], driveMotors[i]);
         }
         pinpoint.setPhysicalPodMount(X_POD_OFFSET_IN * MM_PER_IN, Y_POD_OFFSET_IN * MM_PER_IN,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                POD_TICKS_PER_MM);
+                GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED,
+                POD_TICKS_PER_MM);   // the strafe pod's encoder reversed, as Constants says (MEASURED)
         hardwareMap.register("pinpoint", pinpoint);
         hardwareMap.register("intakeLeft", intakeLeft);
         hardwareMap.register("intakeRight", intakeRight);

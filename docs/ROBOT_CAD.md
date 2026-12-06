@@ -60,7 +60,7 @@ Read with OCP (cadquery-ocp): 871 parts, each placed by its assembly transform. 
 | Frame front / back / half-width | 9.89 / 7.02 / 6.61 from the drive centre | `V2AutoPoses`, `robot-v2.json`, the videos |
 | Height | 14.37 | `robot-v2.json` |
 | Turret (100 T ring) centre | 0.21 behind the drive centre, on the centreline | `V2Constants.TURRET_X_OFFSET_IN` |
-| Pinpoint pods (4-bar) | (fwd 1.55, left +4.75) and (fwd 1.64, left -4.66) | `pedro/Constants`: xPodOffset 4.75, yPodOffset 1.64 (which pod is which: from the team's bottom view, NEEDS CONFIRMATION with the Pinpoint Tuner) |
+| Pinpoint pods (4-bar) | (fwd 1.55, left +4.75) and (fwd 1.64, left -4.66) | `pedro/Constants` now uses the Pedro Pinpoint Tuner's MEASURED xPodOffset -4.683, yPodOffset +0.589, Y pod REVERSED (2026-12-06): the X (forward) pod is the right-hand one, the other way round from the bottom-view guess (xPodOffset 4.75, yPodOffset 1.64) |
 | Flower servos | 6.92 ahead, as on V1 | the bar tip down is taken as V1's 14.19 (APPROX) |
 | Flywheel (72 mm Rhino wheel) | centre 11.26 above the floor | the shot's exit height in `BioHorsV2Sim` |
 | Hood | a Speed Servo on 50 T gears | `V2Constants.HOOD_*`, positions PLACEHOLDER |
