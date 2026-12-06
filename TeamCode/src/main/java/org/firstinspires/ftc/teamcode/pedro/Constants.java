@@ -39,21 +39,17 @@ public class Constants {
     // ---- Pinpoint localizer config (2 odometry pods) ----
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        // V2 ROBOT, MEASURED FROM CAD ("Main Brobot.step", 2026-12-03): the two 4-bar pods sit
-        // 1.55 / 1.64 in ahead of the drive centre (midway between the four mecanum wheels), one
-        // 4.75 in LEFT of the centreline and one 4.66 in RIGHT. Which pod is which: the team's CAD
-        // bottom view (2026-11-28) put the X (forward) pod on the LEFT, the Y (strafe) pod on the right.
-        //   X (forward) pod: 4.75 in LEFT of centre  -> xPodOffset +4.75
-        //   Y (strafe) pod:  1.64 in FORWARD of centre -> yPodOffset +1.64
-        // (The earlier APPROX 6.2 / 2.1 scaled the screenshot by an 18 in frame; V2's is 16.9 x 13.2.)
-        // NEEDS CONFIRMATION: run the Pedro Pinpoint Tuner on V2. If the pods are the other way
-        // round, xPodOffset becomes -4.66 and yPodOffset +1.55.
+        // V2 ROBOT, MEASURED by the Pedro Pinpoint Tuner on 2026-12-06 (the team): xPodOffset -4.683,
+        // yPodOffset +0.589 in, Y pod REVERSED. That is the CAD's "other way round" case: the X
+        // (forward) pod is the one about 4.7 in RIGHT of the centreline (CAD -4.66). The CAD
+        // ("Main Brobot.step", 2026-12-03) had guessed x +4.75 / y +1.64 from the team's bottom view;
+        // the tuner's y (0.59 in) is about 1 in behind the CAD's 1.55 to 1.64 in.
         // V1, MEASURED by the tuner on 2026-11-05 (robot retired): x -0.0313, y -4.6547.
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // CARRIED OVER (same pods)
-        c.xPodOffset.set(4.75);   // MEASURED FROM CAD
-        c.yPodOffset.set(1.64);   // MEASURED FROM CAD
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // CARRIED OVER: NEEDS MEASUREMENT
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // CARRIED OVER: NEEDS MEASUREMENT
+        c.xPodOffset.set(-4.6834341935285435);   // MEASURED: Pedro Pinpoint Tuner, 2026-12-06
+        c.yPodOffset.set(0.5886113174318329);    // MEASURED: Pedro Pinpoint Tuner, 2026-12-06
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);  // MEASURED: Pedro Pinpoint Tuner, 2026-12-06
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED); // MEASURED: Pedro Pinpoint Tuner, 2026-12-06
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });

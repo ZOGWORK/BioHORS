@@ -36,9 +36,11 @@ public final class BioHorsV2Sim implements MatchRobot {
     // ----- Chassis, MEASURED FROM CAD: 104 mm mecanum wheels at CAD x 2.05 / 11.50, y 1.23 / 10.97 -----
     static final double TRACK_WIDTH_IN = 9.74;   // MEASURED FROM CAD (wheel centres, left to right)
     static final double WHEEL_BASE_IN = 9.45;    // MEASURED FROM CAD (wheel centres, front to back)
-    // ----- Pinpoint pods, MEASURED FROM CAD (same as pedro/Constants) -----
-    static final double X_POD_OFFSET_IN = 4.75;  // the forward pod, left of the centre
-    static final double Y_POD_OFFSET_IN = 1.64;  // the strafe pod, ahead of the centre
+    // ----- Pinpoint pods: where they really sit. MEASURED (Pedro Pinpoint Tuner, 2026-12-06; the
+    // same as pedro/Constants): the forward pod right of the centre, the strafe pod ahead of it,
+    // the strafe pod's encoder reversed. -----
+    static final double X_POD_OFFSET_IN = -4.6834341935285435;
+    static final double Y_POD_OFFSET_IN = 0.5886113174318329;
 
     /** V2's chassis: BioHorsSim's motors on V2's wheel layout. */
     public static final DrivetrainSimConfig DRIVETRAIN = new DrivetrainSimConfig() {
@@ -98,7 +100,7 @@ public final class BioHorsV2Sim implements MatchRobot {
             hardwareMap.register(BioHorsSim.DRIVE_NAMES[i], driveMotors[i]);
         }
         pinpoint.setPhysicalPodMount(X_POD_OFFSET_IN * MM_PER_IN, Y_POD_OFFSET_IN * MM_PER_IN,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD,
+                GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED,
                 BioHorsSim.POD_TICKS_PER_MM);
         hardwareMap.register("pinpoint", pinpoint);
         hardwareMap.register(V2Constants.INTAKE_NAME, intake);
