@@ -150,6 +150,10 @@ public final class V2Constants {
      *  used because it is servo position 0, the only hood setting whose angle is known until the
      *  hood's travel (BioHorsV2Sim.HOOD_TRAVEL_DEG) is measured. */
     public static double HOOD_AUTO_POS = 0.0;
+    /** One dpad up press in V2TeleOp raises the hood this much (servo units; X puts it back to
+     *  HOOD_AUTO_POS). SET BY HAND (2026-12-06): a step size for the driver, not a measured angle;
+     *  the hood's travel per servo unit is still NEEDS MEASUREMENT. */
+    public static double HOOD_TELEOP_STEP = 0.05;
     /** The V2 auto's flywheel speed. SET FROM SIM (V2HoodSweepTest): the middle of the 200-216 in/s
      *  window at 22 deg, at the PLACEHOLDER grip (ShotModel.GRIP_EFFICIENCY 0.5, a ball at half the
      *  rim speed). NEEDS MEASUREMENT: film a shot, set the grip, re-run the sweep. (V1's 3100 rpm

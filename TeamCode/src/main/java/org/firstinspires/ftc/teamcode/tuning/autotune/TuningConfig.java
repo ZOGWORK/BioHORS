@@ -20,8 +20,11 @@ public class TuningConfig {
 
     // ---- Relay test -----------------------------------------------------
 
-    /** Bang-bang power, 0..1. The library suggests 0.5-0.8 for flywheels. CARRIED OVER (QuickStart default). */
-    public static double RELAY_AMPLITUDE = 0.5;
+    /** Bang-bang power, 0..1. The library suggests 0.5-0.8 for flywheels. SET BY HAND (2026-12-06):
+     *  at the QuickStart's 0.5 the V2 flywheel never reached its 3050 rpm target (0.5 power is about
+     *  half a 6000 rpm motor's free speed, less under load), so the relay never oscillated; 0.8 is
+     *  the library's top suggestion. Live-editable on the Pulse dashboard. */
+    public static double RELAY_AMPLITUDE = 0.8;
 
     /** Oscillation cycles averaged for Ku and Tu. CARRIED OVER (QuickStart default). */
     public static int CYCLES_TO_COLLECT = 6;

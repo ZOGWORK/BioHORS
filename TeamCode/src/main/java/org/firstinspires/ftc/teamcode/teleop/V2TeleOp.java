@@ -51,19 +51,22 @@ import java.util.Locale;
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
  *   Left trigger (hold) ... outtake: intake and transfer both run out
- *   Dpad down ............. full speed on / off regardless of pollen (idle again when off)
+ *   Dpad down ............. shooter OFF / back ON (either driver). A Y volley turns it back on.
  *   Dpad left / right ..... shooter full-speed rpm - / + (gamepad1 only)
+ *   Dpad up ............... hood one step higher (V2Constants.HOOD_TELEOP_STEP), either driver;
+ *                           a tap of X puts it back down to the auto's setting (HOOD_AUTO_POS).
+ *                           The hood starts there at PLAY.
  *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
  *                           RESET_HOLD_S): the pose snaps to it, the nudge clears, the turret
  *                           centres, and both lights blink BLUE three times.
  *
  * Gamepad2 (the second driver), as V1's: B, Y, X, both bumpers, dpad down and right trigger do
  * what gamepad1's do. A (hold) is outtake. Left trigger: the flower bar is DOWN while it is pulled
- * and STOWED when let go. Its sticks and dpad left / right / up do nothing. Either driver's last
+ * and STOWED when let go. Its dpad up raises the hood; its sticks and dpad left / right do nothing. Either driver's last
  * move wins.
  *
  * Shooter: off in INIT; from PLAY it spins at SHOOTER_IDLE_RPM, and at full speed while any pollen
- * is aboard, through a Y volley, or with dpad down on. At PLAY the intake and transfer
+ * is aboard or through a Y volley; dpad down turns it off. At PLAY the intake and transfer
  * run inward for BALL_PROBE_S to find out whether pollen is aboard (TransferBallSensor); either
  * driver's intake, outtake or fire ends that check for good.
  *
@@ -183,7 +186,7 @@ public class V2TeleOp extends LinearOpMode {
         if (robot.flowerBar != null) robot.flowerBar.setDown(false);
 
         FieldTargets.Cell cell = FieldTargets.upCellAtKickoff(alliance);
-        boolean forceFull = false;   // dpad down
+        boolean shooterOff = false;   // dpad down
         double fullRpm = robot.shooter.getTargetRpm();
         ElapsedTime sincePlay = new ElapsedTime();
         // The match log (SolversScope / AdvantageScope): a file on the Control Hub, and live on
@@ -214,6 +217,9 @@ public class V2TeleOp extends LinearOpMode {
         boolean yLast = gamepad1.y || gamepad2.y;
         boolean dpadDownLast = gamepad1.dpad_down || gamepad2.dpad_down;
         boolean dpadLeftLast = gamepad1.dpad_left, dpadRightLast = gamepad1.dpad_right;
+        boolean dpadUpLast = gamepad1.dpad_up || gamepad2.dpad_up;
+        double hoodPos = V2Constants.HOOD_AUTO_POS;   // the auto's shot angle, the lowest
+        robot.setHood(hoodPos);
         boolean aLast = gamepad1.a;
         boolean gp2BarLast = gamepad2.left_trigger > TRIGGER;
 
@@ -260,6 +266,7 @@ public class V2TeleOp extends LinearOpMode {
             if (xNow && !xLast) {
                 xHold.reset();
                 xArmed = true;
+                hoodPos = V2Constants.HOOD_AUTO_POS;   // a tap of X also puts the hood back down
             }
             if (!xNow) xArmed = false;
             if (xArmed && xHold.seconds() >= MainHorsTeleOp.RESET_HOLD_S) {
@@ -301,15 +308,23 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- Shooter buttons -----
             boolean dpadDownNow = gamepad1.dpad_down || gamepad2.dpad_down;
-            if (dpadDownNow && !dpadDownLast) forceFull = !forceFull;
+            if (dpadDownNow && !dpadDownLast) shooterOff = !shooterOff;
             dpadDownLast = dpadDownNow;
             // The rpm trim is gamepad1's alone, as on V1.
             if (gamepad1.dpad_left && !dpadLeftLast) fullRpm = Math.max(0.0, fullRpm - MechanismConstants.SHOOTER_TRIM_STEP_RPM);
             if (gamepad1.dpad_right && !dpadRightLast) fullRpm += MechanismConstants.SHOOTER_TRIM_STEP_RPM;
             dpadLeftLast = gamepad1.dpad_left;
             dpadRightLast = gamepad1.dpad_right;
+            // Hood: dpad up raises it a step (either driver); X (above) puts it back down.
+            boolean dpadUpNow = gamepad1.dpad_up || gamepad2.dpad_up;
+            if (dpadUpNow && !dpadUpLast) hoodPos = Math.min(1.0, hoodPos + V2Constants.HOOD_TELEOP_STEP);
+            dpadUpLast = dpadUpNow;
+            robot.setHood(hoodPos);
             boolean yNow = gamepad1.y || gamepad2.y;
-            if (yNow && !yLast) volley.press();
+            if (yNow && !yLast) {
+                shooterOff = false;   // a volley needs the flywheel
+                volley.press();
+            }
             yLast = yNow;
 
             // ----- Shooter fault: no feeding into a flywheel whose speed nobody can read -----
@@ -357,11 +372,11 @@ public class V2TeleOp extends LinearOpMode {
             aLast = aNow;
             gp2BarLast = gp2BarNow;
 
-            // ----- Shooter: always spinning; full speed with pollen aboard, a volley or dpad down -----
-            boolean fullSpeed = forceFull || firing || volley.running()
+            // ----- Shooter: spinning unless dpad down turned it off; full speed with pollen aboard or a volley -----
+            boolean fullSpeed = firing || volley.running()
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
-            robot.shooter.setShooterOn(true);
+            robot.shooter.setShooterOn(!shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
             robot.updateMechanisms();
@@ -412,8 +427,10 @@ public class V2TeleOp extends LinearOpMode {
             }
             if (battery.low()) shot += String.format(Locale.ROOT, " | LOW BATTERY %.1f V", battery.volts());
             telemetry.addData("Shot", shot);
+            telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
+                    "%.2f (dpad up = higher, X = back down)", hoodPos));
             telemetry.addData("Shooter", "%.0f / %.0f rpm  %s", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm(),
-                    fullSpeed ? "FULL" : "IDLE");
+                    shooterOff ? "OFF (dpad down to turn it on)" : fullSpeed ? "FULL" : "IDLE");
             Boolean aboard = robot.pollenAboard.loaded();
             telemetry.addData("Pollen aboard", "%s%s  (transfer speed %.2f of empty; loaded under %.2f)",
                     aboard == null ? "not known yet" : aboard ? "YES" : "no", probing ? ", checking" : "",
