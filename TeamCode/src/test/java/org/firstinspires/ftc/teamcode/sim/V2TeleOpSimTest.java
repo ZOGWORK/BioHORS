@@ -210,6 +210,26 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void dpadDownInAVolleysFireWindowShutsTheGateAtOnce() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Y at tick 120 starts a volley. The first loop its gate is open (the fire window), dpad
+        // down is pressed for 3 loops: the volley is cancelled mid-window.
+        final int[] openAt = {-1};
+        List<Sample> s = run(sim, 400, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.y = tick >= 120 && tick < 123;
+            if (openAt[0] < 0 && sim.gate.getPosition() == V2Constants.GATE_OPEN) openAt[0] = tick;
+            g1.dpad_down = openAt[0] >= 0 && tick >= openAt[0] && tick < openAt[0] + 3;
+        }, null);
+        assertTrue(openAt[0] > 120, "the volley opened its gate: tick " + openAt[0]);
+        for (int i = openAt[0] + 2; i < 400; i++) {
+            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "the gate shuts at once, tick " + i);
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "and feeding stops, tick " + i);
+        }
+    }
+
+    @Test
     void dpadUpRaisesTheHoodAndXPutsItBackDown() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
