@@ -17,6 +17,7 @@ import org.horizon36596.zenith.AutoSource;
 import org.horizon36596.zenith.Json;
 import org.horizon36596.zenith.solverslib.AutoSpec;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -83,6 +84,7 @@ class ZenithAutoMatchTest {
     }
 
     @Test
+    @Disabled("V1 auto, retired: the team runs V2 now. It touches a wall since the sim drivetrain took the measured Pedro speeds and braking (PR #95); not fixed on purpose. V2's auto is V2AutoMatchTest.")
     void theTwoTipAutoScoresSixteenAndTipsTwiceAsRedAndAsBlue() throws IOException {
         String auto = System.getProperty("zenith.auto", AUTO_NAME);
         Result red1 = runMatch(auto, "RED", "run1");
@@ -204,6 +206,7 @@ class ZenithAutoMatchTest {
     static final int PRELOAD_PHYSICS = 4;   // SET BY HAND: the auto's start holds (two-tip.auto.json)
 
     @Test
+    @Disabled("V1 auto, retired: the team runs V2 now. It touches a wall since the sim drivetrain took the measured Pedro speeds and braking (PR #95); not fixed on purpose. V2's auto is V2AutoMatchTest.")
     void theAutoWithRealBallsInPhysics() throws IOException {
         double savedPitch = ShotModel.POLLEN_PITCH_DEG, savedGrip = ShotModel.GRIP_EFFICIENCY;
         ShotModel.POLLEN_PITCH_DEG = SHOT_PITCH_DEG;

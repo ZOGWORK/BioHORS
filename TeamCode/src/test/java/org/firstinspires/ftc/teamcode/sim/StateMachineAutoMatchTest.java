@@ -15,6 +15,7 @@ import org.horizon36596.simloop.sim.RlogDecodedCompare;
 import org.horizon36596.simloop.simclock.SimClockLoader;
 import org.horizon36596.zenith.Json;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.psilynx.psikit.core.Logger;
 import org.psilynx.psikit.core.wpi.math.Pose2d;
@@ -64,6 +65,7 @@ class StateMachineAutoMatchTest {
     }
 
     @Test
+    @Disabled("V1 auto, retired: the team runs V2 now. It touches a wall since the sim drivetrain took the measured Pedro speeds and braking (PR #95); not fixed on purpose. V2's auto is V2AutoMatchTest.")
     void scoresTwelveAndTipsTwiceAsRedAndBlue() throws IOException {
         Run red1 = run("RED", "run1");
         Run red = run("RED", "");
