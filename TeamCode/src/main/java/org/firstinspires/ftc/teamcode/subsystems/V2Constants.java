@@ -161,8 +161,9 @@ public final class V2Constants {
     public static double AUTO_SHOOTER_RPM = 2800.0;
 
     // ===== Gate (one, in front of the shooter) =====
-    /** SET BY HAND (the team, 2026-12-02, for now): open 0.5, closed 0. NEEDS MEASUREMENT on V2's gate. */
-    public static double GATE_OPEN = 0.5;
+    /** SET BY HAND (the team, 2026-12-06): B toggles the gate between closed 0 and open 0.7 (was 0.5,
+     *  2026-12-02). NEEDS MEASUREMENT on V2's gate. */
+    public static double GATE_OPEN = 0.7;
     public static double GATE_CLOSED = 0.0;
     /** TEMPORARY (the team, 2026-12-06, for bench work with the shooter unplugged): true lets B
      *  still open and close the gate while the shooter's encoder is faulted (B moves the gate only;

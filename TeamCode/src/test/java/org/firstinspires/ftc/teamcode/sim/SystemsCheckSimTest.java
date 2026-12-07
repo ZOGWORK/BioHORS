@@ -21,7 +21,7 @@ class SystemsCheckSimTest {
     static final int ACTIVE_TICKS = 1300;   // 26 s; the whole check takes about 21 s
     // The goBILDA light chart, written out here on purpose (not read from V2Constants).
     static final double RED = 0.277, GREEN = 0.5, BLUE = 0.611, PURPLE = 0.722, WHITE = 1.0;
-    static final double GATE_OPEN = 0.5;
+    static final double GATE_OPEN = 0.7;
 
     /** The last Driver Hub screen, and per tick: gate, light left, light right, turret deg, shooter rpm. */
     static final class Run {
