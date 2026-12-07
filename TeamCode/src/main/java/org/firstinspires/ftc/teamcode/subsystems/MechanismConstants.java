@@ -62,6 +62,9 @@ public final class MechanismConstants {
 
     /** Nectar shooter. Teleop / endgame only. Runs at its own (different) speed. */
     public static final ShooterController.Config NECTAR_SHOOTER = new ShooterController.Config();
+    /** The V2 robot's one shooter (`shooter`, BioHorsV2Robot): V1's pollen settings, with its own
+     *  gains from the V2 Auto-Tune. V1's POLLEN_SHOOTER stays as it was for the V1 sim tests. */
+    public static final ShooterController.Config V2_SHOOTER = new ShooterController.Config();
 
     static {
         POLLEN_SHOOTER.label = "Pollen";
@@ -82,6 +85,19 @@ public final class MechanismConstants {
         POLLEN_SHOOTER.kP = 0.010700;   // was 0.007130
         POLLEN_SHOOTER.kI = 0.000000;
         POLLEN_SHOOTER.kD = 0.000296;   // was 0.000197
+
+        V2_SHOOTER.label = "V2";
+        applySharedPlaceholders(V2_SHOOTER);
+        V2_SHOOTER.targetRpm = POLLEN_SHOOTER.targetRpm;   // SET BY HAND: V1's pollen speed (3050), as before
+        // CALIBRATED FROM ROBOT by FtcAutoTune v1.4.3 ("V2 AutoTune Shooter", the team, 2026-12-06),
+        // PD (classic ZN) candidate, Ku 0.033953 Tu 1.3051 s, kF sweep at 12.90 V; kS not measured.
+        V2_SHOOTER.ffReferenceVoltage = 12.0;
+        V2_SHOOTER.ffReferenceMaxTicksPerSec = 1644.7;
+        V2_SHOOTER.kF = 1.0;
+        V2_SHOOTER.kS = 0.0;
+        V2_SHOOTER.kP = 0.012676;
+        V2_SHOOTER.kI = 0.000000;
+        V2_SHOOTER.kD = 0.002068;
 
         NECTAR_SHOOTER.label = "Nectar";
         applySharedPlaceholders(NECTAR_SHOOTER);

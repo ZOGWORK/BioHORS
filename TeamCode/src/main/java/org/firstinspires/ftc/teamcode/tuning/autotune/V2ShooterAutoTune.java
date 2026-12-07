@@ -8,9 +8,9 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
- * FtcAutoTune on the V2 robot's one shooter (`shooter`, V2Constants.SHOOTER_DIRECTION). V2 runs it
- * with V1's pollen shooter settings (MechanismConstants.POLLEN_SHOOTER, as BioHorsV2Robot does), so
- * the printed lines paste into MechanismConstants.POLLEN_SHOOTER. See {@link ShooterAutoTuneOpMode}:
+ * FtcAutoTune on the V2 robot's one shooter (`shooter`, V2Constants.SHOOTER_DIRECTION), with its
+ * settings (MechanismConstants.V2_SHOOTER, as BioHorsV2Robot uses), so the printed lines paste into
+ * MechanismConstants.V2_SHOOTER. See {@link ShooterAutoTuneOpMode}:
  * INIT, then START, and it runs the relay test and the feedforward sweep on its own.
  */
 @TeleOp(name = "V2 AutoTune Shooter", group = "Tuning")
@@ -23,7 +23,7 @@ public class V2ShooterAutoTune extends ShooterAutoTuneOpMode {
 
     @Override
     String field() {
-        return "POLLEN_SHOOTER";
+        return "V2_SHOOTER";
     }
 
     @Override
@@ -38,6 +38,6 @@ public class V2ShooterAutoTune extends ShooterAutoTuneOpMode {
 
     @Override
     ShooterController.Config config() {
-        return MechanismConstants.POLLEN_SHOOTER;
+        return MechanismConstants.V2_SHOOTER;
     }
 }

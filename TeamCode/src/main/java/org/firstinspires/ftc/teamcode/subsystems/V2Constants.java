@@ -9,8 +9,8 @@ import com.qualcomm.robotcore.hardware.Servo;
  * The V2 robot's mechanism names and numbers: ONE pollen shooter on a turret, an intake motor
  * (first two stages) and a transfer motor (the rest). No nectar shooter.
  *
- * The shooter's own speed and gains are still {@link MechanismConstants#POLLEN_SHOOTER} (same
- * motor model); re-run the Shooter Tuner on V2 before trusting them.
+ * The shooter's own speed and gains are {@link MechanismConstants#V2_SHOOTER} (V1's pollen speed,
+ * gains from the V2 Auto-Tune on the robot, 2026-12-06).
  *
  * Every number carries a provenance label (see AGENTS.md). Nothing V2-specific is measured yet.
  */

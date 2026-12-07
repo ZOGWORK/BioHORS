@@ -39,6 +39,8 @@ import java.util.Locale;
  *   (always) .............. the turret tracks our hive's cell on this half of the field
  *   Right / left bumper ... nudge the turret's aim RIGHT / LEFT by TURRET_NUDGE_STEP_DEG a press, up
  *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
+ *                           With a bad pose the turret holds its last aim and the bumpers still
+ *                           offset it from there.
  *   B ..................... GATE toggle: opens the gate; B again closes it. The gate only: the
  *                           intake and transfer run on the triggers, and the shooter's speed does
  *                           not change. The telemetry says READY when the shooter is at speed and
@@ -103,10 +105,11 @@ public class V2TeleOp extends LinearOpMode {
     private static final double TRIGGER = 0.3;
     private static final int LOOP_TIME_WINDOW = 50;
 
-    /** One bumper press turns the turret's aim this far, degrees. CARRIED OVER (V1's AIM_NUDGE_STEP_RAD, 1 deg). */
-    public static double TURRET_NUDGE_STEP_DEG = 1.0;
-    /** The nudge stops at this many degrees either way. CARRIED OVER (V1's AIM_NUDGE_MAX_RAD, 10 deg). */
-    public static double TURRET_NUDGE_MAX_DEG = 10.0;
+    /** One bumper press turns the turret's aim this far, degrees. SET BY HAND (the team, 2026-12-06:
+     *  V1's 1 deg was too small to see on the turret). */
+    public static double TURRET_NUDGE_STEP_DEG = 2.0;
+    /** The nudge stops at this many degrees either way. SET BY HAND (the team, 2026-12-06; V1's was 10). */
+    public static double TURRET_NUDGE_MAX_DEG = 20.0;
     /** The READY flash and rumble come at most this often, seconds, so a speed wobbling at its
      *  tolerance does not stutter them. CARRIED OVER (V1's RUMBLE_COOLDOWN_S). */
     public static double READY_CUE_COOLDOWN_S = 1.2;
@@ -205,6 +208,7 @@ public class V2TeleOp extends LinearOpMode {
         boolean readyCued = false;
         boolean gateToggledOpen = false;
         double nudgeDeg = 0.0;   // + = left (CCW), like the turret's own degrees
+        double lastAimDeg = 0.0; // the last aim from a good pose (forward until there is one)
         VolleySequence volley = new VolleySequence();
         EndgameAlerts alerts = new EndgameAlerts();
         LowBatteryWarning battery = new LowBatteryWarning();
@@ -295,7 +299,11 @@ public class V2TeleOp extends LinearOpMode {
             double leadDeg = 0.0;   // how far the moving-shot lead turns the turret, + = left
             if (robot.lights.isBlinking()) {
                 robot.turret.setAngleDeg(0.0);
-            } else if (poseOk) {
+                lastAimDeg = 0.0;
+            } else if (!poseOk) {
+                // A bad pose: the turret holds its last aim, and the bumpers still offset it from there.
+                reachable = robot.turret.setAngleDeg(lastAimDeg + nudgeDeg);
+            } else {
                 // Shooting on the move: aim where the cell will be relative to the ball, i.e. ahead
                 // of the robot's motion by the flight time. Zero lead while the ball speed is unset.
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
@@ -304,6 +312,7 @@ public class V2TeleOp extends LinearOpMode {
                 double aimDeg = TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), aim[0], aim[1]);
                 leadDeg = Math.toDegrees(AimController.wrap(Math.toRadians(aimDeg - TurretController.angleToTargetDeg(
                         pose.x(), pose.y(), pose.heading(), target[0], target[1]))));
+                lastAimDeg = aimDeg;
                 reachable = robot.turret.setAngleDeg(aimDeg + nudgeDeg);
             }
 
