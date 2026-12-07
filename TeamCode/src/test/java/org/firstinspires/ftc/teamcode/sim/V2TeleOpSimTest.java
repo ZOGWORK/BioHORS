@@ -244,7 +244,8 @@ class V2TeleOpSimTest {
             g2.dpad_up = g2.dpad_up || (tick >= 125 && tick < 128);
             g2.x = tick >= 150 && tick < 153;
         }, null);
-        double step = V2Constants.HOOD_TELEOP_STEP;
+        // V2Constants.HOOD_TELEOP_STEP (SET BY HAND), written out here on purpose so a changed step shows.
+        double step = 0.05;
         assertEquals(V2Constants.HOOD_AUTO_POS, hood.get(10), 1e-9, "the hood starts at the auto's setting");
         assertEquals(V2Constants.HOOD_AUTO_POS + step, hood.get(30), 1e-9, "one dpad up: one step higher");
         assertEquals(V2Constants.HOOD_AUTO_POS + 2 * step, hood.get(50), 1e-9, "held for 3 loops, it moves once");
