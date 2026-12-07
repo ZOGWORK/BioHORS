@@ -167,6 +167,96 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void dpadDownTurnsTheShooterOffAndBackOn() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Double> power = new ArrayList<>();
+        // Dpad down at tick 100 (off) and 250 (on); gamepad2's at 300 (off); Y at 340 (on again).
+        // Four pollen pressing on the intake from 150 to 240, while it is off.
+        List<Sample> s = run(sim, 400, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            power.add(sim.shooter.getPower());
+            g1.right_trigger = tick >= 150 && tick < 240 ? 1f : 0f;
+            g1.dpad_down = (tick >= 100 && tick < 103) || (tick >= 250 && tick < 253);
+            g2.dpad_down = tick >= 300 && tick < 303;
+            g1.y = tick >= 340 && tick < 343;
+        }, tick -> sim.setIntakeLoad(tick >= 150 && tick < 240 ? FULL_LOAD : 0.0));
+        assertTrue(s.get(95).shooterRpm() > 600.0, "idling before dpad down: " + s.get(95).shooterRpm());
+        for (int i = 110; i < 250; i++) {
+            assertEquals(0.0, power.get(i), 1e-9, "dpad down: the shooter is off, even with pollen aboard, tick " + i);
+        }
+        assertTrue(s.get(245).shooterRpm() < 200.0, "and the flywheel spins down: " + s.get(245).shooterRpm());
+        assertTrue(s.get(295).shooterRpm() > 600.0, "dpad down again: back on: " + s.get(295).shooterRpm());
+        assertEquals(0.0, power.get(330), 1e-9, "gamepad2's dpad down turns it off too");
+        assertTrue(Math.abs(power.get(360)) > 0.1, "Y turns it back on for the volley: power " + power.get(360));
+        assertTrue(telemetrySaid("OFF (dpad down"), "the Shooter line says it is off");
+    }
+
+    @Test
+    void dpadDownDuringAVolleyCancelsIt() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Y at tick 120 (after PLAY's pollen check) starts a volley; dpad down at tick 130, during its
+        // spin-up, turns the shooter off.
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.y = tick >= 120 && tick < 123;
+            g1.dpad_down = tick >= 130 && tick < 133;
+        }, null);
+        for (int i = 135; i < 300; i++) {
+            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "no volley gate into a stopped flywheel, tick " + i);
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "nothing fed, tick " + i);
+        }
+    }
+
+    @Test
+    void dpadDownInAVolleysFireWindowShutsTheGateAtOnce() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Y at tick 120 starts a volley. The first loop its gate is open (the fire window), dpad
+        // down is pressed for 3 loops: the volley is cancelled mid-window.
+        final int[] openAt = {-1};
+        List<Sample> s = run(sim, 400, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.y = tick >= 120 && tick < 123;
+            if (openAt[0] < 0 && sim.gate.getPosition() == V2Constants.GATE_OPEN) openAt[0] = tick;
+            g1.dpad_down = openAt[0] >= 0 && tick >= openAt[0] && tick < openAt[0] + 3;
+        }, null);
+        assertTrue(openAt[0] > 120, "the volley opened its gate: tick " + openAt[0]);
+        for (int i = openAt[0] + 2; i < 400; i++) {
+            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "the gate shuts at once, tick " + i);
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "and feeding stops, tick " + i);
+        }
+    }
+
+    @Test
+    void dpadUpRaisesTheHoodAndXPutsItBackDown() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Double> hood = new ArrayList<>();
+        // Dpad up tapped at 20 and 40 (gamepad1) and 60 (gamepad2); X tapped at 100.
+        run(sim, 180, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            hood.add(sim.hood.getPosition());
+            g1.dpad_up = (tick >= 20 && tick < 23) || (tick >= 40 && tick < 43);
+            g2.dpad_up = tick >= 60 && tick < 63;
+            g1.x = tick >= 100 && tick < 103;
+            g2.dpad_up = g2.dpad_up || (tick >= 125 && tick < 128);
+            g2.x = tick >= 150 && tick < 153;
+        }, null);
+        // V2Constants.HOOD_TELEOP_STEP (SET BY HAND), written out here on purpose so a changed step shows.
+        double step = 0.05;
+        assertEquals(V2Constants.HOOD_AUTO_POS, hood.get(10), 1e-9, "the hood starts at the auto's setting");
+        assertEquals(V2Constants.HOOD_AUTO_POS + step, hood.get(30), 1e-9, "one dpad up: one step higher");
+        assertEquals(V2Constants.HOOD_AUTO_POS + 2 * step, hood.get(50), 1e-9, "held for 3 loops, it moves once");
+        assertEquals(V2Constants.HOOD_AUTO_POS + 3 * step, hood.get(80), 1e-9, "gamepad2's dpad up too");
+        assertEquals(V2Constants.HOOD_AUTO_POS, hood.get(120), 1e-9, "X puts it back down");
+        assertEquals(V2Constants.HOOD_AUTO_POS + step, hood.get(140), 1e-9, "gamepad2 raises it again");
+        assertEquals(V2Constants.HOOD_AUTO_POS, hood.get(170), 1e-9, "and gamepad2's X puts it back down");
+        assertTrue(telemetrySaid("dpad up = higher"), "the Hood line shows the controls");
+    }
+
+    @Test
     void bTogglesTheGateOpenAndClosed() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
