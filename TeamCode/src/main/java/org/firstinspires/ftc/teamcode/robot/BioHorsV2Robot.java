@@ -142,7 +142,7 @@ public class BioHorsV2Robot {
         transfer = new TransferController(transferMotor);
         intakeFull = new IntakeCurrentSensor(intakeMotor);
         pollenAboard = new TransferBallSensor(transferMotor);
-        shooter = new ShooterController(MechanismConstants.POLLEN_SHOOTER, shooterMotor, telemetry, battery);
+        shooter = new ShooterController(MechanismConstants.V2_SHOOTER, shooterMotor, telemetry, battery);
         turret = new TurretController(turretLeft, turretRight);
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         lights = new IndicatorLights(lightLeft, lightRight);

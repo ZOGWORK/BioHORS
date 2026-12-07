@@ -302,7 +302,7 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void bumpersNudgeTheTurretAimOneDegreeAPress() {
+    void bumpersNudgeTheTurretAimTwoDegreesAPress() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // The robot stands still, so the aim only moves for the nudge. RB tapped three times from
@@ -315,9 +315,40 @@ class V2TeleOpSimTest {
         double before = s.get(25).turretLeft();
         double afterRight = s.get(80).turretLeft();
         double afterLeft = s.get(140).turretLeft();
-        // 1 deg of turret is 1/300 of servo travel at 1:1; RIGHT is clockwise, a lower position.
-        assertEquals(before - 3.0 / 300.0, afterRight, 1e-6, "three RB presses: 3 deg right");
+        // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/300
+        // of servo travel at 1:1; RIGHT is clockwise, a lower position.
+        assertEquals(before - 3 * 2.0 / 300.0, afterRight, 1e-6, "three RB presses: 6 deg right");
         assertEquals(before, afterLeft, 1e-6, "three LB presses back: no nudge left");
+    }
+
+    @Test
+    void bumpersStillNudgeTheTurretWithTheTurretHeldOnABadPose() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The Y pod drops out at tick 20, so the pose is bad and the turret holds its last aim; RB
+        // is then tapped twice from tick 40.
+        List<Sample> s = run(sim, 100, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.right_bumper = tick >= 40 && tick < 60 && (tick - 40) % 10 < 3;
+        }, tick -> {
+            if (tick == 20) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
+        });
+        double held = s.get(30).turretLeft();
+        assertEquals(held - 2 * 2.0 / 300.0, s.get(90).turretLeft(), 1e-6,
+                "two RB presses on a bad pose: 4 deg right of the held aim");
+    }
+
+    @Test
+    void theBumperNudgeStopsAtTwentyDegrees() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // RB tapped fifteen times (30 deg asked for); the nudge must stop at 20 deg.
+        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.right_bumper = tick >= 20 && tick < 170 && (tick - 20) % 10 < 3;
+        }, null);
+        assertEquals(s.get(15).turretLeft() - 20.0 / 300.0, s.get(190).turretLeft(), 1e-6,
+                "fifteen RB presses: capped at 20 deg right");
     }
 
     // Written out here on purpose, not read from the code: V1's idle (800 rpm) and the pollen
