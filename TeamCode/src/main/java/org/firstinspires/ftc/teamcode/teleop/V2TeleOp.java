@@ -51,7 +51,8 @@ import java.util.Locale;
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
  *   Left trigger (hold) ... outtake: intake and transfer both run out
- *   Dpad down ............. shooter OFF / back ON (either driver). A Y volley turns it back on.
+ *   Dpad down ............. shooter OFF / back ON (either driver); OFF also cancels a volley.
+ *                           Pollen aboard does not turn it back on; a Y volley does.
  *   Dpad left / right ..... shooter full-speed rpm - / + (gamepad1 only)
  *   Dpad up ............... hood one step higher (V2Constants.HOOD_TELEOP_STEP), either driver;
  *                           a tap of X puts it back down to the auto's setting (HOOD_AUTO_POS).
@@ -308,7 +309,11 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- Shooter buttons -----
             boolean dpadDownNow = gamepad1.dpad_down || gamepad2.dpad_down;
-            if (dpadDownNow && !dpadDownLast) shooterOff = !shooterOff;
+            if (dpadDownNow && !dpadDownLast) {
+                shooterOff = !shooterOff;
+                // Turning the shooter off cancels a volley: it must not feed a stopped flywheel.
+                if (shooterOff && volley.running()) volley.press();
+            }
             dpadDownLast = dpadDownNow;
             // The rpm trim is gamepad1's alone, as on V1.
             if (gamepad1.dpad_left && !dpadLeftLast) fullRpm = Math.max(0.0, fullRpm - MechanismConstants.SHOOTER_TRIM_STEP_RPM);
