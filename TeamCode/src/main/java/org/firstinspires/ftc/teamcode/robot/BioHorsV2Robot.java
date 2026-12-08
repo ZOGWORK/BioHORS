@@ -50,7 +50,8 @@ public class BioHorsV2Robot {
     public final FlowerBarController flowerBar;
     /** Why there is no flower bar (the hardware map's error, naming the missing servo), or null. */
     public final String flowerBarMissing;
-    /** The hood servo. Null if the config has none (the hood stays where it is). */
+    /** The hood servo. Null if the config has none or V2Constants.HOOD_ENABLED is off (the hood
+     *  stays where it is). */
     public final Servo hood;
 
     /** The Pinpoint, for its device status. Null if the config has none. */
@@ -102,9 +103,11 @@ public class BioHorsV2Robot {
         flowerBar = bar;
         flowerBarMissing = barMissing;
         Servo hoodServo = null;
-        try {
-            hoodServo = hardwareMap.get(Servo.class, V2Constants.HOOD_NAME);
-        } catch (Exception ignored) {
+        if (V2Constants.HOOD_ENABLED) {   // off: the hood servo was removed (V2Constants)
+            try {
+                hoodServo = hardwareMap.get(Servo.class, V2Constants.HOOD_NAME);
+            } catch (Exception ignored) {
+            }
         }
         hood = hoodServo;
 

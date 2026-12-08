@@ -58,7 +58,8 @@ import java.util.Locale;
  *   Dpad left / right ..... shooter full-speed rpm - / + (gamepad1 only)
  *   Dpad up ............... hood one step higher (V2Constants.HOOD_TELEOP_STEP), either driver;
  *                           a tap of X puts it back down to the auto's setting (HOOD_AUTO_POS).
- *                           The hood starts there at PLAY.
+ *                           The hood starts there at PLAY. OFF for now: the hood servo was removed
+ *                           (V2Constants.HOOD_ENABLED false), so dpad up and an X tap do nothing to it.
  *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
  *                           RESET_HOLD_S): the pose snaps to it, the nudge clears, the turret
  *                           centres, and both lights blink BLUE three times.
@@ -441,7 +442,8 @@ public class V2TeleOp extends LinearOpMode {
             }
             if (battery.low()) shot += String.format(Locale.ROOT, " | LOW BATTERY %.1f V", battery.volts());
             telemetry.addData("Shot", shot);
-            telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
+            telemetry.addData("Hood", !V2Constants.HOOD_ENABLED ? "off (removed, V2Constants.HOOD_ENABLED)"
+                    : robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
                     "%.2f (dpad up = higher, X = back down)", hoodPos));
             telemetry.addData("Shooter", "%.0f / %.0f rpm  %s", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm(),
                     shooterOff ? "OFF (dpad down to turn it on)" : fullSpeed ? "FULL" : "IDLE");

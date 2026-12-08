@@ -16,6 +16,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String EMPTY_AMPS = "sim.v2.intakeEmptyAmps";
     static final String FULL_AMPS = "sim.v2.intakeFullAmps";
     static final String BALL_SPEED = "sim.v2.ballGroundSpeedInPerS";
+    /** V2Constants.HOOD_ENABLED for this run (off on the robot: the hood servo was removed). */
+    static final String HOOD_ENABLED = "sim.v2.hoodEnabled";
     /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
     static final String LOG_DIR = "sim.v2.logDir";
     static final String LOG_FILE = "sim.v2.logFile";
@@ -27,7 +29,9 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         double savedBall = V2Constants.BALL_GROUND_SPEED_IN_PER_S;
         String savedDir = RlogTelemetry.DIR, savedFile = RlogTelemetry.FILE_NAME;
         boolean savedLive = RlogTelemetry.LIVE_SERVER;
+        boolean savedHood = V2Constants.HOOD_ENABLED;
         try {
+            if (blackboard.containsKey(HOOD_ENABLED)) V2Constants.HOOD_ENABLED = (Boolean) blackboard.get(HOOD_ENABLED);
             if (blackboard.containsKey(EMPTY_AMPS)) V2Constants.INTAKE_EMPTY_AMPS = (Double) blackboard.get(EMPTY_AMPS);
             if (blackboard.containsKey(FULL_AMPS)) V2Constants.INTAKE_FULL_AMPS = (Double) blackboard.get(FULL_AMPS);
             if (blackboard.containsKey(BALL_SPEED)) V2Constants.BALL_GROUND_SPEED_IN_PER_S = (Double) blackboard.get(BALL_SPEED);
@@ -38,6 +42,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             }
             super.runOpMode();
         } finally {
+            V2Constants.HOOD_ENABLED = savedHood;
             V2Constants.INTAKE_EMPTY_AMPS = savedEmpty;
             V2Constants.INTAKE_FULL_AMPS = savedFull;
             V2Constants.BALL_GROUND_SPEED_IN_PER_S = savedBall;

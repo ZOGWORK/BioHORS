@@ -140,6 +140,10 @@ public final class V2Constants {
     // ===== Hood (adjustable shot angle, "Speed Servo" on 50 T gears in the CAD) =====
     /** Config name of the hood servo. Optional: without it the hood stays where it is. */
     public static final String HOOD_NAME = "hood";
+    /** OFF (the team, 2026-12-08): the hood servo was taken off the robot. While false the robot
+     *  never looks up or moves a hood servo, and dpad up / a tap of X do nothing to it. Set it back
+     *  to true if a hood servo goes back on. */
+    public static boolean HOOD_ENABLED = false;
     /** Hood angle at servo position 0, degrees back from vertical. SET BY HAND (the team,
      *  2026-12-03): 22 deg is V2's lowest (flattest) setting; the ball leaves 90 - 22 = 68 deg
      *  above the floor. (V1's fixed hood was 15 deg: MEASURED FROM CAD, a 75 deg launch.) */
