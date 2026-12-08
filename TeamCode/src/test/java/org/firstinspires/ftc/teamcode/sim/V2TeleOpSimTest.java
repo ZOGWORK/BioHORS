@@ -62,7 +62,7 @@ class V2TeleOpSimTest {
     static final class Sample {
         final double lightLeft, lightRight, gate, turretLeft, turretRight;
         final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
-        double shooterRpm, transferPower, flowerLeft, drivePower;
+        double shooterRpm, transferPower, intakePower, flowerLeft, drivePower;
 
         Sample(double lightLeft, double lightRight, double gate, double turretLeft, double turretRight,
                double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
@@ -87,6 +87,7 @@ class V2TeleOpSimTest {
         double turretHighUs() { return turretHighUs; }
         double shooterRpm() { return shooterRpm; }
         double transferPower() { return transferPower; }
+        double intakePower() { return intakePower; }
         double flowerLeft() { return flowerLeft; }
         double drivePower() { return drivePower; }
     }
@@ -390,27 +391,32 @@ class V2TeleOpSimTest {
     static final double POLLEN_AGAINST_GATE = 0.5;
 
     @Test
-    void withNoPollenTheShooterIdlesAfterTheOneSecondCheck() {
+    void nothingRunsByItselfAtPlayAndTheShooterIdles() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> { }, null);
         // Sample 0 is one loop after PLAY: a flywheel already spinning through INIT would be near idle.
         assertTrue(s.get(0).shooterRpm() < IDLE_RPM / 2, "not spinning before PLAY: " + s.get(0).shooterRpm());
-        assertTrue(s.get(10).transferPower() > 0.5, "the transfer runs to check for pollen at PLAY");
-        assertEquals(0.0, s.get(70).transferPower(), 1e-9, "and stops after the 1 s check");
+        // The PLAY check is off (the team, 2026-12-08): no driver input, so nothing feeds.
+        for (int i = 0; i < 100; i++) {
+            assertEquals(0.0, s.get(i).transferPower(), 1e-9, "the transfer stays off at PLAY, tick " + i);
+            assertEquals(0.0, s.get(i).intakePower(), 1e-9, "the intake stays off at PLAY, tick " + i);
+        }
         for (int i = 200; i < 300; i++) {
             assertEquals(IDLE_RPM, s.get(i).shooterRpm(), 150.0, "idling with no pollen, tick " + i);
         }
     }
 
     @Test
-    void aDriverTapDuringTheCheckEndsIt() {
+    void withThePlayCheckOnADriverTapEndsIt() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.PROBE_AT_PLAY, true);   // off on the robot
         // Outtake tapped at 0.2 s for 0.06 s, then let go: the check must not start again.
         List<Sample> s = run(sim, 80, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.left_trigger = tick >= 10 && tick < 13 ? 1f : 0f;
         }, null);
+        OpMode.blackboard.remove(ConfiguredV2TeleOp.PROBE_AT_PLAY);
         assertTrue(s.get(5).transferPower() > 0.5, "checking before the tap");
         assertTrue(s.get(11).transferPower() < 0.0, "the tap runs the transfer out");
         for (int i = 14; i < 60; i++) {
@@ -423,7 +429,10 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         sim.setTransferLoad(POLLEN_AGAINST_GATE);
-        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> { }, null);
+        // With no PLAY check the pollen is found when the driver runs the intake: held for 1 s.
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
+        }, null);
         for (int i = 250; i < 300; i++) {
             assertEquals(FULL_RPM, s.get(i).shooterRpm(), 150.0, "full speed with pollen aboard, tick " + i);
         }
@@ -600,7 +609,10 @@ class V2TeleOpSimTest {
         startAt(sim, -40.0, -40.0, 0.0);
         // Pollen aboard: the shooter goes to full speed and, standing still and aimed, is READY.
         sim.setTransferLoad(POLLEN_AGAINST_GATE);
-        List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> { }, null);
+        List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> {
+            // No PLAY check: the driver's intake, held for 1 s, finds the pollen.
+            if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
+        }, null);
         int onsets = 0, firstWhite = -1, whiteLoops = 0;
         boolean was = false;
         for (int i = 0; i < s.size(); i++) {
@@ -697,7 +709,10 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
         sim.setTransferLoad(POLLEN_AGAINST_GATE);   // pollen aboard: the shooter goes to full speed
         int ticks = 300;
-        List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> { }, null);
+        List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> {
+            // No PLAY check: the driver's intake, held for 1 s, finds the pollen.
+            if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
+        }, null);
         // The turret the last loop commanded (STOP then centres it, so not sim.turretDeg() after the
         // run): forward is 40 deg past the servo's middle, 300 deg of servo per unit, 1:1 to the turret.
         double lastLoopTurretDeg = (s.get(ticks - 1).turretLeft() - (0.5 + 40.0 / 300.0)) * 300.0;
@@ -832,6 +847,7 @@ class V2TeleOpSimTest {
                 t.getPwmRange().usPulseLower, t.getPwmRange().usPulseUpper);
         s.shooterRpm = sim.shooterRpm();
         s.transferPower = sim.transfer.getPower();
+        s.intakePower = sim.intake.getPower();
         s.flowerLeft = sim.flowerLeft.getPosition();
         double drive = 0.0;
         for (org.horizon36596.simloop.fakehardware.FakeMotor m : sim.driveMotors) drive = Math.max(drive, Math.abs(m.getPower()));
