@@ -230,7 +230,37 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void withTheHoodOffNothingMovesTheHoodServo() {
+        // V2Constants.HOOD_ENABLED is off on the robot (the hood servo was removed).
+        assertFalse(V2Constants.HOOD_ENABLED, "the hood is off");
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        sim.hood.setPosition(0.5);   // somewhere neither the auto setting nor a step, so any command shows
+        List<Double> hood = new ArrayList<>();
+        run(sim, 80, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            hood.add(sim.hood.getPosition());
+            g1.dpad_up = tick >= 20 && tick < 23;
+            g1.x = tick >= 50 && tick < 53;
+        }, null);
+        for (int i = 0; i < hood.size(); i++) {
+            assertEquals(0.5, hood.get(i), 1e-9, "the hood servo is never sent a position, tick " + i);
+        }
+        assertTrue(telemetrySaid("off (removed"), "the Hood line says the hood is off");
+    }
+
+    @Test
     void dpadUpRaisesTheHoodAndXPutsItBackDown() {
+        // As if a hood servo went back on (V2Constants.HOOD_ENABLED, off on the robot for now).
+        OpMode.blackboard.put(ConfiguredV2TeleOp.HOOD_ENABLED, true);
+        try {
+            hoodWithTheHoodOn();
+        } finally {
+            OpMode.blackboard.remove(ConfiguredV2TeleOp.HOOD_ENABLED);
+        }
+    }
+
+    private void hoodWithTheHoodOn() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         List<Double> hood = new ArrayList<>();
