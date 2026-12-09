@@ -53,6 +53,11 @@ public class TwoTipV2Auto extends LinearOpMode {
     public static double LANE_SPEED = 0.85;          // SET FROM SIM: up the lane west of the hive
     public static double SWEEP_SPEED = 0.35;         // SET FROM SIM: along the garden row, every pollen in
     public static double PICKUP_SPEED = 0.25;        // SET BY HAND (the team, V1): slower into the flower
+    /** The park leg's Foresight maxDecelerationConstraint, so the robot brakes early and stops on the
+     *  park spot instead of overshooting it by about 5 in and backing up. SET FROM SIM (2026-12-08):
+     *  any value from 0.5 to 60 gave the same sim run, 1000 braked harder; Pedro 3.0.2 does not
+     *  document its units. Only the park leg uses it: on the other legs it cost about 2 s. */
+    public static double PARK_DECEL_CONSTRAINT = 30.0;
     public static double FLOWER_WAIT_S = 1.2;        // SET FROM SIM: 4 x 0.15 s per pollen, plus margin
     /** The flower stops the bar short of the pickup point: stop pushing after this. SET FROM SIM (V1: 2.5). */
     public static double COLLECT_FLOWER_TIMEOUT_S = 1.5;
@@ -218,6 +223,11 @@ public class TwoTipV2Auto extends LinearOpMode {
                     else next();
                 }
                 break;
+            case TO_GARDEN:
+            case TURN_OUT:
+                // The first half of a chain: done once the follower is on the second half.
+                if (follower.pathIndex() >= 1 || !follower.isBusy()) next();
+                break;
             case DONE:
                 break;
             default:
@@ -238,20 +248,30 @@ public class TwoTipV2Auto extends LinearOpMode {
                 volleyTimer.reset();
                 break;
             case TO_GARDEN:
-                go(curve(TO_GARDEN, GARDEN_SWEEP_START).heading(turn(h(START.heading()), h(Math.PI))),
-                        DRIVE_SPEED);
+                // One chained path, no stop between: the turn off the start runs straight on into
+                // the sweep (the sweep starts where the turn ends, heading the same way). In the sim
+                // it crosses the pollen at about 26 in/s, as the unchained sweep did (25.6), and
+                // collects all 4. run() moves to SWEEP_GARDEN as the sweep begins.
+                followChain(
+                        capped(curve(TO_GARDEN, GARDEN_SWEEP_START).heading(turn(h(START.heading()), h(Math.PI))),
+                                DRIVE_SPEED),
+                        capped(Paths.line(p(GARDEN_SWEEP_START), p(GARDEN_SWEEP_END)).constant(h(Math.PI)),
+                                SWEEP_SPEED));
                 break;
             case SWEEP_GARDEN:
-                go(Paths.line(here(), p(GARDEN_SWEEP_END)).constant(h(Math.PI)), SWEEP_SPEED);
-                break;
+                break;   // the second half of TO_GARDEN's chain
             case TURN_OUT:
-                go(Paths.line(here(), p(TURN_OUT_END)).heading(turn(here().heading(), h(TURN_OUT_END.heading()))), LANE_SPEED);
+                // Chained too: the turn out of the corner arrives heading north, and TO_NORTH carries
+                // on up the lane from there, forward along its tangent, bending at the top so the
+                // robot arrives facing flower 1. The turret reaches the north cell behind it.
+                followChain(
+                        capped(curve(here(), V2AutoPoses.TURN_OUT, TURN_OUT_END)
+                                .heading(turn(here().heading(), h(TURN_OUT_END.heading()))), LANE_SPEED),
+                        capped(curve(p(TURN_OUT_END), TO_NORTH, SCORE_NORTH).heading(Interpolator.tangent),
+                                DRIVE_SPEED));
                 break;
             case TO_NORTH:
-                // Forward along the tangent: north up the lane, bending at the top so the robot
-                // arrives facing flower 1. The turret reaches the north cell behind it.
-                go(curve(TO_NORTH, SCORE_NORTH).heading(Interpolator.tangent), DRIVE_SPEED);
-                break;
+                break;   // the second half of TURN_OUT's chain
             case TO_FLOWER:
                 // Already lined up: the bar drops where the robot stands.
                 if (robot.flowerBar != null) robot.flowerBar.setDown(true);
@@ -290,7 +310,7 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case TO_PARK:
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                go(curve(V2AutoPoses.TO_PARK, PARK).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
+                goSmooth(curve(V2AutoPoses.TO_PARK, PARK).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
                 break;
             case DONE:
                 stopMechanisms();
@@ -382,14 +402,36 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     /** Follow a path, capped at a fraction of the robot's top speed (see TwoTipStateMachineAuto.go). */
     private void go(Path path, double speedFraction) {
+        follower.follow(capped(path, speedFraction));
+    }
+
+    /** Follow a leg capped like {@link #go}, braking early into its end (PARK_DECEL_CONSTRAINT). */
+    private void goSmooth(Path path, double speedFraction) {
+        follower.follow(capped(path, speedFraction).with(foresight.maxDecelerationConstraint.at(PARK_DECEL_CONSTRAINT)));
+    }
+
+    /** Follow several legs as one path, with no stop between them. Each leg is given its own speed cap,
+     *  but the follower carries some speed across a join (the sweep enters at the turn's speed).
+     *  Each leg must start where the one before ends, heading the same way. */
+    private void followChain(Path... legs) {
+        follower.follow(Paths.path(legs));
+    }
+
+    /** A path capped at a fraction of the robot's top speed. */
+    private Path capped(Path path, double speedFraction) {
         double f = Math.max(0.05, Math.min(1.0, speedFraction));
-        follower.follow(path.with(foresight.maxVelocityConstraint.at(f * Constants.MAX_FORWARD_IN_PER_S)));
+        return path.with(foresight.maxVelocityConstraint.at(f * Constants.MAX_FORWARD_IN_PER_S));
     }
 
     /** A Bezier curve from where the robot is, through the RED control points, to the RED end. */
     private Path curve(Pose[] controls, Pose end) {
+        return curve(here(), controls, end);
+    }
+
+    /** A Bezier curve from a start (already this alliance's), through the RED control points, to the RED end. */
+    private Path curve(Pose start, Pose[] controls, Pose end) {
         Pose[] pts = new Pose[controls.length + 2];
-        pts[0] = here();
+        pts[0] = start;
         for (int i = 0; i < controls.length; i++) pts[i + 1] = p(controls[i]);
         pts[pts.length - 1] = p(end);
         return Paths.curve(pts);

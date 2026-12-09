@@ -97,6 +97,10 @@ public final class V2AutoPoses {
     public static final Pose[] TO_GARDEN = {new Pose(-13.0, -50.0), new Pose(-26.0, GARDEN_LANE_Y + GARDEN_TURN_CLEARANCE_IN)};
     /** Out of the turn -> the north spot, forward: due north up the lane west of the hive, crossing
      *  east above the hive frame (y &gt; 20) to arrive square to flower 1, facing north. SET FROM SIM. */
+    /** The garden corner -> TURN_OUT_END: east off the west wall along the lane, then bending north,
+     *  so it arrives already heading north and TO_NORTH carries on without stopping. SET FROM SIM
+     *  (2026-12-08; it was a straight line with a 35 deg kink into TO_NORTH). */
+    public static final Pose[] TURN_OUT = {new Pose(-52.0, GARDEN_LANE_Y + 1.0)};
     public static final Pose[] TO_NORTH = {new Pose(-52.0, 0.0), new Pose(FLOWER_1_X, 34.0)};
     /** Flower 1 -> flower 0's approach: back out south-west, down the lane west of the hive, turning
      *  from north to west to arrive square to flower 0. SET FROM SIM. */
