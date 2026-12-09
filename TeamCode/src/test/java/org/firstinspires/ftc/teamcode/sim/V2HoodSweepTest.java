@@ -25,7 +25,8 @@ import java.util.Locale;
  */
 class V2HoodSweepTest {
 
-    static final double[] HOODS_DEG = {22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42};
+    /** The fixed-hood candidates (16-19, 2026-12-09) and the old servo hood's range. */
+    static final double[] HOODS_DEG = {15, 16, 17, 18, 19, 22, 26, 30, 34, 38, 42};
     static final int SPEED_MIN = 100, SPEED_MAX = 400, SPEED_STEP = 2;
 
     /** RED's spots and the cell each shoots into (the cell up when it shoots). */
@@ -110,7 +111,7 @@ class V2HoodSweepTest {
     @Test
     void wholeAutoAtEachHoodIsPrinted() throws java.io.IOException {
         double savedMin = V2Constants.HOOD_MIN_DEG, savedGrip = ShotModel.GRIP_EFFICIENCY;
-        int at22 = -1;
+        int atBuilt = -1;
         try {
             for (double hood : HOODS_DEG) {
                 int[] w = sharedWindow(hood);
@@ -124,25 +125,26 @@ class V2HoodSweepTest {
                 V2AutoMatchTest.Run r = V2AutoMatchTest.run(Alliance.RED, "hood" + (int) hood, true);
                 System.out.printf(Locale.ROOT, "AUTO HOOD %.0f deg at %.0f in/s: scored %d, missed %d, tips %d at %s%n",
                         hood, speed, r.match.scored(), r.match.missed(), r.match.tips(), r.match.tipTimes());
-                if (hood == 22) at22 = r.match.scored();
+                if (hood == savedMin) atBuilt = r.match.scored();
                 ShotModel.GRIP_EFFICIENCY = savedGrip;
             }
         } finally {
             V2Constants.HOOD_MIN_DEG = savedMin;
             ShotModel.GRIP_EFFICIENCY = savedGrip;
         }
-        assertTrue(at22 == 16, "the whole auto at 22 deg scored " + at22);
+        assertTrue(atBuilt == 16, "the whole auto at the built hood (" + savedMin + " deg) scored " + atBuilt);
     }
 
     /**
      * Where on RED's south shooting quarter (outboard of the cell face, own half) a ball scores:
      * a printed map, one cell per 6 in, robot facing north, turret aimed. Each cell shows the
-     * seating speeds (in/s) at 22 deg; '*' marks spots the auto's own shot (208 in/s) scores from.
+     * seating speeds (in/s) at the built hood (V2Constants.HOOD_MIN_DEG); '*' marks spots the auto's
+     * own shot (ShotModel.exitSpeed(V2Constants.AUTO_SHOOTER_RPM)) scores from.
      * The north quarter is its mirror.
      */
     @Test
     void whereTheShotScoresFromIsPrinted() {
-        double hood = 22, autoSpeed = 208;
+        double hood = V2Constants.HOOD_MIN_DEG, autoSpeed = ShotModel.exitSpeed(V2Constants.AUTO_SHOOTER_RPM);
         for (double y = -64; y <= -24; y += 6) {
             StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "MAP y %4.0f:", y));
             for (double x = -64; x <= -4; x += 6) {
@@ -162,6 +164,20 @@ class V2HoodSweepTest {
         StringBuilder xs = new StringBuilder("MAP x     :");
         for (double x = -64; x <= -4; x += 6) xs.append(String.format(Locale.ROOT, "  %-8.0f", x));
         System.out.println(xs);
+    }
+
+    /**
+     * The auto's own shot at the built hood: the ball leaving at AUTO_SHOOTER_RPM's speed seats from
+     * every one of the auto's three spots. Fails if the hood angle changes without the rpm (at 16
+     * deg the 2830 rpm shot, 210 in/s, is under the 212-216 window).
+     */
+    @Test
+    void theAutosShotScoresFromEverySpotAtTheBuiltHood() {
+        double speed = ShotModel.exitSpeed(V2Constants.AUTO_SHOOTER_RPM);
+        for (Object[] s : SPOTS) {
+            assertTrue(seats((Pose) s[1], (Boolean) s[2], V2Constants.HOOD_MIN_DEG, speed),
+                    String.format(Locale.ROOT, "%.0f in/s at %.0f deg misses from the %s spot", speed, V2Constants.HOOD_MIN_DEG, s[0]));
+        }
     }
 
     /** A ball fired well short of the window falls short: the sweep's 'seats' can say no. */

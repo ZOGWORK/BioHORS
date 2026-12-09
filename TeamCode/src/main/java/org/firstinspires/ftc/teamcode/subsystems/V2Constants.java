@@ -144,11 +144,16 @@ public final class V2Constants {
      *  never looks up or moves a hood servo, and dpad up / a tap of X do nothing to it. Set it back
      *  to true if a hood servo goes back on. */
     public static boolean HOOD_ENABLED = false;
-    /** Hood angle at servo position 0, degrees back from vertical. SET BY HAND (the team,
-     *  2026-12-03): 22 deg is V2's lowest (flattest) setting; the ball leaves 90 - 22 = 68 deg
-     *  above the floor. (V1's fixed hood was 15 deg: MEASURED FROM CAD, a 75 deg launch.) */
-    public static double HOOD_MIN_DEG = 22.0;
-    /** Hood servo position for the auto's shot: 0 = the 22 deg minimum (a 68 deg launch). SET FROM
+    /** The hood's angle, degrees back from vertical: with the hood servo off this is the FIXED
+     *  hood the ball leaves along (90 - 18 = a 72 deg launch); with a servo back on, its angle at
+     *  servo position 0. SET FROM SIM (2026-12-09, the team chose from 16-19 deg for the fixed
+     *  hood): in physics each degree up from 16 needs about 4 in/s less to score from the far wall
+     *  corner and widens the one speed that scores from all three auto spots (16: 4, 17: 6, 18: 8,
+     *  19: 10 in/s wide); 19 cannot score from 36 in out, so 18. NEEDS MEASUREMENT: check the built
+     *  hood's angle. (V1's fixed hood was 15 deg, MEASURED FROM CAD, and could not reach from the
+     *  wall; V2's servo hood was 22 deg at its lowest.) */
+    public static double HOOD_MIN_DEG = 18.0;
+    /** Hood servo position for the auto's shot, if a hood servo goes back on: 0 = HOOD_MIN_DEG. SET FROM
      *  SIM (V2HoodSweepTest, physics, 2026-12-03): the whole auto scores 16 from 22 to 30 deg and
      *  from 32 deg on no one speed seats from every spot; 24 deg has the widest window. 22 deg is
      *  used because it is servo position 0, the only hood setting whose angle is known until the
@@ -158,11 +163,12 @@ public final class V2Constants {
      *  HOOD_AUTO_POS). SET BY HAND (2026-12-06): a step size for the driver, not a measured angle;
      *  the hood's travel per servo unit is still NEEDS MEASUREMENT. */
     public static double HOOD_TELEOP_STEP = 0.05;
-    /** The V2 auto's flywheel speed. SET FROM SIM (V2HoodSweepTest): the middle of the 200-216 in/s
-     *  window at 22 deg, at the PLACEHOLDER grip (ShotModel.GRIP_EFFICIENCY 0.5, a ball at half the
-     *  rim speed). NEEDS MEASUREMENT: film a shot, set the grip, re-run the sweep. (V1's 3100 rpm
-     *  overshoots every V2 spot in physics.) */
-    public static double AUTO_SHOOTER_RPM = 2800.0;
+    /** The V2 auto's flywheel speed. SET FROM SIM (V2HoodSweepTest, 2026-12-09): the middle of the
+     *  206-214 in/s window that scores from all three auto spots at the 18 deg hood, at the
+     *  PLACEHOLDER grip (ShotModel.GRIP_EFFICIENCY 0.5, a ball at half the rim speed): 210 in/s.
+     *  (2800 rpm, 208 in/s, was the 22 deg hood's.) NEEDS MEASUREMENT: film a shot, set the grip,
+     *  re-run the sweep. (V1's 3100 rpm overshoots every V2 spot in physics.) */
+    public static double AUTO_SHOOTER_RPM = 2830.0;
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-06): B toggles the gate between closed 0 and open 0.7 (was 0.5,
