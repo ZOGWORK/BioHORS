@@ -248,4 +248,8 @@ public final class V2Constants {
     /** At PLAY the teleop runs the intake and transfer inward this long to find out whether any
      *  pollen is aboard. SET BY HAND (the team, 2026-12-03: "1 second or something"). */
     public static double BALL_PROBE_S = 1.0;
+    /** OFF (the team, 2026-12-08: "I don't need it to do that during teleop"): while false, PLAY
+     *  starts with the intake and transfer stopped, and pollen aboard is found only when a driver
+     *  runs the intake (or a Y volley spins the shooter up). Set true to bring the PLAY check back. */
+    public static boolean BALL_PROBE_AT_PLAY = false;
 }

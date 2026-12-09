@@ -70,9 +70,10 @@ import java.util.Locale;
  * move wins.
  *
  * Shooter: off in INIT; from PLAY it spins at SHOOTER_IDLE_RPM, and at full speed while any pollen
- * is aboard or through a Y volley; dpad down turns it off. At PLAY the intake and transfer
- * run inward for BALL_PROBE_S to find out whether pollen is aboard (TransferBallSensor); either
- * driver's intake, outtake or fire ends that check for good.
+ * is aboard or through a Y volley; dpad down turns it off. Pollen aboard is found while the
+ * transfer runs (TransferBallSensor). Nothing runs by itself at PLAY: the PLAY check (intake and
+ * transfer inward for BALL_PROBE_S) is OFF (V2Constants.BALL_PROBE_AT_PLAY); when on, either
+ * driver's intake, outtake or fire ends it for good.
  *
  * Guards (V1's, on V2):
  *   - The pose is INVALID when the Pinpoint is not READY, is not a number, is off the field or
@@ -201,7 +202,7 @@ public class V2TeleOp extends LinearOpMode {
         ElapsedTime loopTimer = new ElapsedTime();
         MainHorsTeleOp.LoopTimes loopTimes = new MainHorsTeleOp.LoopTimes(LOOP_TIME_WINDOW);
         boolean firstLoop = true;
-        boolean probeDone = false;   // the PLAY check, once over, stays over
+        boolean probeDone = !V2Constants.BALL_PROBE_AT_PLAY;   // the PLAY check, once over, stays over
         boolean wasFull = false;
         boolean faultLast = false;
         boolean readyLast = false;
