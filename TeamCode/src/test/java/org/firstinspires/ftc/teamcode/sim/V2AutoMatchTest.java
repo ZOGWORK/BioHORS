@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.auto.TwoTipV2Auto;
 import org.firstinspires.ftc.teamcode.auto.V2AutoPoses;
 import org.firstinspires.ftc.teamcode.auto.V2ShootingZone;
 import org.horizon36596.simloop.opmode.OpModeRunner;
+import org.horizon36596.simloop.loop.RunResult;
 import org.horizon36596.simloop.sim.RlogDecodedCompare;
 import org.horizon36596.simloop.simclock.SimClockLoader;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 
 /**
  * The V2 two-tip auto (TwoTipV2Auto) run as a BIOBUZZ match: the real OpMode, Pedro follower,
@@ -39,6 +41,7 @@ class V2AutoMatchTest {
 
     static final double AUTO_PERIOD_S = 30.0;
     static final double TICK_S = OpModeRunner.DEFAULT_TICK_SECONDS;
+    static final int ACTIVE_TICKS = (int) Math.round(AUTO_PERIOD_S / TICK_S);
     static final double PARKED_WITHIN_IN = 2.0;   // SET BY HAND: the follower's end tolerance, with margin
     /** A chained leg is entered at least this fast, in/s. SET BY HAND: well above a stop (2-3 in/s). */
     static final double MIN_CHAIN_SPEED_IN_PER_S = 10.0;
@@ -160,6 +163,29 @@ class V2AutoMatchTest {
         }
     }
 
+    @Test
+    void aShooterEncoderFaultTurnsTheAutoLightRed() throws IOException {
+        Run r = run(Alliance.RED, "shooter-light-fault", false, (sim, seconds) -> {
+            // SET BY HAND: fail after the first volley so this checks an ACTIVE-loop change.
+            if (seconds >= 3.0) sim.shooter.setMeasuredShaftSpeedFraction(0.0);
+        });
+        RunResult log = RunResult.fromRlog("Auto shooter light fault", r.rlog, ACTIVE_TICKS);
+        assertEquals(0.277, log.finalValue("RealOutputs/Lights/position"), 1e-9,
+                "SPEC (goBILDA chart): the light chain must show red on a shooter encoder fault");
+    }
+
+    @Test
+    void aPinpointFaultTurnsTheAutoLightRed() throws IOException {
+        Run r = run(Alliance.RED, "pinpoint-light-fault", false, (sim, seconds) -> {
+            // SET BY HAND: inject the fault in ACTIVE, after the first volley.
+            if (seconds >= 3.0) sim.pinpoint.forceFault(
+                    com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
+        });
+        RunResult log = RunResult.fromRlog("Auto Pinpoint light fault", r.rlog, ACTIVE_TICKS);
+        assertEquals(0.277, log.finalValue("RealOutputs/Lights/position"), 1e-9,
+                "SPEC (goBILDA chart): the light chain must show red on a Pinpoint fault");
+    }
+
     /** Inside RED's loading zone (field file loadingZoneRed). */
     static boolean inLoadingZone(double x, double y) {
         return x > V2AutoPoses.LOADING_ZONE_MIN_X && x < V2AutoPoses.LOADING_ZONE_MAX_X
@@ -172,6 +198,11 @@ class V2AutoMatchTest {
 
     /** One run; physics: launches fly as real balls into the physics hive (BiobuzzMatch.usePhysics). */
     static Run run(Alliance alliance, String suffix, boolean physics) throws IOException {
+        return run(alliance, suffix, physics, (sim, seconds) -> { });
+    }
+
+    private static Run run(Alliance alliance, String suffix, boolean physics,
+                           BiConsumer<BioHorsV2Sim, Double> perturb) throws IOException {
         File root = StateMachineAutoMatchTest.projectRoot();
         File assets = new File(root, "TeamCode/src/main/assets/autos");
         BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -208,8 +239,9 @@ class V2AutoMatchTest {
                     .keepBlackboard(true)
                     .tickSeconds(TICK_S)
                     .initLoopTicks(25)
-                    .activeTicks((int) Math.round(AUTO_PERIOD_S / TICK_S))
+                    .activeTicks(ACTIVE_TICKS)
                     .eachTick(dt -> {
+                        perturb.accept(sim, time[0]);
                         sim.step(dt);
                         match.step(dt);
                         // SPEC (goBILDA chart): white is PWM position 1.0. Observe the actual
@@ -218,6 +250,7 @@ class V2AutoMatchTest {
                         if (white && !wasWhite[0]) r.whiteFlashes++;
                         wasWhite[0] = white;
                         Logger.recordOutput("Lights/position", sim.light.getPosition());
+                        Logger.recordOutput("Lights/whiteFlashes", r.whiteFlashes);
                         time[0] += dt;
                         Object s = OpMode.blackboard.get(TwoTipV2Auto.STATE_KEY);
                         if (s != null) Logger.recordOutput("Auto/State", (String) s);
@@ -245,6 +278,8 @@ class V2AutoMatchTest {
                     })
                     .runLogged(BioHorsSim.ROBOT_CONFIG, rlog);
         }
+        RunResult logged = RunResult.fromRlog(tag, rlog, ACTIVE_TICKS);
+        r.whiteFlashes = (int) logged.finalValue("RealOutputs/Lights/whiteFlashes");
         r.end = new double[] {sim.drivePlant.getX(), sim.drivePlant.getY(), sim.drivePlant.getHeading()};
 
         StringBuilder rep = new StringBuilder(String.format(Locale.ROOT, "%n== V2 two-tip %s%n", alliance));
