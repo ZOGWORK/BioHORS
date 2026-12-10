@@ -63,16 +63,19 @@ Read with OCP (cadquery-ocp): 871 parts, each placed by its assembly transform. 
 | Pinpoint pods (4-bar) | (fwd 1.55, left +4.75) and (fwd 1.64, left -4.66) | `pedro/Constants` now uses the Pedro Pinpoint Tuner's MEASURED xPodOffset -4.683, yPodOffset +0.589, Y pod REVERSED (2026-12-06): the X (forward) pod is the right-hand one, the other way round from the bottom-view guess (xPodOffset 4.75, yPodOffset 1.64) |
 | Flower servos | 6.92 ahead, as on V1 | the bar tip down is taken as V1's 14.19 (APPROX) |
 | Flywheel (72 mm Rhino wheel) | centre 11.26 above the floor | the shot's exit height in `BioHorsV2Sim` |
-| Hood | a Speed Servo on 50 T gears | `V2Constants.HOOD_*`, positions PLACEHOLDER |
+| Hood | a Speed Servo on 50 T gears in the CAD; the servo was removed (2026-12-08) and the hood is built FIXED | `V2Constants.HOOD_MIN_DEG` 18 deg (SET FROM SIM, NEEDS MEASUREMENT); the servo positions stay PLACEHOLDER |
 | Compression | 3.45 mm (0.136 in, 4.9 % of the 71.12 mm ball) against the 72 mm wheel. SET BY HAND: the team's "Compression Master Sketch" (Onshape, 2026-12-03). The hood's 50 T gear is on the flywheel axle, so the hood swings about the wheel and the compression should not change with the hood angle (check it at both ends). Not modelled in the sim: it is one of the things behind `ShotModel.GRIP_EFFICIENCY` | the shot's real exit speed (film a shot) |
 
 The hood angle is measured from vertical, as the team does: V1's 15 deg hood launched at 75 deg from
-the floor; V2's lowest, 22 deg, launches at 68 deg, a flatter arc.
+the floor; V2's fixed hood, 18 deg, launches at 72 deg (the old servo hood's lowest, 22 deg, launched at 68).
 
 Hood sweep in physics (`V2HoodSweepTest`, 2026-12-03): single balls from the V2 auto's shooting
 spots (preload, lined up at flower 1 for both north volleys, the south spot), then the whole auto. The whole auto
 scores 16 from 22 to 30 deg; from 32 deg on no one speed seats from every spot. 24 deg has the widest
-window (198-222 in/s), 22 deg (200-216) is used: servo position 0, the only known hood angle. Speeds become rpm through the grip (`ShotModel.GRIP_EFFICIENCY`), still a PLACEHOLDER:
+window (198-222 in/s). With the servo gone the hood is fixed; the team chose from 16-19 deg, and the
+sweep (2026-12-09) picked 18: each degree up needs about 4 in/s less from the far wall corner and
+widens the one speed that scores from all three spots (16: 4, 17: 6, 18: 8, 19: 10 in/s wide), and 19
+cannot score from 36 in out. The auto fires 210 in/s, the middle of 18 deg's 206-214. Speeds become rpm through the grip (`ShotModel.GRIP_EFFICIENCY`), still a PLACEHOLDER:
 film a shot before trusting `V2Constants.AUTO_SHOOTER_RPM`.
 
 AdvantageScope model (`advantagescope/Robot_BioHORS_V2`, `step_to_glb_v2.py`): robot frame forward =
