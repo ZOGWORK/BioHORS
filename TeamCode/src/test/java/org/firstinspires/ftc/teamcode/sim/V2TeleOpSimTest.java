@@ -60,14 +60,13 @@ class V2TeleOpSimTest {
 
     /** One loop's worth of what the devices were commanded. */
     static final class Sample {
-        final double lightLeft, lightRight, gate, turretLeft, turretRight;
+        final double light, gate, turretLeft, turretRight;
         final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
         double shooterRpm, transferPower, intakePower, flowerLeft, drivePower;
 
-        Sample(double lightLeft, double lightRight, double gate, double turretLeft, double turretRight,
+        Sample(double light, double gate, double turretLeft, double turretRight,
                double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
-            this.lightLeft = lightLeft;
-            this.lightRight = lightRight;
+            this.light = light;
             this.gate = gate;
             this.turretLeft = turretLeft;
             this.turretRight = turretRight;
@@ -77,8 +76,7 @@ class V2TeleOpSimTest {
             this.turretHighUs = turretHighUs;
         }
 
-        double lightLeft() { return lightLeft; }
-        double lightRight() { return lightRight; }
+        double light() { return light; }
         double gate() { return gate; }
         double turretLeft() { return turretLeft; }
         double lightLowUs() { return lightLowUs; }
@@ -107,13 +105,10 @@ class V2TeleOpSimTest {
             g1.b = (tick >= 180 && tick < 183) || (tick >= 200 && tick < 203);
         }, tick -> sim.setIntakeLoad(tick >= 90 && tick < 180 ? FULL_LOAD : 0.0));
 
-        assertBoth(s.get(0), PURPLE, "purple from the first loop");
-        assertBoth(s.get(85), PURPLE, "intaking with fewer than four: purple");
-        assertBoth(s.get(175), GREEN, "four aboard: green");
-        assertBoth(s.get(240), PURPLE, "fired: back to purple");
-        for (int i = 0; i < s.size(); i++) {
-            assertEquals(s.get(i).lightLeft(), s.get(i).lightRight(), 1e-9, "both lights agree at tick " + i);
-        }
+        assertLightChain(s.get(0), PURPLE, "purple from the first loop");
+        assertLightChain(s.get(85), PURPLE, "intaking with fewer than four: purple");
+        assertLightChain(s.get(175), GREEN, "four aboard: green");
+        assertLightChain(s.get(240), PURPLE, "fired: back to purple");
 
         assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
         assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
@@ -142,16 +137,15 @@ class V2TeleOpSimTest {
         double centre = V2Constants.TURRET_CENTRE_POS;
         assertTrue(Math.abs(s.get(45).turretLeft() - centre) > 0.02,
                 "aiming before the reset turns the turret off centre: " + s.get(45).turretLeft());
-        assertBoth(s.get(45), PURPLE, "purple before the reset");
+        assertLightChain(s.get(45), PURPLE, "purple before the reset");
 
         int blueOnsets = 0;
         int firstBlink = -1, lastBlink = -1;
         boolean wasBlue = false;
         for (int i = 0; i < s.size(); i++) {
             Sample t = s.get(i);
-            assertEquals(t.lightLeft(), t.lightRight(), 1e-9, "both lights blink together at tick " + i);
-            boolean blue = t.lightLeft() == BLUE;
-            boolean blinking = blue || t.lightLeft() == OFF;
+            boolean blue = t.light() == BLUE;
+            boolean blinking = blue || t.light() == OFF;
             if (blue && !wasBlue) blueOnsets++;
             wasBlue = blue;
             if (blinking) {
@@ -163,7 +157,7 @@ class V2TeleOpSimTest {
         assertEquals(3, blueOnsets, "three separate blue blinks");
         // X went down at tick 50; RESET_HOLD_S (0.5 s) later the reset fires.
         assertTrue(firstBlink >= 74 && firstBlink <= 78, "the blink starts once X is held 0.5 s, at tick " + firstBlink);
-        assertBoth(s.get(lastBlink + 5), PURPLE, "back to purple after the blinks");
+        assertLightChain(s.get(lastBlink + 5), PURPLE, "back to purple after the blinks");
         assertTrue(Math.abs(s.get(240).turretLeft() - centre) > 0.02, "and the turret aims again");
     }
 
@@ -559,8 +553,8 @@ class V2TeleOpSimTest {
             assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds with the Pinpoint faulted, tick " + i);
         }
         assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
-        assertBoth(s.get(50), PURPLE, "purple before the fault");
-        assertBoth(s.get(70), RED, "red while the Pinpoint is faulted");
+        assertLightChain(s.get(50), PURPLE, "purple before the fault");
+        assertLightChain(s.get(70), RED, "red while the Pinpoint is faulted");
     }
 
     @Test
@@ -582,7 +576,7 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_CLOSED, s.get(190).gate(), 1e-9, "B again shuts it");
         assertTrue(telemetrySaid("shooter fault ignored"), "the Gate line says the fault is being ignored");
         assertTrue(telemetrySaid("SHOOTER FAULT"), "the Shot line says SHOOTER FAULT");
-        assertBoth(s.get(140), RED, "red while the shooter is faulted");
+        assertLightChain(s.get(140), RED, "red while the shooter is faulted");
     }
 
     @Test
@@ -616,7 +610,7 @@ class V2TeleOpSimTest {
         int onsets = 0, firstWhite = -1, whiteLoops = 0;
         boolean was = false;
         for (int i = 0; i < s.size(); i++) {
-            boolean white = s.get(i).lightLeft() == WHITE;
+            boolean white = s.get(i).light() == WHITE;
             if (white && !was) onsets++;
             if (white) {
                 whiteLoops++;
@@ -630,7 +624,7 @@ class V2TeleOpSimTest {
         assertTrue(s.get(firstWhite).shooterRpm() > 0.85 * FULL_RPM,
                 "the flash comes once the shooter is at full speed: " + s.get(firstWhite).shooterRpm() + " rpm at loop " + firstWhite);
         assertTrue(telemetrySaid("READY"), "the Shot line says READY");
-        assertBoth(s.get(499), PURPLE, "back to purple after the flash (fewer than four aboard)");
+        assertLightChain(s.get(499), PURPLE, "back to purple after the flash (fewer than four aboard)");
     }
 
     @Test
@@ -654,7 +648,7 @@ class V2TeleOpSimTest {
             if (phase == OpModePhase.ACTIVE) g1.x = tick >= 20 && tick < 30;   // 0.2 s
         }, null);
         for (int i = 0; i < s.size(); i++) {
-            assertFalse(s.get(i).lightLeft() == BLUE || s.get(i).lightLeft() == OFF, "a tap must not blink, tick " + i);
+            assertFalse(s.get(i).light() == BLUE || s.get(i).light() == OFF, "a tap must not blink, tick " + i);
         }
     }
 
@@ -785,9 +779,8 @@ class V2TeleOpSimTest {
 
     // ------------------------------------------------------------------ helpers
 
-    private static void assertBoth(Sample t, double position, String why) {
-        assertEquals(position, t.lightLeft(), 1e-9, "left light: " + why);
-        assertEquals(position, t.lightRight(), 1e-9, "right light: " + why);
+    private static void assertLightChain(Sample t, double position, String why) {
+        assertEquals(position, t.light(), 1e-9, "light chain: " + why);
     }
 
     private static void startAt(BioHorsV2Sim sim, double x, double y, double h) {
@@ -839,9 +832,9 @@ class V2TeleOpSimTest {
     }
 
     private static Sample sample(BioHorsV2Sim sim) {
-        FakeServo l = sim.lightLeft;
+        FakeServo l = sim.light;
         FakeServo t = sim.turretLeft;
-        Sample s = new Sample(sim.lightLeft.getPosition(), sim.lightRight.getPosition(), sim.gate.getPosition(),
+        Sample s = new Sample(sim.light.getPosition(), sim.gate.getPosition(),
                 sim.turretLeft.getPosition(), sim.turretRight.getPosition(),
                 l.getPwmRange().usPulseLower, l.getPwmRange().usPulseUpper,
                 t.getPwmRange().usPulseLower, t.getPwmRange().usPulseUpper);

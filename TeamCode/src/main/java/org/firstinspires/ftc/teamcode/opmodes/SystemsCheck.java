@@ -59,8 +59,7 @@ public class SystemsCheck extends LinearOpMode {
         robot = new BioHorsV2Robot(hardwareMap, telemetry);
         DcMotorEx intakeMotor = hardwareMap.get(DcMotorEx.class, V2Constants.INTAKE_NAME);
         DcMotorEx transferMotor = hardwareMap.get(DcMotorEx.class, V2Constants.TRANSFER_NAME);
-        Servo lightLeft = hardwareMap.get(Servo.class, V2Constants.LIGHT_LEFT_NAME);
-        Servo lightRight = hardwareMap.get(Servo.class, V2Constants.LIGHT_RIGHT_NAME);
+        Servo light = hardwareMap.get(Servo.class, V2Constants.LIGHT_NAME);
 
         while (opModeInInit()) {
             if (robot.pinpoint != null) robot.pinpoint.update();   // the status is read by update()
@@ -112,13 +111,11 @@ public class SystemsCheck extends LinearOpMode {
                 V2Constants.LIGHT_PURPLE, V2Constants.LIGHT_WHITE};
         for (int i = 0; i < colours.length && opModeIsActive(); i++) {
             step = "lights: " + names[i];
-            lightLeft.setPosition(colours[i]);
-            lightRight.setPosition(colours[i]);
+            light.setPosition(colours[i]);
             hold(WATCH_HOLD_S);
         }
-        lightLeft.setPosition(V2Constants.LIGHT_OFF);
-        lightRight.setPosition(V2Constants.LIGHT_OFF);
-        results.add("WATCH lights: red, green, blue, purple, white (both sides)");
+        light.setPosition(V2Constants.LIGHT_OFF);
+        results.add("WATCH lights: red, green, blue, purple, white (daisy-chained on light)");
 
         robot.stop();
         step = "done";

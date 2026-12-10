@@ -12,24 +12,22 @@ import org.junit.jupiter.api.Test;
 class IndicatorLightsTest {
 
     private final FakeTimer clock = new FakeTimer();
-    private final FakeServo left = new FakeServo();
-    private final FakeServo right = new FakeServo();
-    private final IndicatorLights lights = new IndicatorLights(SimElapsedTime.factory(clock), left, right);
+    private final FakeServo light = new FakeServo();
+    private final IndicatorLights lights = new IndicatorLights(SimElapsedTime.factory(clock), light);
 
-    private void bothShow(double position, String why) {
-        assertEquals(position, left.getPosition(), 1e-9, "left: " + why);
-        assertEquals(position, right.getPosition(), 1e-9, "right: " + why);
+    private void chainShows(double position, String why) {
+        assertEquals(position, light.getPosition(), 1e-9, "light chain: " + why);
     }
 
     @Test
     void purpleUntilFourPollenThenGreen() {
-        bothShow(V2Constants.LIGHT_PURPLE, "default");
+        chainShows(V2Constants.LIGHT_PURPLE, "default");
         lights.update(false);
-        bothShow(V2Constants.LIGHT_PURPLE, "fewer than four");
+        chainShows(V2Constants.LIGHT_PURPLE, "fewer than four");
         lights.update(true);
-        bothShow(V2Constants.LIGHT_GREEN, "four aboard");
+        chainShows(V2Constants.LIGHT_GREEN, "four aboard");
         lights.update(false);
-        bothShow(V2Constants.LIGHT_PURPLE, "fired");
+        chainShows(V2Constants.LIGHT_PURPLE, "fired");
     }
 
     @Test
@@ -39,15 +37,14 @@ class IndicatorLightsTest {
         boolean wasBlue = false;
         for (int i = 0; i < 100; i++) {            // 2 s at 50 Hz
             lights.update(false);
-            boolean blue = left.getPosition() == V2Constants.LIGHT_BLUE;
-            assertEquals(left.getPosition(), right.getPosition(), 1e-9, "both lights blink together");
+            boolean blue = light.getPosition() == V2Constants.LIGHT_BLUE;
             if (blue && !wasBlue) blueOnsets++;
             wasBlue = blue;
             clock.advance(0.02);
         }
         assertEquals(3, blueOnsets, "three separate blue blinks");
         assertFalse(lights.isBlinking());
-        bothShow(V2Constants.LIGHT_PURPLE, "back to purple after the blinks");
+        chainShows(V2Constants.LIGHT_PURPLE, "back to purple after the blinks");
     }
 
     @Test
@@ -57,6 +54,30 @@ class IndicatorLightsTest {
             lights.update(true);
             clock.advance(0.02);
         }
-        bothShow(V2Constants.LIGHT_GREEN, "full after the reset");
+        chainShows(V2Constants.LIGHT_GREEN, "full after the reset");
     }
+
+    @Test
+    void readyFlashOverridesFullThenReturnsToGreen() {
+        lights.update(true);
+        lights.flashWhite();
+        lights.update(true);
+        chainShows(V2Constants.LIGHT_WHITE, "ready flash overrides full");
+        clock.advance(V2Constants.LIGHT_READY_FLASH_S + 0.02);
+        lights.update(true);
+        chainShows(V2Constants.LIGHT_GREEN, "full after the flash");
+    }
+
+    @Test
+    void aFaultOverridesReadyAndFullUntilCleared() {
+        lights.flashWhite();
+        lights.setFault(true);
+        lights.update(true);
+        chainShows(V2Constants.LIGHT_RED, "fault overrides ready and full");
+        clock.advance(V2Constants.LIGHT_READY_FLASH_S + 0.02);
+        lights.setFault(false);
+        lights.update(false);
+        chainShows(V2Constants.LIGHT_PURPLE, "fault cleared and not full");
+    }
+
 }
