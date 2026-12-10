@@ -120,7 +120,7 @@ reversed, in `pedro/Constants`).
 | `turretLeft` `turretRight` | two geared servos turning the turret, 1:1 overall, travel -190..+110 deg | `TurretController` |
 | `gate` | one gate servo, open 0.7 / closed 0.0 | `GateController` |
 | `flowerLeft` `flowerRight` | flower bar (stowed 1.0, down 0.1) | `FlowerBarController` |
-| `lightLeft` `lightRight` | goBILDA RGB lights | `IndicatorLights` |
+| `light` | two goBILDA RGB lights daisy-chained on ONE servo port, same colour always (SET BY HAND, the team 2026-12-09) | `IndicatorLights` |
 | `hood` | **no servo**: a FIXED hood at `HOOD_MIN_DEG` 18 deg from vertical (SET FROM SIM, NEEDS MEASUREMENT on the built part); `HOOD_ENABLED = false` | `BioHorsV2Robot.setHood` does nothing |
 
 Hardware names must match the Robot Controller configuration **and** the fakes in `BioHorsV2Sim`. Change both or
