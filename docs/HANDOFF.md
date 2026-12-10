@@ -1,6 +1,6 @@
 # BioHORS handoff: everything an agent needs to change this robot's code
 
-Written 2026-12-09 from `main` at `1259134`. Read this first, then `AGENTS.md` (repo root), which holds the
+Written 2026-12-09 from `main` (after #102: chained legs, early-braking park). Read this first, then `AGENTS.md` (repo root), which holds the
 hard rules for SimLoop sim tests. When the two disagree, the code is the truth: check it.
 
 The team: HORS (ZOGWORK org), FTC season 2026-27, game **BIOBUZZ**. The robot is the **V2 robot**. Everything
@@ -128,7 +128,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 
 ## 6. The auto: `auto/TwoTipV2Auto` ("🐝 V2 Two Tip")
 
-16 pollen, 2 tips, parked by about 26.4 s. Alliance comes from the **Choose Alliance** OpMode (RED if never set).
+16 pollen, 2 tips, parked by about 28.6 s (sim). Alliance comes from the **Choose Alliance** OpMode (RED if never set).
 
 ### 6.1 How it is built
 
@@ -139,7 +139,15 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 - **Every leg is ONE Pedro path with ONE heading rule**: `.constant(h)`, `.heading(turn(from, to))` (one linear
   turn, the short way), `.heading(Interpolator.tangent)` or `Interpolator.tangent.reverse()` (drive backwards).
   Never stitch several heading pieces on one leg: that made V1's last leg twitch.
-- `go(path, speedFraction)` caps the leg at that fraction of the MEASURED top speed (61.5 in/s).
+- `go(path, speedFraction)` follows one leg capped at that fraction of the MEASURED top speed (61.5 in/s);
+  `capped(path, f)` makes the capped path without following it.
+- `followChain(leg1, leg2)` follows two capped legs as **one** Pedro path, with no stop between them. Two chains
+  exist: `TO_GARDEN` runs straight on into the garden sweep, and `TURN_OUT` runs straight on up the lane to
+  `SCORE_NORTH`. The first state of a chain ends when `follower.pathIndex() >= 1` (the follower is on the second
+  leg), so the next state (`SWEEP_GARDEN`, `TO_NORTH`) starts nothing and just waits for the path to finish. Each
+  leg must start where the previous one ends, heading the same way; `V2AutoMatchTest` checks there is no stop.
+- `goSmooth(path, f)` (park leg only) also brakes early (`PARK_DECEL_CONSTRAINT` 30, SET FROM SIM) so the robot
+  stops on the park spot instead of overshooting about 5 in and backing up.
 - `curve(controls, end)` = Bezier from where the robot is, through the RED control points, to the RED end.
 - `mechanisms()` runs every loop: turret aims at the up cell, intake runs all auto, transfer feeds only while firing,
   gate open only while firing.
@@ -154,10 +162,10 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 | State | Action (in `enter`) | Ends when | Points used |
 |---|---|---|---|
 | `SHOOT_PRELOADS` | volley 4 preloads, south cell (tip 1) | volley done | `START` = `SCORE_PRELOAD` (-13, -63.4, N) |
-| `TO_GARDEN` | curve off the wall, turn N->W | path done | `TO_GARDEN` controls -> `GARDEN_SWEEP_START` |
-| `SWEEP_GARDEN` | line west along the garden row, `SWEEP_SPEED` | path done | -> `GARDEN_SWEEP_END` (-59, lane, W) |
-| `TURN_OUT` | line out of the corner, turn W->N | path done | -> `TURN_OUT_END` (-52, -50, N) |
-| `TO_NORTH` | curve up the lane, tangent heading | path done | `TO_NORTH` -> `SCORE_NORTH` (-24, 49, N) |
+| `TO_GARDEN` | **chain**: curve off the wall turning N->W, then straight on into the sweep | follower on leg 2 | `TO_GARDEN` controls -> `GARDEN_SWEEP_START` |
+| `SWEEP_GARDEN` | (leg 2 of the chain) west along the garden row, `SWEEP_SPEED` | path done | -> `GARDEN_SWEEP_END` (-59, lane, W) |
+| `TURN_OUT` | **chain**: curve out of the corner turning W->N, then straight on up the lane | follower on leg 2 | `TURN_OUT` controls -> `TURN_OUT_END` (-52, -50, N) |
+| `TO_NORTH` | (leg 2 of the chain) curve up the lane, tangent heading | path done | `TO_NORTH` -> `SCORE_NORTH` (-24, 49, N) |
 | `SHOOT_GARDEN` | volley 4 into the north cell (turret ~-165 deg) | volley done | `SCORE_NORTH` |
 | `TO_FLOWER` | flower bar down, hold | `BAR_DROP_S` passed | (= `FLOWER_APPROACH`) |
 | `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 58, N) |
@@ -170,7 +178,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 | `WAIT_WEST` | sit | full or `FLOWER_WAIT_S` | |
 | `TO_SOUTH_SPOT` | bar stowed, curve, **reversed** tangent | path done | `TO_SOUTH_SPOT` -> `SCORE_SOUTH` (-13, -62.4, N) |
 | `SHOOT_WEST` | volley 4 into the south cell | volley done | `SCORE_SOUTH` |
-| `TO_PARK` | bar stowed, curve, one turn to face east | path done | `TO_PARK` -> `PARK` (-55.1, 34, E) |
+| `TO_PARK` | bar stowed, curve, one turn to face east, early braking (`goSmooth`) | path done | `TO_PARK` -> `PARK` (-55.1, 34, E) |
 | `DONE` | everything off, turret centred | | |
 
 ### 6.3 Time rules (all `public static double` in `TwoTipV2Auto`, SET FROM SIM)
@@ -211,6 +219,11 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 - Update `V2AutoMatchTest`'s expected state list (`expected`) to the new sequence, and the volley count if it changes
   (16 scored and 2 tips are hard requirements of the current test: change them only if the user changes the plan).
 - Re-check timing: the run must finish (`DONE`) before 30 s; the test prints when each state started.
+
+**Change a chained leg**: edit the leg inside the `followChain(...)` call in `enter()`. If you move the join point
+(`GARDEN_SWEEP_START` or `TURN_OUT_END`), both legs move with it; keep the heading at the join the same on both
+sides or the robot will twitch there. To break a chain back into two stops, give the second state its own `go(...)`
+in `enter()` and end the first state on "path done" again.
 
 **Change speed**: the `*_SPEED` fields. Faster legs can overshoot into walls in the sim; watch for contact failures.
 
@@ -269,7 +282,8 @@ and `.claude/skills/write-a-sim-test`.
 
 ## 10. Gotchas that have bitten before
 
-- Pedro 3.0.2 has no `Follower.curveCompletion()`: no mid-path markers. Split the leg into two states instead.
+- Pedro 3.0.2 has no `Follower.curveCompletion()`: no mid-path markers. Split the leg into two states, or chain two
+  legs and switch state on `follower.pathIndex()` as `TO_GARDEN` / `TURN_OUT` do.
 - A turn with the robot's back 0.25 in off a wall swings its corners into the wall: drive off the wall first, then
   turn (that is why `TO_GARDEN`'s first control point goes straight up).
 - The shooting zone is checked at the **stopped** pose, so a spot near a zone edge can pass in a test and fail on the
