@@ -133,6 +133,8 @@ public class TwoTipV2Auto extends LinearOpMode {
             Pose start = p(START);
             robot.turret.aimAt(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1]);
             robot.turret.update();
+            // Refresh the cached device status during INIT, before choosing the fault colour.
+            if (robot.pinpoint != null) robot.pinpoint.update();
             robot.lights.setFault(!robot.pinpointReady());
             robot.lights.update(false);
             telemetry.addData("Alliance", "%s (change it with the Choose Alliance OpMode)", alliance);
