@@ -42,7 +42,7 @@ public class BioHorsV2Robot {
     public final TransferBallSensor pollenAboard;
     public final TurretController turret;
     public final GateController gate;
-    /** Both RGB indicator lights: purple, green when four pollen are aboard. */
+    /** Daisy-chained RGB lights on one PWM port: purple, green when four pollen are aboard. */
     public final IndicatorLights lights;
 
     /** The flower bar (flowerLeft + flowerRight). Null if the config lacks EITHER servo: the bar
@@ -80,8 +80,7 @@ public class BioHorsV2Robot {
         Servo turretLeft = hardwareMap.get(Servo.class, V2Constants.TURRET_LEFT_NAME);
         Servo turretRight = hardwareMap.get(Servo.class, V2Constants.TURRET_RIGHT_NAME);
         Servo gateServo = hardwareMap.get(Servo.class, V2Constants.GATE_NAME);
-        Servo lightLeft = hardwareMap.get(Servo.class, V2Constants.LIGHT_LEFT_NAME);
-        Servo lightRight = hardwareMap.get(Servo.class, V2Constants.LIGHT_RIGHT_NAME);
+        Servo light = hardwareMap.get(Servo.class, V2Constants.LIGHT_NAME);
 
         // Optional devices: a config without them still runs the drive and the shooter.
         FlowerBarController bar = null;
@@ -148,7 +147,7 @@ public class BioHorsV2Robot {
         shooter = new ShooterController(MechanismConstants.V2_SHOOTER, shooterMotor, telemetry, battery);
         turret = new TurretController(turretLeft, turretRight);
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
-        lights = new IndicatorLights(lightLeft, lightRight);
+        lights = new IndicatorLights(light);
     }
 
     /** Once per loop: the shooter's velocity loop, the turret estimate and the full check. */

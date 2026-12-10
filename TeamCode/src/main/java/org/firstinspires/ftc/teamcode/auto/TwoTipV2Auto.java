@@ -133,6 +133,8 @@ public class TwoTipV2Auto extends LinearOpMode {
             Pose start = p(START);
             robot.turret.aimAt(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1]);
             robot.turret.update();
+            robot.lights.setFault(!robot.pinpointReady());
+            robot.lights.update(false);
             telemetry.addData("Alliance", "%s (change it with the Choose Alliance OpMode)", alliance);
             telemetry.addData("Start", "%s", p(START));
             telemetry.addData("Flower bar", robot.flowerBar != null ? "found"
@@ -345,6 +347,9 @@ public class TwoTipV2Auto extends LinearOpMode {
             }
         }
         robot.gate.setClosed(!firing);
+        robot.lights.setFault(robot.shooter.encoderFault() || !robot.pinpointReady()
+                || !Double.isFinite(pose.x()) || !Double.isFinite(pose.y())
+                || !Double.isFinite(pose.heading()));
         robot.updateMechanisms();
     }
 
@@ -355,6 +360,7 @@ public class TwoTipV2Auto extends LinearOpMode {
                     && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
             if (ready) {
                 firing = true;
+                robot.lights.flashWhite();
                 volleyTimer.reset();
             } else if (volleyTimer.seconds() >= VOLLEY_WAIT_S + ScoreCommand.SPINUP_TIMEOUT_S) {
                 volleysSkipped++;

@@ -93,7 +93,7 @@ import java.util.Locale;
  * dpad up / down move that one back or up / forward or lower (V2Constants.FLOWER_BAR_STOWED, _DOWN);
  * the bar is stowed at PLAY.
  *
- * Both indicator lights (IndicatorLights): RED while a shooter fault or an invalid pose stops the
+ * Daisy-chained indicator lights (one Servo named light, IndicatorLights): RED while a shooter fault or an invalid pose stops the
  * shot; one WHITE flash, with a short rumble on both pads, the moment the shot becomes READY (at
  * most once every READY_CUE_COOLDOWN_S); GREEN with four pollen aboard; PURPLE otherwise; BLUE
  * blinks on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate

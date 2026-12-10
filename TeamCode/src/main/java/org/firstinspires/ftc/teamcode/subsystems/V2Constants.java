@@ -25,9 +25,9 @@ public final class V2Constants {
     public static final String INTAKE_NAME = "intake";
     public static final String TRANSFER_NAME = "transfer";
     public static final String GATE_NAME = "gate";
-    /** The two goBILDA RGB indicator lights (3118-0808-0002), each on a servo port. */
-    public static final String LIGHT_LEFT_NAME = "lightLeft";
-    public static final String LIGHT_RIGHT_NAME = "lightRight";
+    /** SET BY HAND (the team, 2026-12-09): daisy-chained goBILDA RGB lights share one
+     *  servo port and one PWM signal. Configure that port as a Servo named "light". */
+    public static final String LIGHT_NAME = "light";
     public static final String SHOOTER_NAME = "shooter";
     public static final String TURRET_LEFT_NAME = "turretLeft";
     public static final String TURRET_RIGHT_NAME = "turretRight";
