@@ -20,8 +20,13 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
+import org.firstinspires.ftc.teamcode.utilities.RobotSounds;
+import org.firstinspires.ftc.teamcode.utilities.StartupShow;
 import org.firstinspires.ftc.teamcode.zenith.ScoreCommand;
+
+import java.util.List;
 
 import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.*;
 
@@ -122,18 +127,28 @@ public class TwoTipV2Auto extends LinearOpMode {
         robot.setHood(V2Constants.HOOD_AUTO_POS);
         if (robot.flowerBar != null) robot.flowerBar.setDown(false);
         publish();
+        // The startup show (StartupShow): sounds and lights in INIT only, stopped at PLAY.
+        RobotSounds sounds = new RobotSounds(hardwareMap);
+        sounds.preload();
+        StartupShow show = new StartupShow(robot.lights, sounds, false);
+        ElapsedTime sinceInit = new ElapsedTime();
         while (opModeInInit()) {
             // Aimed before PLAY: the first volley fires as soon as the flywheel is up.
             double[] firstCell = FieldTargets.cellAimPoint(alliance, upCell);
             Pose start = p(START);
             robot.turret.aimAt(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1]);
             robot.turret.update();
+            List<String> checks = PreMatchCheck.lines(robot);
+            show.update(sinceInit.seconds(), PreMatchCheck.allOk(checks), alliance);
             telemetry.addData("Alliance", "%s (change it with the Choose Alliance OpMode)", alliance);
+            telemetry.addData("Check", PreMatchCheck.allOk(checks) ? "ALL OK" : "FIX BEFORE PLAY");
+            for (String c : checks) telemetry.addLine("  " + c);
             telemetry.addData("Start", "%s", p(START));
             telemetry.addData("Flower bar", robot.flowerBar != null ? "found"
                     : "MISSING, no flower pickups: " + robot.flowerBarMissing);
             telemetry.update();
         }
+        sounds.stopAll();   // no sound in the match
         if (isStopRequested()) {
             finish();
             return;

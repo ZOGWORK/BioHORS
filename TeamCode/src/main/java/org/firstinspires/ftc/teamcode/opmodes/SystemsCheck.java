@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
+import org.firstinspires.ftc.teamcode.utilities.RobotSounds;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +62,9 @@ public class SystemsCheck extends LinearOpMode {
         DcMotorEx transferMotor = hardwareMap.get(DcMotorEx.class, V2Constants.TRANSFER_NAME);
         Servo lightLeft = hardwareMap.get(Servo.class, V2Constants.LIGHT_LEFT_NAME);
         Servo lightRight = hardwareMap.get(Servo.class, V2Constants.LIGHT_RIGHT_NAME);
+        // A sound as each step starts (not a match, so sounds are fine here).
+        RobotSounds sounds = new RobotSounds(hardwareMap);
+        sounds.preload();
 
         while (opModeInInit()) {
             if (robot.pinpoint != null) robot.pinpoint.update();   // the status is read by update()
@@ -78,9 +82,11 @@ public class SystemsCheck extends LinearOpMode {
         step = "transfer";
         results.add(motorCheck("transfer", transferMotor, robot.transfer::setPower));
         step = "shooter";
+        sounds.play(RobotSounds.SHOOT);
         results.add(shooterCheck());
 
         step = "gate";
+        sounds.play(RobotSounds.GATE);
         robot.gate.setClosed(false);
         hold(WATCH_HOLD_S);
         robot.gate.setClosed(true);
@@ -88,6 +94,7 @@ public class SystemsCheck extends LinearOpMode {
         results.add("WATCH gate: opened, then shut");
 
         step = "turret";
+        sounds.play(RobotSounds.SERVO);
         for (double deg : new double[] {TURRET_SWING_DEG, -TURRET_SWING_DEG, 0.0}) {
             robot.turret.setAngleDeg(deg);
             hold(2 * TURRET_SWING_DEG / V2Constants.TURRET_SPEED_DEG_PER_S + WATCH_HOLD_S);
@@ -97,6 +104,7 @@ public class SystemsCheck extends LinearOpMode {
 
         step = "flower bar";
         if (robot.flowerBar != null) {
+            sounds.play(RobotSounds.SERVO);
             robot.flowerBar.setDown(true);
             hold(WATCH_HOLD_S);
             robot.flowerBar.setDown(false);
@@ -122,6 +130,7 @@ public class SystemsCheck extends LinearOpMode {
 
         robot.stop();
         step = "done";
+        sounds.play(RobotSounds.POWER_DOWN);
         while (opModeIsActive()) {
             show();
         }

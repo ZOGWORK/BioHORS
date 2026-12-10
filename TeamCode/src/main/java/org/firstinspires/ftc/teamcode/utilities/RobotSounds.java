@@ -11,8 +11,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Sound cues for V2TeleOp, played next to its rumbles: WAVs in res/raw, through the SDK's
- * SoundPlayer. Sounds are preloaded in INIT so the first play does not lag a loop.
+ * The V2 robot's sounds: WAVs in res/raw, through the SDK's SoundPlayer. NONE PLAY IN A MATCH
+ * (the team, 2026-12-09): the startup show in INIT (StartupShow: power-up, the pre-match check's
+ * verdict, the pose handshake) and the pit check (opmodes/SystemsCheck). The OpModes call
+ * {@link #stopAll()} at PLAY so nothing carries into the match. Sounds are preloaded in INIT.
  *
  * Never throws and never stops the OpMode: with V2Constants.SOUNDS_ON off, with no Android context
  * (the SimLoop tests' hardware map has none), or when a sound is missing or fails, it does nothing.
@@ -21,14 +23,14 @@ public class RobotSounds {
 
     public static final String POWER_UP = "robot_power_up";
     public static final String READY = "robot_ready_lock";
-    public static final String FULL = "robot_full_load";
     public static final String ERROR = "robot_error";
-    public static final String RESET = "robot_chatter";
-    public static final String ENDGAME = "robot_endgame_alarm";
-    public static final String FINAL_WARNING = "robot_scan";
-    public static final String LOW_BATTERY = "robot_low_battery";
+    public static final String HANDSHAKE = "robot_chatter";
+    public static final String SERVO = "robot_servo_whir";
+    public static final String SHOOT = "robot_shoot";
+    public static final String GATE = "robot_gate_hiss";
+    public static final String POWER_DOWN = "robot_power_down";
 
-    static final String[] ALL = {POWER_UP, READY, FULL, ERROR, RESET, ENDGAME, FINAL_WARNING, LOW_BATTERY};
+    static final String[] ALL = {POWER_UP, READY, ERROR, HANDSHAKE, SERVO, SHOOT, GATE, POWER_DOWN};
 
     private final Context context;
     private final Map<String, Integer> ids = new HashMap<>();
@@ -56,6 +58,16 @@ public class RobotSounds {
         if (context == null || id == null) return;
         try {
             SoundPlayer.getInstance().startPlaying(context, id);
+        } catch (Exception e) {
+            // a sound must never stop the OpMode
+        }
+    }
+
+    /** Stops every sound still playing (at PLAY: no sound in a match). */
+    public void stopAll() {
+        if (context == null) return;
+        try {
+            SoundPlayer.getInstance().stopPlayingAll();
         } catch (Exception e) {
             // a sound must never stop the OpMode
         }

@@ -81,6 +81,15 @@ public class IndicatorLights {
         show(full ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 
+    /** Each side its own colour (INIT's boot show, StartupShow); the next {@link #update} takes
+     *  both lights back. With one light only, it shows the right side's colour. */
+    public void showSides(double left, double right) {
+        shown = Double.NaN;   // so update() writes again after the show
+        if (lights.length == 0) return;
+        lights[0].setPosition(left);
+        lights[lights.length - 1].setPosition(right);
+    }
+
     /** The servo position both lights were last given. */
     public double shownPosition() {
         return shown;
