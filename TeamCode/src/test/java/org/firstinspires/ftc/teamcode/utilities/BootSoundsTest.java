@@ -11,14 +11,22 @@ class BootSoundsTest {
 
     @Test
     void startUpAndConnectAreOursTheRestStayTheSdks() {
+        int running = SoundPlayingRobotMonitor.soundRunning;
+        int connect = SoundPlayingRobotMonitor.soundConnect;
         int disconnect = SoundPlayingRobotMonitor.soundDisconnect;
         int warning = SoundPlayingRobotMonitor.soundWarning;
         int error = SoundPlayingRobotMonitor.soundError;
-        BootSounds.install(null);
-        assertEquals(R.raw.biohors_startup, SoundPlayingRobotMonitor.soundRunning);
-        assertEquals(R.raw.biohors_connect, SoundPlayingRobotMonitor.soundConnect);
-        assertEquals(disconnect, SoundPlayingRobotMonitor.soundDisconnect);
-        assertEquals(warning, SoundPlayingRobotMonitor.soundWarning);
-        assertEquals(error, SoundPlayingRobotMonitor.soundError);
+        try {
+            BootSounds.install(null);
+            assertEquals(R.raw.biohors_startup, SoundPlayingRobotMonitor.soundRunning);
+            assertEquals(R.raw.biohors_connect, SoundPlayingRobotMonitor.soundConnect);
+            assertEquals(disconnect, SoundPlayingRobotMonitor.soundDisconnect);
+            assertEquals(warning, SoundPlayingRobotMonitor.soundWarning);
+            assertEquals(error, SoundPlayingRobotMonitor.soundError);
+        } finally {
+            // put the SDK's own ids back, so no other test sees ours
+            SoundPlayingRobotMonitor.soundRunning = running;
+            SoundPlayingRobotMonitor.soundConnect = connect;
+        }
     }
 }
