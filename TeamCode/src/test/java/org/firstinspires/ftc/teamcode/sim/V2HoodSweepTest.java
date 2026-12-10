@@ -180,6 +180,21 @@ class V2HoodSweepTest {
         }
     }
 
+    /**
+     * The auto's rpm sits well inside the built hood's shared window, not at its edge: at least a
+     * quarter of the window's width from each end, so a little real-world speed sag still scores.
+     * Fails at the 22 deg hood's 2800 rpm (208 in/s, 2 in/s from the 206 edge of 18 deg's 206-214).
+     */
+    @Test
+    void theAutosShotIsNearTheMiddleOfTheBuiltHoodsWindow() {
+        double speed = ShotModel.exitSpeed(V2Constants.AUTO_SHOOTER_RPM);
+        int[] w = sharedWindow(V2Constants.HOOD_MIN_DEG);
+        assertTrue(w != null, "no shared window at the built hood");
+        double margin = (w[1] - w[0]) / 4.0;
+        assertTrue(speed - w[0] >= margin && w[1] - speed >= margin,
+                String.format(Locale.ROOT, "%.1f in/s is within %.1f in/s of the %d-%d window's edge", speed, margin, w[0], w[1]));
+    }
+
     /** A ball fired well short of the window falls short: the sweep's 'seats' can say no. */
     @Test
     void aSlowBallDoesNotSeat() {

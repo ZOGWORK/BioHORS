@@ -153,11 +153,10 @@ public final class V2Constants {
      *  hood's angle. (V1's fixed hood was 15 deg, MEASURED FROM CAD, and could not reach from the
      *  wall; V2's servo hood was 22 deg at its lowest.) */
     public static double HOOD_MIN_DEG = 18.0;
-    /** Hood servo position for the auto's shot, if a hood servo goes back on: 0 = HOOD_MIN_DEG. SET FROM
-     *  SIM (V2HoodSweepTest, physics, 2026-12-03): the whole auto scores 16 from 22 to 30 deg and
-     *  from 32 deg on no one speed seats from every spot; 24 deg has the widest window. 22 deg is
-     *  used because it is servo position 0, the only hood setting whose angle is known until the
-     *  hood's travel (BioHorsV2Sim.HOOD_TRAVEL_DEG) is measured. */
+    /** Hood servo position for the auto's shot, if a hood servo goes back on: 0 = HOOD_MIN_DEG,
+     *  the auto's angle. SET FROM SIM (V2HoodSweepTest, physics): position 0 is used because the
+     *  hood's travel per servo unit (BioHorsV2Sim.HOOD_TRAVEL_DEG, PLACEHOLDER) is not measured, so
+     *  no other position has a known angle. */
     public static double HOOD_AUTO_POS = 0.0;
     /** One dpad up press in V2TeleOp raises the hood this much (servo units; X puts it back to
      *  HOOD_AUTO_POS). SET BY HAND (2026-12-06): a step size for the driver, not a measured angle;
