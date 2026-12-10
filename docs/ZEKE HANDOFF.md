@@ -17,7 +17,10 @@ kept only because its sim tests still use it. **Edit V2 code unless told otherwi
 3. **Review gate.** Loopy (`loopyreviews-bot`) reviews every PR. Fix each finding, reply on its thread, resolve the
    thread, comment `@loopyreviews-bot review` to re-run. Merge only when Loopy's summary comment says **5/5** and its
    "last reviewed `<sha>`" is the PR's current head. If Loopy says "could not finish" repeatedly, ask the user before
-   using the self-review fallback (`C:\Users\mksus\StudioProjects\control-scout\.claude\self-review-gate-2026-11-14.md`).
+   using the **self-review fallback**: four fresh reviewers on the PR's diff (two checking `AGENTS.md` rules, two
+   hunting bugs), every finding checked against the code and fixed, the full test suite run on the exact head commit,
+   then merge with `gh pr merge --match-head-commit <sha>` only when that scores "SELF-REVIEW 5/5" (never call it
+   Loopy's score). Go back to Loopy as the gate as soon as it reviews again.
 4. **Run the tests after every change** (section 3). Say so plainly if you did not.
 5. **Every number carries a provenance label** in a comment: `MEASURED`, `MEASURED FROM CAD`, `SET BY HAND`, `SPEC`,
    `NEEDS MEASUREMENT`, `CARRIED OVER`, `PLACEHOLDER`, `APPROX`, `SET FROM SIM`, `SET FROM EDITOR`,
@@ -76,8 +79,10 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 ./gradlew.bat :TeamCode:assembleDebug                                       # the robot APK
 ```
 
-In PowerShell use `.\gradlew.bat`. Reports: `TeamCode/build/reports/tests/testDebugUnitTest/index.html`. Seven tests
-are `@Disabled` on purpose (retired V1 autos and others); that is the expected baseline, 0 failures.
+In PowerShell use `.\gradlew.bat`. Reports: `TeamCode/build/reports/tests/testDebugUnitTest/index.html`. The expected
+baseline is 0 failures. Three tests are `@Disabled` on purpose (the retired V1 autos: one in
+`StateMachineAutoMatchTest`, two in `ZenithAutoMatchTest`); a few more report as skipped because they only run on
+request (`assumeTrue`, e.g. `PocketAimTest`'s sweep).
 
 Sim outputs (gitignored, under `TeamCode/build/sim/` or `build/sim/`): `v2-auto-<alliance>.trace.csv` (one line a
 tick), `v2-auto-<alliance>-physics.rlog` (open in AdvantageScope with the `Robot_BioHORS_V2` model).
@@ -150,13 +155,17 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 - `goSmooth(path, f)` (park leg only) also brakes early (`PARK_DECEL_CONSTRAINT` 30, SET FROM SIM) so the robot
   stops on the park spot instead of overshooting about 5 in and backing up.
 - `curve(controls, end)` = Bezier from where the robot is, through the RED control points, to the RED end.
-- `mechanisms()` runs every loop: turret aims at the up cell, intake runs all auto, transfer feeds only while firing,
-  gate open only while firing.
+- `mechanisms()` runs every loop: turret aims at the up cell, and the intake **and the transfer run all auto** (the
+  transfer at `TRANSFER_INTAKE_POWER` between volleys, pushing pollen against the closed gate; `feed()` while firing).
+  Only the gate is firing-only: open for a volley, closed the rest of the time. Everything stops in `DONE`.
 - A volley (`volley()`) waits until **all** of: path finished, robot inside `V2ShootingZone` for the up cell,
   flywheel at target, turret on target. Then it feeds for `4 x FEED_S_PER_PIECE + FEED_EXTRA_S` (ScoreCommand).
   If not ready within `VOLLEY_WAIT_S + SPINUP_TIMEOUT_S` it is skipped (counted in `volleysSkipped`).
 - The auto tracks the hive: after 3 pollen into a cell with nectar, or 8 into an empty one, the hive tips and
-  `upCell` switches. The order of volleys therefore decides which cell each one aims at.
+  `upCell` switches. The order of volleys therefore decides which cell each one aims at. A **skipped** volley adds
+  nothing and switches nothing, so every later volley shifts: after a skipped preload volley, `SHOOT_GARDEN` still
+  aims at the south cell and `SHOOT_FLOWER` is no longer tip 2. The cells and tips in table 6.2 assume no volley was
+  skipped.
 
 ### 6.2 The route, state by state (RED)
 
@@ -186,8 +195,12 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 
 - `LEAVE_FOR_WEST_FLOWER_BY_S` 19.0: after tip 2, go to flower 0 only if the clock is at or under this; else park.
 - `SKIP_LAST_VOLLEY_AFTER_S` 26.0: leaving flower 1 after this skips the tip-2 volley and parks.
-- `SKIP_WEST_VOLLEY_AFTER_S` 27.5: reaching the south spot after this skips the last volley.
-- `PARK_IF_BEFORE_S` 26.5: park after the last volley only if there is this much time.
+- `SKIP_WEST_VOLLEY_AFTER_S` 27.5: reaching the south spot after this skips the last volley **and the park**:
+  `TO_SOUTH_SPOT` goes straight to `DONE`, so the robot ends at `SCORE_SOUTH`.
+- `PARK_IF_BEFORE_S` 26.5: after the last volley, `TO_PARK` only if the clock is at or under this; else `DONE`
+  where it stands.
+- So table 6.2's straight sequence has early exits: `SHOOT_FLOWER` -> `TO_PARK` (late for flower 0),
+  `WAIT_FLOWER` -> `TO_PARK` (late for tip 2), and `TO_SOUTH_SPOT` or `SHOOT_WEST` -> `DONE` (no time to park).
 - Speeds: `DRIVE_SPEED` 1.0, `LANE_SPEED` 0.85, `SWEEP_SPEED` 0.35, `PICKUP_SPEED` 0.25. Waits: `FLOWER_WAIT_S`
   1.2, `COLLECT_FLOWER_TIMEOUT_S` 1.5, `VOLLEY_WAIT_S` 2.0 (PLACEHOLDER).
 
@@ -217,8 +230,10 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 **Add, remove or reorder a step**:
 - Add/remove/reorder entries in `enum State` (order = the default sequence), give each an `enter()` case and, if it
   does not end with "path done", a `run()` case. Fix every explicit `enter(State.X)` jump.
-- Update `V2AutoMatchTest`'s expected state list (`expected`) to the new sequence, and the volley count if it changes
-  (16 scored and 2 tips are hard requirements of the current test: change them only if the user changes the plan).
+- `V2AutoMatchTest` builds its expected state sequence from `TwoTipV2Auto.State.values()` at run time, so a new,
+  removed or reordered state is expected automatically: there is no hand-written list to edit. It does require every
+  state to run, in order, so a state that only some runs reach breaks it. 16 scored and 2 tips are hard
+  requirements of the test: change them only if the user changes the plan.
 - Re-check timing: the run must finish (`DONE`) before 30 s; the test prints when each state started.
 
 **Change a chained leg**: edit the leg inside the `followChain(...)` call in `enter()`. If you move the join point
