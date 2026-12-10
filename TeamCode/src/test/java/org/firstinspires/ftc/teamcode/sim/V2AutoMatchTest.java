@@ -40,6 +40,10 @@ class V2AutoMatchTest {
     static final double AUTO_PERIOD_S = 30.0;
     static final double TICK_S = OpModeRunner.DEFAULT_TICK_SECONDS;
     static final double PARKED_WITHIN_IN = 2.0;   // SET BY HAND: the follower's end tolerance, with margin
+    /** A chained leg is entered at least this fast, in/s. SET BY HAND: well above a stop (2-3 in/s). */
+    static final double MIN_CHAIN_SPEED_IN_PER_S = 10.0;
+    /** After the park leg ends the robot settles within this, inches. SET BY HAND: without the park braking it was 9.1. */
+    static final double MAX_MOVE_AFTER_PARK_IN = 2.5;
     /** V2's flower mech is V1's (its servos sit where V1's did, CAD): frame front, bar tip, inches. */
     static final double FRAME_FRONT_IN = 9.89;    // MEASURED FROM CAD
     static final double BAR_TIP_IN = 14.19;       // APPROX: V1's bar tip (BiobuzzMatch.FLOWER_BAR_TIP_IN)
@@ -54,8 +58,17 @@ class V2AutoMatchTest {
         Path rlog;
         List<String> states = new ArrayList<>();
         List<Double> stateStarts = new ArrayList<>();
+        /** Drive-centre speed, in/s, on the tick each state started (0 for the first). */
+        List<Double> stateStartSpeeds = new ArrayList<>();
+        /** How far the drive centre moved after the park leg ended (DONE), inches. */
+        double movedAfterParkIn;
         double[] end;
         String report;
+
+        double speedEntering(String state) {
+            int i = states.indexOf(state);
+            return i < 0 ? Double.NaN : stateStartSpeeds.get(i);
+        }
 
         double doneAt() {
             int i = states.indexOf("DONE");
@@ -107,6 +120,15 @@ class V2AutoMatchTest {
                     + run.match.barUpIntoFlower());
             assertTrue(run.match.unintendedContacts().isEmpty(), "contact: " + run.match.unintendedContacts() + "\n" + run.report);
             assertEquals(0, run.match.missed(), "missed shots: " + run.match.missLog() + "\n" + run.report);
+            // Smooth driving: the chained legs flow into each other instead of stopping (unchained,
+            // the robot was down to 2-3 in/s at each), and the park leg stops on the spot instead
+            // of overshooting and backing up (without the park braking it moved 9.1 in after arriving).
+            for (String chained : new String[] {"SWEEP_GARDEN", "TO_NORTH"}) {
+                assertTrue(run.speedEntering(chained) > MIN_CHAIN_SPEED_IN_PER_S, String.format(Locale.ROOT,
+                        "stopped before %s: %.1f in/s%n%s", chained, run.speedEntering(chained), run.report));
+            }
+            assertTrue(run.movedAfterParkIn < MAX_MOVE_AFTER_PARK_IN, String.format(Locale.ROOT,
+                    "moved %.1f in after the park leg ended (overshoot and back)%n%s", run.movedAfterParkIn, run.report));
         }
 
         List<RlogDecodedCompare.Mismatch> diff = RlogDecodedCompare.compare(red1.rlog, red.rlog);
@@ -172,6 +194,7 @@ class V2AutoMatchTest {
         r.match = match;
         r.rlog = rlog;
         double[] time = {0};
+        double[] last = {start.x(), start.y()};
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(trace, StandardCharsets.UTF_8))) {
             out.println("t,x,y,h,turretDeg,barPos,gateOpen,shooterRpm,held,scored,tips,upNorth,state,pollen");
             OpMode.blackboard.clear();
@@ -189,9 +212,15 @@ class V2AutoMatchTest {
                         Object s = OpMode.blackboard.get(TwoTipV2Auto.STATE_KEY);
                         if (s != null) Logger.recordOutput("Auto/State", (String) s);
                         Logger.recordOutput("Turret/deg", sim.turretDeg());
+                        double stepIn = Math.hypot(sim.drivePlant.getX() - last[0], sim.drivePlant.getY() - last[1]);
+                        last[0] = sim.drivePlant.getX();
+                        last[1] = sim.drivePlant.getY();
                         if (s != null && (r.states.isEmpty() || !r.states.get(r.states.size() - 1).equals(s))) {
                             r.states.add((String) s);
                             r.stateStarts.add(time[0]);
+                            r.stateStartSpeeds.add(stepIn / dt);
+                        } else if ("DONE".equals(s)) {
+                            r.movedAfterParkIn += stepIn;
                         }
                         StringBuilder pollen = new StringBuilder();
                         for (double[] p : match.pollenNow()) {

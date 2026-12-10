@@ -227,7 +227,9 @@ the wrong reason costs the team more than a plain stop does.
   back 7.02 in from the drive centre, turret pivot 0.21 in behind it, Pinpoint pods MEASURED by the Pedro Pinpoint Tuner
   (2026-12-06): xPodOffset -4.683, yPodOffset +0.589 in, Y pod REVERSED (`pedro/Constants`; the CAD had guessed the pods the other way round).
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
-  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 26.4 s; one Pedro Bezier per leg,
+  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 28.6 s (sim); the start turn runs on into the garden sweep,
+  and the corner turn-out on up to flower 1, as two chained paths with no stop between (the test
+  checks it), and the park leg brakes early so it stops on the spot (`PARK_DECEL_CONSTRAINT`); one Pedro Bezier per leg,
   each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
   it lines up square to flower 1 and fires both north volleys from that one spot (turret about
   -164 deg: its travel is the servo's full -190..+110, `V2Constants`), backing straight out of the flower for tip 2;
