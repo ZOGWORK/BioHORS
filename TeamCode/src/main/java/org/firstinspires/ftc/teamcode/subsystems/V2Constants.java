@@ -194,6 +194,9 @@ public final class V2Constants {
     public static double LIGHT_WHITE = 1.0;
     /** How long the READY flash lasts, seconds. SET BY HAND: long enough to catch from the corner of an eye. */
     public static double LIGHT_READY_FLASH_S = 0.3;
+    /** Sound cues in V2TeleOp (utilities/RobotSounds, beside each rumble). SET BY HAND (the team,
+     *  2026-12-09): on. Off = no sound loaded or played. */
+    public static boolean SOUNDS_ON = true;
     /** Turret reset: blue this many times, then back to purple / green. SET BY HAND (the team). */
     public static int LIGHT_BLINK_COUNT = 3;
     public static double LIGHT_BLINK_ON_S = 0.15;   // PLACEHOLDER: change if it is hard to see

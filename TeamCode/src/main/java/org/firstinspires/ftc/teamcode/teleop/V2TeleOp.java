@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
 import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
 import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
+import org.firstinspires.ftc.teamcode.utilities.RobotSounds;
 
 import java.util.List;
 import java.util.Locale;
@@ -88,6 +89,8 @@ import java.util.Locale;
  *     end (EndgameAlerts, timed from PLAY), and a countdown on the Shot line.
  *   - LOW BATTERY (LowBatteryWarning) and SLOW LOOP (MainHorsTeleOp.SLOW_LOOP_MS) on the Shot line.
  *   - INIT shows the pre-match check (PreMatchCheck, V2 lines) and the Pinpoint's status in words.
+ *   - Sounds (RobotSounds, V2Constants.SOUNDS_ON), each with its rumble: power-up at PLAY, READY,
+ *     four aboard, shooter fault, X reset, endgame, final warning, low battery.
  * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up);
  * A switches the flower bar tuning between its stowed and down positions (the bar goes there), and
  * dpad up / down move that one back or up / forward or lower (V2Constants.FLOWER_BAR_STOWED, _DOWN);
@@ -131,6 +134,8 @@ public class V2TeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
+        RobotSounds sounds = new RobotSounds(hardwareMap);
+        sounds.preload();   // in INIT, so the first cue does not lag a loop
         Localizer localizer = Constants.createLocalizer(hardwareMap);
         PoseSanity poseSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
         // The robot's field velocity for the moving-shot lead, smoothed and clamped as on V1.
@@ -188,6 +193,7 @@ public class V2TeleOp extends LinearOpMode {
             robot.stop();
             return;
         }
+        sounds.play(RobotSounds.POWER_UP);
         // Never start the match with the bar left down from tuning it in INIT.
         if (robot.flowerBar != null) robot.flowerBar.setDown(false);
 
@@ -214,6 +220,7 @@ public class V2TeleOp extends LinearOpMode {
         VolleySequence volley = new VolleySequence();
         EndgameAlerts alerts = new EndgameAlerts();
         LowBatteryWarning battery = new LowBatteryWarning();
+        boolean lowBatteryLast = false;
         ElapsedTime xHold = new ElapsedTime();
         boolean xArmed = false;
         // Edge detectors start at the buttons' state at PLAY, so a button still held is not a press.
@@ -285,6 +292,7 @@ public class V2TeleOp extends LinearOpMode {
                 poseSanity.reset();   // the driver has put the pose right: trust it again
                 nudgeDeg = 0.0;
                 robot.lights.blinkBlue();
+                sounds.play(RobotSounds.RESET);
                 gamepad1.rumble(120);
                 gamepad2.rumble(120);
             }
@@ -346,6 +354,7 @@ public class V2TeleOp extends LinearOpMode {
             // ----- Shooter fault: no feeding into a flywheel whose speed nobody can read -----
             boolean shooterFault = robot.shooter.encoderFault();
             if (shooterFault && !faultLast) {
+                sounds.play(RobotSounds.ERROR);
                 gamepad1.rumble(1.0, 0.0, 1000);   // left side only: unlike every other cue
                 gamepad2.rumble(1.0, 0.0, 1000);
             }
@@ -403,6 +412,7 @@ public class V2TeleOp extends LinearOpMode {
                     && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
             if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
                 robot.lights.flashWhite();
+                sounds.play(RobotSounds.READY);
                 gamepad1.rumble(200);
                 gamepad2.rumble(200);
                 sinceReadyCue.reset();
@@ -412,6 +422,7 @@ public class V2TeleOp extends LinearOpMode {
 
             boolean full = robot.intakeFull.isFull();
             if (full && !wasFull) {
+                sounds.play(RobotSounds.FULL);
                 gamepad1.rumble(300);
                 gamepad2.rumble(300);
             }
@@ -420,13 +431,17 @@ public class V2TeleOp extends LinearOpMode {
             // ----- Match cues and the battery -----
             EndgameAlerts.Cue cue = alerts.update(sincePlay.seconds());
             if (cue == EndgameAlerts.Cue.ENDGAME) {
+                sounds.play(RobotSounds.ENDGAME);
                 gamepad1.rumbleBlips(3);
                 gamepad2.rumbleBlips(3);
             } else if (cue == EndgameAlerts.Cue.FINAL_WARNING) {
+                sounds.play(RobotSounds.FINAL_WARNING);
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }
             battery.update(robot.batteryVolts(), dt);
+            if (battery.low() && !lowBatteryLast) sounds.play(RobotSounds.LOW_BATTERY);
+            lowBatteryLast = battery.low();
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 
             // ----- Telemetry -----
