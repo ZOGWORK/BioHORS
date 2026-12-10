@@ -1,6 +1,6 @@
 # BioHORS handoff: everything an agent needs to change this robot's code
 
-Written 2026-12-09 from `main` (after #102: chained legs, early-braking park). Read this first, then `AGENTS.md` (repo root), which holds the
+Written 2026-12-09 from `main` after #102, #103 and #105 (chained legs, fixed 18 deg hood, 2830 rpm, boot sounds). Read this first, then `AGENTS.md` (repo root), which holds the
 hard rules for SimLoop sim tests. When the two disagree, the code is the truth: check it.
 
 The team: HORS (ZOGWORK org), FTC season 2026-27, game **BIOBUZZ**. The robot is the **V2 robot**. Everything
@@ -47,7 +47,8 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
   opmodes/     ChooseAlliance (run before the auto), SystemsCheck (pit check), TurretMesh (gear meshing)
   tuning/      V2ShooterAutoTune ("V2 AutoTune Shooter"), shooter tuners
   utilities/   RlogTelemetry (match log to /sdcard/FIRST/PsiKit/*.rlog), EndgameAlerts, LowBatteryWarning,
-               PreMatchCheck
+               PreMatchCheck, BootSounds (the team's start-up and Driver Station connect sounds, WAVs in
+               TeamCode/src/main/res/raw; no OpMode plays a sound)
   zenith/      V1 Zenith autos; ScoreCommand holds the volley timing constants the V2 auto also uses
 TeamCode/src/test/java/org/firstinspires/ftc/teamcode/
   sim/         BioHorsV2Sim (V2 fake hardware + physics), BiobuzzMatch / BiobuzzHive / BiobuzzPhysicsWorld
@@ -115,14 +116,14 @@ reversed, in `pedro/Constants`).
 | `gate` | one gate servo, open 0.7 / closed 0.0 | `GateController` |
 | `flowerLeft` `flowerRight` | flower bar (stowed 1.0, down 0.1) | `FlowerBarController` |
 | `lightLeft` `lightRight` | goBILDA RGB lights | `IndicatorLights` |
-| `hood` | **disabled** (`V2Constants.HOOD_ENABLED = false`, servo removed) | `BioHorsV2Robot.setHood` |
+| `hood` | **no servo**: a FIXED hood at `HOOD_MIN_DEG` 18 deg from vertical (SET FROM SIM, NEEDS MEASUREMENT on the built part); `HOOD_ENABLED = false` | `BioHorsV2Robot.setHood` does nothing |
 
 Hardware names must match the Robot Controller configuration **and** the fakes in `BioHorsV2Sim`. Change both or
 neither.
 
 Shooting: the turret aims at the alliance's up cell every loop, so the chassis never turns to shoot. A shot fires
 when the gate opens with the flywheel at speed and the turret on target. Auto flywheel: `V2Constants.AUTO_SHOOTER_RPM`
-= 2800 (SET FROM SIM). The hopper holds 4 (`HOPPER_CAPACITY`).
+= 2830 (SET FROM SIM, one speed that scores from all three auto spots with the 18 deg hood). The hopper holds 4 (`HOPPER_CAPACITY`).
 
 ---
 
@@ -288,7 +289,8 @@ and `.claude/skills/write-a-sim-test`.
   turn (that is why `TO_GARDEN`'s first control point goes straight up).
 - The shooting zone is checked at the **stopped** pose, so a spot near a zone edge can pass in a test and fail on the
   robot when the follower stops an inch off. Keep spots a few inches inside.
-- The hood is off in code; do not rely on `setHood` doing anything.
+- There is no hood servo: the hood is fixed at 18 deg. `setHood` and the teleop's hood buttons do nothing. If you
+  change `HOOD_MIN_DEG` or `AUTO_SHOOTER_RPM`, re-run `V2HoodSweepTest` and `V2AutoMatchTest` (physics).
 - OnBotJava files left on the Control Hub break Sloth hot-reload ("Fatal class locating error"); delete them on the
   hub, reinstalling does not clear them.
 - The V1 tests that are `@Disabled` stay disabled: V1 is retired.
