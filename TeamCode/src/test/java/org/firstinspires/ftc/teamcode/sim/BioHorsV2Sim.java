@@ -100,8 +100,8 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final FakeServo hood = new FakeServo();
     public final FakeServo flowerLeft = new FakeServo();
     public final FakeServo flowerRight = new FakeServo();
-    public final FakeServo lightLeft = new FakeServo();
-    public final FakeServo lightRight = new FakeServo();
+    /** One PWM output drives the entire daisy chain. */
+    public final FakeServo light = new FakeServo();
     public final FakeVoltageSensor battery = new FakeVoltageSensor(12.0);
     public final MecanumDrivePlant drivePlant;
     public final PositionalServoPlant gatePlant;
@@ -132,8 +132,8 @@ public final class BioHorsV2Sim implements MatchRobot {
         hardwareMap.register(V2Constants.HOOD_NAME, hood);
         hardwareMap.register(MechanismConstants.FLOWER_BAR_LEFT_NAME, flowerLeft);
         hardwareMap.register(MechanismConstants.FLOWER_BAR_RIGHT_NAME, flowerRight);
-        hardwareMap.register(V2Constants.LIGHT_LEFT_NAME, lightLeft);
-        hardwareMap.register(V2Constants.LIGHT_RIGHT_NAME, lightRight);
+        // Literal wiring name: changing the robot lookup must not silently change this fixture.
+        hardwareMap.register("light", light);
         hardwareMap.register("battery", battery);
         drivePlant = new MecanumDrivePlant(driveMotors, DRIVETRAIN);
         gatePlant = new PositionalServoPlant(gate, BioHorsSim.GATE);

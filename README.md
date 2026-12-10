@@ -13,6 +13,22 @@ whole robot.
 
 The MainHORS teleop with odometry aim, and a Zenith-planned 2-tip pollen auto, both tested in SimLoop.
 
+## V2 indicator light wiring
+
+The V2 robot's two goBILDA RGB indicator lights are daisy-chained to **one servo port**.
+Configure only that port as a **Servo named `light`** (lowercase); remove the old
+`lightLeft` / `lightRight` entries. Both physical lights receive the same power and PWM
+signal and always show the same color. Keep the default servo PWM range (600–2400 µs).
+This applies to **V2 TeleOp**, **V2 Two Tip**, and **Systems Check**.
+
+Teleop: purple normally, green when the intake detects a full hopper, white briefly
+when the shot becomes ready, red for a shooter/pose fault, and three blue blinks on
+hold-X reset. Auto: purple normally, green when full, white briefly as each volley
+starts, and red for a shooter encoder fault or a Pinpoint/invalid-pose fault.
+Systems Check cycles red, green, blue, purple, white, then off across the chain.
+
+Wiring reference: [goBILDA RGB Indicator Light](https://www.gobilda.com/rgb-indicator-light-pwm-controlled/).
+
 ## OpModes
 
 | OpMode | File | What it does |

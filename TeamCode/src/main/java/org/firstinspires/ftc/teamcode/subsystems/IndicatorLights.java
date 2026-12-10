@@ -6,18 +6,18 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import java.util.function.Supplier;
 
 /**
- * The V2 robot's two goBILDA RGB indicator lights. A light reads a servo signal and turns it into
- * a colour, so each is configured and driven as a plain Servo. Both always show the same colour,
+ * The V2 robot's daisy-chained goBILDA RGB indicator lights. The chain shares one PWM signal
+ * and one plain Servo named light in the hardware map. Every light shows the same colour,
  * the first of these that applies:
  *   BLUE x3 blink .. the turret is resetting (started by {@link #blinkBlue()})
- *   RED ............ something stops the shot: a shooter fault or an invalid pose ({@link #setFault})
+ *   RED ............ a shooter fault or an invalid pose ({@link #setFault})
  *   WHITE flash .... the shot just became READY ({@link #flashWhite()}, LIGHT_READY_FLASH_S)
  *   GREEN .......... four pollen aboard (the intake current says FULL)
  *   PURPLE ......... otherwise (fewer than four pollen, or not known yet)
  */
 public class IndicatorLights {
 
-    private final Servo[] lights;
+    private final Servo light;
     private final ElapsedTime blinkTimer;
     private final ElapsedTime flashTimer;
     private boolean blinking = false;
@@ -25,13 +25,13 @@ public class IndicatorLights {
     private boolean fault = false;
     private double shown = Double.NaN;
 
-    public IndicatorLights(Servo... lights) {
-        this(ElapsedTime::new, lights);
+    public IndicatorLights(Servo light) {
+        this(ElapsedTime::new, light);
     }
 
     /** With a timer factory (tests pass a simulated clock). */
-    public IndicatorLights(Supplier<ElapsedTime> timers, Servo... lights) {
-        this.lights = lights;
+    public IndicatorLights(Supplier<ElapsedTime> timers, Servo light) {
+        this.light = light;
         this.blinkTimer = timers.get();
         this.flashTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
@@ -47,7 +47,7 @@ public class IndicatorLights {
         return blinking;
     }
 
-    /** Red while true: set every loop by the teleop (the auto never sets it). */
+    /** Red while true: set by teleop and auto when the shooter or pose is faulted. */
     public void setFault(boolean fault) {
         this.fault = fault;
     }
@@ -81,7 +81,7 @@ public class IndicatorLights {
         show(full ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 
-    /** The servo position both lights were last given. */
+    /** The PWM position last sent to the whole light chain. */
     public double shownPosition() {
         return shown;
     }
@@ -89,6 +89,6 @@ public class IndicatorLights {
     private void show(double position) {
         if (position == shown) return;   // one hub write per change, not per loop
         shown = position;
-        for (Servo light : lights) light.setPosition(position);
+        light.setPosition(position);
     }
 }

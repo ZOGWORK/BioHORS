@@ -23,7 +23,7 @@ class SystemsCheckSimTest {
     static final double RED = 0.277, GREEN = 0.5, BLUE = 0.611, PURPLE = 0.722, WHITE = 1.0;
     static final double GATE_OPEN = 0.7;
 
-    /** The last Driver Hub screen, and per tick: gate, light left, light right, turret deg, shooter rpm. */
+    /** The last Driver Hub screen, and per tick: gate, light chain, turret deg, shooter rpm. */
     static final class Run {
         final List<String> lastScreen;
         final List<double[]> ticks;
@@ -44,13 +44,13 @@ class SystemsCheckSimTest {
         // The watched steps really moved: the gate opened, and each colour was shown.
         assertTrue(r.ticks().stream().anyMatch(t -> Math.abs(t[0] - GATE_OPEN) < 1e-9), "the gate opened");
         for (double c : new double[] {RED, GREEN, BLUE, PURPLE, WHITE}) {
-            assertTrue(r.ticks().stream().anyMatch(t -> Math.abs(t[1] - c) < 1e-9 && Math.abs(t[2] - c) < 1e-9),
-                    "both lights showed " + c);
+            assertTrue(r.ticks().stream().anyMatch(t -> Math.abs(t[1] - c) < 1e-9),
+                    "light chain showed " + c);
         }
-        assertTrue(r.ticks().stream().anyMatch(t -> t[3] > 80.0), "the turret swung left");
-        assertTrue(r.ticks().stream().anyMatch(t -> t[3] < -80.0), "the turret swung right");
+        assertTrue(r.ticks().stream().anyMatch(t -> t[2] > 80.0), "the turret swung left");
+        assertTrue(r.ticks().stream().anyMatch(t -> t[2] < -80.0), "the turret swung right");
         double[] last = r.ticks().get(r.ticks().size() - 1);
-        assertEquals(0.0, last[4], 50.0, "the shooter is stopped at the end: " + last[4]);
+        assertEquals(0.0, last[3], 50.0, "the shooter is stopped at the end: " + last[3]);
     }
 
     @Test
@@ -81,8 +81,7 @@ class SystemsCheckSimTest {
                 .activeTicks(ACTIVE_TICKS)
                 .eachTick(dt -> {
                     sim.step(dt);
-                    ticks.add(new double[] {sim.gate.getPosition(), sim.lightLeft.getPosition(),
-                            sim.lightRight.getPosition(), sim.turretDeg(), sim.shooterRpm()});
+                    ticks.add(new double[] {sim.gate.getPosition(), sim.light.getPosition(), sim.turretDeg(), sim.shooterRpm()});
                 })
                 .run();
         List<List<String>> screens = result.telemetry().transmissions();

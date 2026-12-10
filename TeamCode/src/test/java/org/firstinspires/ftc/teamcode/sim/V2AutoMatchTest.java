@@ -62,6 +62,7 @@ class V2AutoMatchTest {
         List<Double> stateStartSpeeds = new ArrayList<>();
         /** How far the drive centre moved after the park leg ended (DONE), inches. */
         double movedAfterParkIn;
+        int whiteFlashes;
         double[] end;
         String report;
 
@@ -111,6 +112,7 @@ class V2AutoMatchTest {
             double toHiveSide = run == red ? 0.0 : Math.PI;
             assertTrue(Math.abs(Math.IEEEremainder(run.end[2] - toHiveSide, 2 * Math.PI)) < Math.toRadians(10),
                     "not facing the hive's side at the end: " + java.util.Arrays.toString(run.end));
+            assertEquals(4, run.whiteFlashes, "one white light-chain flash per volley\n" + run.report);
             assertTrue(run.match.feedTicks() > 0, "the gate never opened\n" + run.report);
             assertTrue(run.match.offSpotGateOpens().isEmpty(), "gate opened outside a shooting zone: "
                     + run.match.offSpotGateOpens() + "\n" + run.report);
@@ -150,6 +152,7 @@ class V2AutoMatchTest {
             Run r = run(a, "physics", true);
             System.out.print("PHYSICS" + r.report);
             assertTrue(r.match.physics());
+            assertEquals(4, r.whiteFlashes, a + " physics: one white light-chain flash per volley");
             assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
             assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
             assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
@@ -195,6 +198,7 @@ class V2AutoMatchTest {
         r.rlog = rlog;
         double[] time = {0};
         double[] last = {start.x(), start.y()};
+        boolean[] wasWhite = {false};
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(trace, StandardCharsets.UTF_8))) {
             out.println("t,x,y,h,turretDeg,barPos,gateOpen,shooterRpm,held,scored,tips,upNorth,state,pollen");
             OpMode.blackboard.clear();
@@ -208,6 +212,12 @@ class V2AutoMatchTest {
                     .eachTick(dt -> {
                         sim.step(dt);
                         match.step(dt);
+                        // SPEC (goBILDA chart): white is PWM position 1.0. Observe the actual
+                        // single output, independently of the auto's state or flash requests.
+                        boolean white = sim.light.getPosition() == 1.0;
+                        if (white && !wasWhite[0]) r.whiteFlashes++;
+                        wasWhite[0] = white;
+                        Logger.recordOutput("Lights/position", sim.light.getPosition());
                         time[0] += dt;
                         Object s = OpMode.blackboard.get(TwoTipV2Auto.STATE_KEY);
                         if (s != null) Logger.recordOutput("Auto/State", (String) s);
