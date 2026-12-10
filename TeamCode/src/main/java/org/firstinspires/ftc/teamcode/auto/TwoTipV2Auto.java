@@ -54,7 +54,7 @@ public class TwoTipV2Auto extends LinearOpMode {
     public static double SWEEP_SPEED = 0.35;         // SET FROM SIM: along the garden row, every pollen in
     public static double PICKUP_SPEED = 0.25;        // SET BY HAND (the team, V1): slower into the flower
     /** The park leg's Foresight maxDecelerationConstraint, so the robot brakes early and stops on the
-     *  park spot instead of overshooting it by about 5 in and backing up. SET FROM SIM (2026-12-08):
+     *  park spot instead of overshooting it by about 5 in and backing up (9.1 in of movement in all). SET FROM SIM (2026-12-08):
      *  any value from 0.5 to 60 gave the same sim run, 1000 braked harder; Pedro 3.0.2 does not
      *  document its units. Only the park leg uses it: on the other legs it cost about 2 s. */
     public static double PARK_DECEL_CONSTRAINT = 30.0;
