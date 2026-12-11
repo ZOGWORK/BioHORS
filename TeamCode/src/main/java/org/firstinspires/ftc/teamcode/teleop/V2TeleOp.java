@@ -94,8 +94,8 @@ import java.util.Locale;
  * the bar is stowed at PLAY.
  *
  * Daisy-chained indicator lights (one Servo named light, IndicatorLights): RED while a shooter fault or an invalid pose stops the
- * shot; one WHITE flash, with a short rumble on both pads, the moment the shot becomes READY (at
- * most once every READY_CUE_COOLDOWN_S); GREEN with four pollen aboard; PURPLE otherwise; BLUE
+ * shot; steady GREEN when READY, PURPLE otherwise. A short rumble on both pads marks READY
+ * (at most once every READY_CUE_COOLDOWN_S); BLUE
  * blinks on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
@@ -112,7 +112,7 @@ public class V2TeleOp extends LinearOpMode {
     public static double TURRET_NUDGE_STEP_DEG = 2.0;
     /** The nudge stops at this many degrees either way. SET BY HAND (the team, 2026-12-06; V1's was 10). */
     public static double TURRET_NUDGE_MAX_DEG = 20.0;
-    /** The READY flash and rumble come at most this often, seconds, so a speed wobbling at its
+    /** The READY rumble comes at most this often, seconds, so a speed wobbling at its
      *  tolerance does not stutter them. CARRIED OVER (V1's RUMBLE_COOLDOWN_S). */
     public static double READY_CUE_COOLDOWN_S = 1.2;
     // The pose change gives a velocity only across a loop this long, seconds (V1's guard).
@@ -401,11 +401,10 @@ public class V2TeleOp extends LinearOpMode {
             robot.updateMechanisms(false);
             volley.update(!shooterFault && robot.shooter.isAtTarget());
 
-            // ----- READY cue: one white flash and a short rumble as the shot becomes ready -----
+            // ----- READY cue: a short rumble as the shot becomes ready -----
             boolean ready = fullSpeed && !shooterFault && poseOk && reachable
                     && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
             if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
-                robot.lights.flashWhite();
                 gamepad1.rumble(200);
                 gamepad2.rumble(200);
                 sinceReadyCue.reset();
@@ -431,8 +430,7 @@ public class V2TeleOp extends LinearOpMode {
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }
-            robot.lights.updateTeleop(full, intaking && !outtaking && !firing,
-                    fullSpeed && !shooterOff && !ready, shooterFault, !poseOk, sincePlay.seconds());
+            robot.lights.updateTeleop(ready, shooterFault, !poseOk, sincePlay.seconds());
             battery.update(robot.batteryVolts(), dt);
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 

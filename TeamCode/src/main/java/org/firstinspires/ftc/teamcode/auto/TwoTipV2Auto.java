@@ -362,7 +362,6 @@ public class TwoTipV2Auto extends LinearOpMode {
                     && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
             if (ready) {
                 firing = true;
-                robot.lights.flashWhite();
                 volleyTimer.reset();
             } else if (volleyTimer.seconds() >= VOLLEY_WAIT_S + ScoreCommand.SPINUP_TIMEOUT_S) {
                 volleysSkipped++;

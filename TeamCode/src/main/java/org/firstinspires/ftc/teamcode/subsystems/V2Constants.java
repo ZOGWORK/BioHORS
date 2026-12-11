@@ -36,8 +36,8 @@ public final class V2Constants {
     // NEEDS MEASUREMENT: run each on the robot and flip as needed.
     public static DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
     public static DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    /** MEASURED (the team, 2026-12-06): FORWARD spun the flywheel the wrong way on the robot. */
-    public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    /** SET BY HAND (the team, 2026-12-11): shooter must run FORWARD; transfer remains FORWARD. */
+    public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     // ===== Turret gearing =====
     // Two goBILDA torque servos, each with a big spur gear, both meshing ONE small pinion on a hex
@@ -195,13 +195,10 @@ public final class V2Constants {
     public static double LIGHT_OFF = 0.0;
     /** Shooter fault or an invalid pose (the turret cannot aim). SPEC. */
     public static double LIGHT_RED = 0.277;
-    /** The READY flash. SPEC. */
+    /** White for the manual Systems Check. SPEC. */
     public static double LIGHT_WHITE = 1.0;
-    /** SPEC (goBILDA chart): spin-up orange and endgame yellow. */
-    public static double LIGHT_ORANGE = 0.333;
+    /** SPEC (goBILDA chart): endgame yellow. */
     public static double LIGHT_YELLOW = 0.388;
-    /** How long the READY flash lasts, seconds. SET BY HAND: long enough to catch from the corner of an eye. */
-    public static double LIGHT_READY_FLASH_S = 0.3;
     /** Turret reset: blue this many times, then back to purple / green. SET BY HAND (the team). */
     public static int LIGHT_BLINK_COUNT = 3;
     public static double LIGHT_BLINK_ON_S = 0.15;   // PLACEHOLDER: change if it is hard to see

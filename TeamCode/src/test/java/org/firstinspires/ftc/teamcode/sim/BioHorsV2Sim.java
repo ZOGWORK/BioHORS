@@ -85,9 +85,8 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final FakeGoBildaPinpoint pinpoint = new FakeGoBildaPinpoint();
     public final FakeMotor intake = new FakeMotor(BioHorsSim.INTAKE_MAX_TICKS_PER_S, BioHorsSim.INTAKE_RESPONSE_PER_S);
     public final FakeMotor transfer = new FakeMotor(BioHorsSim.INTAKE_MAX_TICKS_PER_S, BioHorsSim.INTAKE_RESPONSE_PER_S);
-    /** +1 if the shooter shaft's positive rotation launches, -1 if its negative one does. MEASURED
-     *  on the robot (2026-12-06): -1, so the code runs the motor REVERSE. */
-    static final double SHOOTER_MOUNT_SIGN = -1.0;
+    /** SET BY HAND (the team, 2026-12-11): model FORWARD as launching; confirm on hardware. */
+    static final double SHOOTER_MOUNT_SIGN = 1.0;
     /** The V2 flywheel's top speed at full power, ticks/s. CALIBRATED FROM ROBOT (the V2 Auto-Tune's
      *  kF sweep, 2026-12-06: MechanismConstants.V2_SHOOTER.ffReferenceMaxTicksPerSec at 12 V), not the
      *  bare motor's 2800 SPEC: the flywheel's load slows it. */
@@ -237,9 +236,7 @@ public final class BioHorsV2Sim implements MatchRobot {
     static final double HOOD_TRAVEL_DEG = 20.0;
 
     public double shooterRpm() {
-        // The motor is mounted so that its shaft's NEGATIVE rotation launches (MEASURED, the team,
-        // 2026-12-06: FORWARD spun the flywheel the wrong way, so V2Constants.SHOOTER_DIRECTION is
-        // REVERSE). Positive here is the launching direction.
+        // Positive here is the requested launching direction, not a new physical measurement.
         return SHOOTER_MOUNT_SIGN * shooter.getPhysicalVelocityTicksPerSecond() * 60.0 / BioHorsSim.SHOOTER_TICKS_PER_REV;
     }
 
