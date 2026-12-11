@@ -199,10 +199,10 @@ public final class V2Constants {
     public static double LIGHT_WHITE = 1.0;
     /** SPEC (goBILDA chart): endgame yellow. */
     public static double LIGHT_YELLOW = 0.388;
-    /** Turret reset: blue this many times, then back to purple / green. SET BY HAND (the team). */
-    public static int LIGHT_BLINK_COUNT = 3;
-    public static double LIGHT_BLINK_ON_S = 0.15;   // PLACEHOLDER: change if it is hard to see
-    public static double LIGHT_BLINK_OFF_S = 0.15;  // PLACEHOLDER
+    /** SET BY HAND (the team, 2026-12-11): solid reset blue; retain the previous 0.9 s reset hold. */
+    public static double LIGHT_RESET_HOLD_S = 0.9;
+    /** SET BY HAND (the team, 2026-12-11): solid endgame yellow, same duration as the former cue. */
+    public static double LIGHT_ENDGAME_HOLD_S = 1.8;
 
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]. PLACEHOLDER. */

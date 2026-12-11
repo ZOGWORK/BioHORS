@@ -261,7 +261,7 @@ The class Javadoc is the authoritative control list. Summary, gamepad1:
 | Dpad down | shooter off / on (also cancels a volley) |
 | Dpad left / right | shooter full-speed rpm - / + |
 | Dpad up, tap X | hood up / back down (**inactive**: hood disabled) |
-| X (hold) | reset pose to the reset corner, clear nudge, centre turret, blue blinks |
+| X (hold) | reset pose to the reset corner, clear nudge, centre turret, a solid blue hold |
 
 Gamepad2 mirrors V1's second driver (see the Javadoc). In INIT: A picks flower bar stow/down, dpad up/down tunes it.
 Shooter idles at `SHOOTER_IDLE_RPM` 800 from PLAY and goes to full speed with pollen aboard. Guards: bad pose
@@ -323,3 +323,5 @@ and `.claude/skills/write-a-sim-test`.
 ## Update 2026-12-11
 
 The team corrected the intended motor: shooter FORWARD, transfer FORWARD (unchanged). PR #109 reversing transfer was closed unmerged. Teleop lights are now steady purple when empty/not ready and steady green when READY, with no collecting/spin-up colours or shooting flashes in teleop or auto. Non-shooting fault, reset, endgame, and pre-match cues remain; see `docs/POLLEN_CALIBRATION.md`.
+
+Light update 2026-12-11: all automatic blink patterns removed. Reset holds solid blue for 0.9 s; faults stay solid red; endgame/final warning hold yellow for 1.8 s. Normal purple/ready-green and manual Systems Check remain. See `docs/POLLEN_CALIBRATION.md`.

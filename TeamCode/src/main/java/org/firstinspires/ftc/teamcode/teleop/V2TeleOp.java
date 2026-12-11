@@ -62,7 +62,7 @@ import java.util.Locale;
  *                           (V2Constants.HOOD_ENABLED false), so dpad up and an X tap do nothing to it.
  *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
  *                           RESET_HOLD_S): the pose snaps to it, the nudge clears, the turret
- *                           centres, and both lights blink BLUE three times.
+ *                           centres, and both lights hold steady BLUE.
  *
  * Gamepad2 (the second driver), as V1's: B, Y, X, both bumpers, dpad down and right trigger do
  * what gamepad1's do. A (hold) is outtake. Left trigger: the flower bar is DOWN while it is pulled
@@ -96,7 +96,7 @@ import java.util.Locale;
  * Daisy-chained indicator lights (one Servo named light, IndicatorLights): RED while a shooter fault or an invalid pose stops the
  * shot; steady GREEN when READY, PURPLE otherwise. A short rumble on both pads marks READY
  * (at most once every READY_CUE_COOLDOWN_S); BLUE
- * blinks on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate
+ * holds on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
 @Configurable
@@ -271,7 +271,7 @@ public class V2TeleOp extends LinearOpMode {
             robot.drive.setDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x, scale);
 
             // ----- X held RESET_HOLD_S in the reset corner (the same spot as V1): the pose becomes
-            // the reset spot, the turret centres, and both lights blink blue three times. -----
+            // the reset spot, the turret centres, and both lights hold steady blue. -----
             boolean xNow = gamepad1.x || gamepad2.x;
             if (xNow && !xLast) {
                 xHold.reset();
@@ -287,7 +287,7 @@ public class V2TeleOp extends LinearOpMode {
                 velocityFilter.reset();
                 poseSanity.reset();   // the driver has put the pose right: trust it again
                 nudgeDeg = 0.0;
-                robot.lights.blinkBlue();
+                robot.lights.showResetBlue();
                 gamepad1.rumble(120);
                 gamepad2.rumble(120);
             }
@@ -302,7 +302,7 @@ public class V2TeleOp extends LinearOpMode {
             rbLast = rbNow;
             boolean reachable = true;
             double leadDeg = 0.0;   // how far the moving-shot lead turns the turret, + = left
-            if (robot.lights.isBlinking()) {
+            if (robot.lights.isResetting()) {
                 robot.turret.setAngleDeg(0.0);
                 lastAimDeg = 0.0;
             } else if (!poseOk) {
@@ -430,7 +430,7 @@ public class V2TeleOp extends LinearOpMode {
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }
-            robot.lights.updateTeleop(ready, shooterFault, !poseOk, sincePlay.seconds());
+            robot.lights.updateTeleop(ready, shooterFault, !poseOk);
             battery.update(robot.batteryVolts(), dt);
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 

@@ -8,7 +8,7 @@ import org.horizon36596.simloop.sim.FakeTimer;
 import org.horizon36596.simloop.sim.SimElapsedTime;
 import org.junit.jupiter.api.Test;
 
-/** Both RGB lights: purple by default, green when full, three blue blinks on a turret reset. */
+/** Both RGB lights: purple by default, green when full, solid blue during a turret reset. */
 class IndicatorLightsTest {
 
     private final FakeTimer clock = new FakeTimer();
@@ -31,8 +31,8 @@ class IndicatorLightsTest {
     }
 
     @Test
-    void aResetBlinksBlueThreeTimesThenGoesBack() {
-        lights.blinkBlue();
+    void aResetHoldsSolidBlueThenGoesBack() {
+        lights.showResetBlue();
         int blueOnsets = 0;
         boolean wasBlue = false;
         for (int i = 0; i < 100; i++) {            // 2 s at 50 Hz
@@ -40,16 +40,17 @@ class IndicatorLightsTest {
             boolean blue = light.getPosition() == V2Constants.LIGHT_BLUE;
             if (blue && !wasBlue) blueOnsets++;
             wasBlue = blue;
+            if (i < 44) chainShows(V2Constants.LIGHT_BLUE, "uninterrupted reset blue");
             clock.advance(0.02);
         }
-        assertEquals(3, blueOnsets, "three separate blue blinks");
-        assertFalse(lights.isBlinking());
-        chainShows(V2Constants.LIGHT_PURPLE, "back to purple after the blinks");
+        assertEquals(1, blueOnsets, "one continuous blue hold");
+        assertFalse(lights.isResetting());
+        chainShows(V2Constants.LIGHT_PURPLE, "back to purple after the reset hold");
     }
 
     @Test
-    void afterTheBlinkAFullRobotShowsGreen() {
-        lights.blinkBlue();
+    void afterTheResetAFullRobotShowsGreen() {
+        lights.showResetBlue();
         for (int i = 0; i < 100; i++) {
             lights.update(true);
             clock.advance(0.02);
@@ -70,35 +71,39 @@ class IndicatorLightsTest {
     }
 
     @Test void steadyPurpleUntilReadyThenSteadyGreen() {
-        lights.updateTeleop(false, false, false, 0);
+        lights.updateTeleop(false, false, false);
         chainShows(0.722, "not ready");
         for (int i = 0; i < 50; i++) {
-            lights.updateTeleop(true, false, false, i * 0.02);
+            lights.updateTeleop(true, false, false);
             chainShows(0.5, "ready stays green, no shot flash");
         }
-        lights.updateTeleop(false, false, false, 2);
+        lights.updateTeleop(false, false, false);
         chainShows(0.722, "no longer ready");
     }
     @Test void endgameReminderReturnsToFullAndFaultOverridesIt() {
         lights.endgameReminder();
-        lights.updateTeleop(true, false, false, 0);
+        lights.updateTeleop(true, false, false);
         chainShows(0.388, "endgame yellow");
-        lights.updateTeleop(true, true, false, 0);
+        lights.updateTeleop(true, true, false);
         chainShows(0.277, "fault above endgame");
+        for (int i = 0; i < 80; i++) {
+            clock.advance(0.02);
+            lights.updateTeleop(true, false, false);
+            chainShows(0.388, "endgame holds yellow with no off pulses");
+        }
         clock.advance(2);
-        lights.updateTeleop(true, false, false, 2);
+        lights.updateTeleop(true, false, false);
         chainShows(0.5, "full resumes");
     }
-    @Test void diagnosticPulseCountsDistinguishShooterAndPose() {
+    @Test void bothFaultsStaySolidRedWithoutOffPulses() {
         for (boolean shooter : new boolean[] {true, false}) {
-            int pulses = 0; boolean previous = false;
+
             for (int i = 0; i < 120; i++) {
-                lights.updateTeleop(false, shooter, !shooter, i * 0.02);
-                boolean red = light.getPosition() == 0.277;
-                if (red && !previous) pulses++;
-                previous = red;
+                lights.updateTeleop(false, shooter, !shooter);
+                chainShows(0.277, "fault stays red throughout the diagnostic interval");
+                clock.advance(0.02);
             }
-            assertEquals(shooter ? 1 : 2, pulses);
+
         }
     }
 

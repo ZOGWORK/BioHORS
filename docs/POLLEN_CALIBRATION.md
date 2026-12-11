@@ -19,7 +19,7 @@ No calibration values are automatically applied. Current code detects **any poll
 
 No startup colour cycle is added. INIT is green when the existing pre-match checklist passes, red when it fails. This checks readiness without spinning motors; it cannot prove an encoder works at rest.
 
-Teleop priority: faults, reset blue blinks, brief endgame yellow reminder, then steady green when the shot is ready or purple otherwise (including empty). No collecting blue, spin-up orange, or white shooting flashes. A shooter fault repeats one red pulse; pose/odometry faults repeat two (shooter takes precedence if both fail). Diagnostic groups repeat every 2.4 s, each pulse 0.3 s on / 0.3 s off. Endgame/final-warning events retain three yellow pulses and gamepad rumbles. Auto retains full-hopper green and solid fault red, without volley flashes.
+Teleop priority: solid fault red, a 0.9 s solid-blue reset hold, a 1.8 s solid-yellow endgame reminder, then steady green when the shot is ready or purple otherwise (including empty). No automatic on/off blink patterns remain. Reset timing/pose/turret behavior and gamepad rumbles are preserved. Yellow appears at the existing endgame and final-warning events (30 s and 10 s remaining). INIT still shows green when all existing checks pass, red otherwise. Auto retains full-hopper green and solid fault red, without volley flashes. Manual Systems Check still walks through red, green, blue, purple, white, then off. Both lights share one signal. STOP does not explicitly blank them; the last color can remain.
 
 Motor directions (the team's correction, 2026-12-11): shooter FORWARD, transfer FORWARD. The mistaken transfer-reversal PR #109 was closed unmerged.
 

@@ -22,7 +22,7 @@ signal and always show the same color. Keep the default servo PWM range (600–2
 This applies to **V2 TeleOp**, **V2 Two Tip**, and **Systems Check**.
 
 Teleop: steady purple when empty/not ready, steady green when ready to shoot. No collecting,
-spin-up, or white shooting flashes. Fault pulse codes, reset blue blinks, endgame yellow reminders,
+spin-up, or white shooting flashes. Solid fault red, a 0.9 s solid-blue reset hold, 1.8 s solid-yellow endgame reminders,
 and pre-match readiness colours remain. Auto: purple normally, green when full, and red on faults;
 no volley flashes.
 Systems Check cycles red, green, blue, purple, white, then off across the chain.

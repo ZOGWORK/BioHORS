@@ -9,7 +9,7 @@ import java.util.function.Supplier;
  * The V2 robot's daisy-chained goBILDA RGB indicator lights. The chain shares one PWM signal
  * and one plain Servo named light in the hardware map. Every light shows the same colour,
  * the first of these that applies:
- *   BLUE x3 blink .. the turret is resetting (started by {@link #blinkBlue()})
+ *   BLUE steady .... the turret is resetting (started by {@link #showResetBlue()})
  *   RED ............ a shooter fault or an invalid pose ({@link #setFault})
  *   GREEN .......... four pollen aboard (the intake current says FULL)
  *   PURPLE ......... otherwise (fewer than four pollen, or not known yet)
@@ -17,13 +17,11 @@ import java.util.function.Supplier;
 public class IndicatorLights {
 
     private final Servo light;
-    private final ElapsedTime blinkTimer;
-    private boolean blinking = false;
+    private final ElapsedTime resetTimer;
+    private boolean resetting = false;
     private boolean fault = false;
     private final ElapsedTime noticeTimer;
     private boolean notice;
-    private int diagnosticCode;
-    private double faultStartedSeconds;
     private double shown = Double.NaN;
 
     public IndicatorLights(Servo light) {
@@ -33,19 +31,19 @@ public class IndicatorLights {
     /** With a timer factory (tests pass a simulated clock). */
     public IndicatorLights(Supplier<ElapsedTime> timers, Servo light) {
         this.light = light;
-        this.blinkTimer = timers.get();
+        this.resetTimer = timers.get();
         this.noticeTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
     }
 
-    /** Start the three blue blinks (restarts them if already blinking). */
-    public void blinkBlue() {
-        blinking = true;
-        blinkTimer.reset();
+    /** Hold blue during a reset (restarts the hold if already resetting). */
+    public void showResetBlue() {
+        resetting = true;
+        resetTimer.reset();
     }
 
-    public boolean isBlinking() {
-        return blinking;
+    public boolean isResetting() {
+        return resetting;
     }
 
     /** Red while true: set by teleop and auto when the shooter or pose is faulted. */
@@ -55,14 +53,12 @@ public class IndicatorLights {
 
     /** Call every loop: the colour from the list in the class comment. */
     public void update(boolean full) {
-        if (blinking) {
-            double period = V2Constants.LIGHT_BLINK_ON_S + V2Constants.LIGHT_BLINK_OFF_S;
-            double t = blinkTimer.seconds();
-            if (t < V2Constants.LIGHT_BLINK_COUNT * period) {
-                show(t % period < V2Constants.LIGHT_BLINK_ON_S ? V2Constants.LIGHT_BLUE : V2Constants.LIGHT_OFF);
+        if (resetting) {
+            if (resetTimer.seconds() < V2Constants.LIGHT_RESET_HOLD_S) {
+                show(V2Constants.LIGHT_BLUE);
                 return;
             }
-            blinking = false;
+            resetting = false;
         }
         if (fault) {
             show(V2Constants.LIGHT_RED);
@@ -79,20 +75,14 @@ public class IndicatorLights {
 
     /** Teleop: steady green when ready, purple otherwise; retain only non-shooting reminders. */
     public void updateTeleop(boolean ready,
-                             boolean shooterFault, boolean poseFault, double matchSeconds) {
-        // SET BY HAND (the team, 2026-12-10): 0.3 s pulses, 2.4 s diagnostic groups.
-        int code = shooterFault ? 1 : poseFault ? 2 : 0;
-        if (code != diagnosticCode) faultStartedSeconds = matchSeconds;
-        diagnosticCode = code;
-        if (code != 0) {
-            int pulses = code;
-            double t = (matchSeconds - faultStartedSeconds) % 2.4;
-            show(t < pulses * 0.6 && t % 0.6 < 0.3 ? V2Constants.LIGHT_RED : V2Constants.LIGHT_OFF);
+                             boolean shooterFault, boolean poseFault) {
+        if (shooterFault || poseFault) {
+            show(V2Constants.LIGHT_RED);
             return;
         }
-        if (blinking) { update(ready); return; }
-        if (notice && noticeTimer.seconds() < 1.8) {
-            show(noticeTimer.seconds() % 0.6 < 0.3 ? V2Constants.LIGHT_YELLOW : V2Constants.LIGHT_OFF);
+        if (resetting) { update(ready); return; }
+        if (notice && noticeTimer.seconds() < V2Constants.LIGHT_ENDGAME_HOLD_S) {
+            show(V2Constants.LIGHT_YELLOW);
             return;
         }
         notice = false;
