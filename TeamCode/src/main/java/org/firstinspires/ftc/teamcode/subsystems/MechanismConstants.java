@@ -88,7 +88,7 @@ public final class MechanismConstants {
 
         V2_SHOOTER.label = "V2";
         applySharedPlaceholders(V2_SHOOTER);
-        V2_SHOOTER.targetRpm = POLLEN_SHOOTER.targetRpm;   // SET BY HAND: V1's pollen speed (3050), as before
+        V2_SHOOTER.targetRpm = 2500.0;   // SET BY HAND (the team, 2026-12-11): lower V2 TeleOp to 2500 rpm.
         // CALIBRATED FROM ROBOT by FtcAutoTune v1.4.3 ("V2 AutoTune Shooter", the team, 2026-12-06),
         // PD (classic ZN) candidate, Ku 0.033953 Tu 1.3051 s, kF sweep at 12.90 V; kS not measured.
         V2_SHOOTER.ffReferenceVoltage = 12.0;
