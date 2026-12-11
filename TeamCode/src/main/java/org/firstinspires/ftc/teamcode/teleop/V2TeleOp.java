@@ -178,7 +178,10 @@ public class V2TeleOp extends LinearOpMode {
             }
             telemetry.addData("Alliance", "%s (dpad left RED / right BLUE)", alliance);
             telemetry.addData("Pose", poseFromAuto ? "from the auto" : "default start (hold X in the reset corner after PLAY)");
+            if (robot.pinpoint != null) robot.pinpoint.update();
             List<String> checks = PreMatchCheck.lines(robot);
+            robot.lights.setFault(!PreMatchCheck.allOk(checks));
+            robot.lights.update(PreMatchCheck.allOk(checks));
             telemetry.addData("Check", PreMatchCheck.allOk(checks) ? "ALL OK" : "FIX BEFORE PLAY");
             for (String c : checks) telemetry.addLine("  " + c);
             telemetry.addData("Status", "Initialized -- shooter OFF, gate CLOSED");
@@ -395,7 +398,7 @@ public class V2TeleOp extends LinearOpMode {
             robot.shooter.setShooterOn(!shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
-            robot.updateMechanisms();
+            robot.updateMechanisms(false);
             volley.update(!shooterFault && robot.shooter.isAtTarget());
 
             // ----- READY cue: one white flash and a short rumble as the shot becomes ready -----
@@ -420,12 +423,16 @@ public class V2TeleOp extends LinearOpMode {
             // ----- Match cues and the battery -----
             EndgameAlerts.Cue cue = alerts.update(sincePlay.seconds());
             if (cue == EndgameAlerts.Cue.ENDGAME) {
+                robot.lights.endgameReminder();
                 gamepad1.rumbleBlips(3);
                 gamepad2.rumbleBlips(3);
             } else if (cue == EndgameAlerts.Cue.FINAL_WARNING) {
+                robot.lights.endgameReminder();
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }
+            robot.lights.updateTeleop(full, intaking && !outtaking && !firing,
+                    fullSpeed && !shooterOff && !ready, shooterFault, !poseOk, sincePlay.seconds());
             battery.update(robot.batteryVolts(), dt);
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 

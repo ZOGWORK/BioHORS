@@ -197,6 +197,9 @@ public final class V2Constants {
     public static double LIGHT_RED = 0.277;
     /** The READY flash. SPEC. */
     public static double LIGHT_WHITE = 1.0;
+    /** SPEC (goBILDA chart): spin-up orange and endgame yellow. */
+    public static double LIGHT_ORANGE = 0.333;
+    public static double LIGHT_YELLOW = 0.388;
     /** How long the READY flash lasts, seconds. SET BY HAND: long enough to catch from the corner of an eye. */
     public static double LIGHT_READY_FLASH_S = 0.3;
     /** Turret reset: blue this many times, then back to purple / green. SET BY HAND (the team). */

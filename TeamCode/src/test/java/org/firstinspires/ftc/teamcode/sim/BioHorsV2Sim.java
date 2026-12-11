@@ -101,7 +101,11 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final FakeServo flowerLeft = new FakeServo();
     public final FakeServo flowerRight = new FakeServo();
     /** One PWM output drives the entire daisy chain. */
-    public final FakeServo light = new FakeServo();
+    public static class CountingLight extends FakeServo {
+        public int writes;
+        @Override public void setPosition(double position) { writes++; super.setPosition(position); }
+    }
+    public final CountingLight light = new CountingLight();
     public final FakeVoltageSensor battery = new FakeVoltageSensor(12.0);
     public final MecanumDrivePlant drivePlant;
     public final PositionalServoPlant gatePlant;
