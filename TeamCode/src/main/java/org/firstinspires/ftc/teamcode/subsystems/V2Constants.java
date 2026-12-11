@@ -35,7 +35,8 @@ public final class V2Constants {
     // ===== Motor directions (+ power = pulling in / feeding toward the shooter) =====
     // NEEDS MEASUREMENT: run each on the robot and flip as needed.
     public static DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    public static DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    /** SET BY HAND (the team, 2026-12-10): transfer runs the wrong way with FORWARD; reverse it. */
+    public static DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.REVERSE;
     /** MEASURED (the team, 2026-12-06): FORWARD spun the flywheel the wrong way on the robot. */
     public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.REVERSE;
 

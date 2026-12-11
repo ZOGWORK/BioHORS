@@ -167,11 +167,13 @@ public final class BioHorsV2Sim implements MatchRobot {
 
     /**
      * Load on the transfer, fraction of motor torque against pulling in: pollen in the transfer
-     * pushed against the closed gate. TRANSFER_DIRECTION is FORWARD, so the raw sign is the same
-     * as in. How much a real pollen loads it is NOT measured; tests pick a clear value.
+     * pushed against the closed gate. Raw shaft torque opposes the configured inward direction.
+     * How much a real pollen loads it is NOT measured; tests pick a clear value.
      */
     public void setTransferLoad(double torqueFractionIn) {
-        transfer.setExternalTorqueFraction(-torqueFractionIn);
+        transfer.setExternalTorqueFraction(V2Constants.TRANSFER_DIRECTION
+                == com.qualcomm.robotcore.hardware.DcMotorSimple.Direction.REVERSE
+                ? torqueFractionIn : -torqueFractionIn);
     }
 
     /** Steady intake current at full power under this load, amps: what the team reads off
