@@ -23,6 +23,10 @@ public class IndicatorLights {
     private boolean blinking = false;
     private boolean flashing = false;
     private boolean fault = false;
+    private final ElapsedTime noticeTimer;
+    private boolean notice;
+    private int diagnosticCode;
+    private double faultStartedSeconds;
     private double shown = Double.NaN;
 
     public IndicatorLights(Servo light) {
@@ -34,6 +38,7 @@ public class IndicatorLights {
         this.light = light;
         this.blinkTimer = timers.get();
         this.flashTimer = timers.get();
+        this.noticeTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
     }
 
@@ -79,6 +84,37 @@ public class IndicatorLights {
         }
         flashing = false;
         show(full ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
+    }
+
+    /** A brief endgame light reminder; existing gamepad reminders remain unchanged. */
+    public void endgameReminder() {
+        notice = true;
+        noticeTimer.reset();
+    }
+
+    /** Teleop-only overlay; auto retains its existing solid fault and volley colours. */
+    public void updateTeleop(boolean full, boolean collecting, boolean spinning,
+                             boolean shooterFault, boolean poseFault, double matchSeconds) {
+        // SET BY HAND (the team, 2026-12-10): 0.3 s pulses, 2.4 s diagnostic groups.
+        int code = shooterFault ? 1 : poseFault ? 2 : 0;
+        if (code != diagnosticCode) faultStartedSeconds = matchSeconds;
+        diagnosticCode = code;
+        if (code != 0) {
+            int pulses = code;
+            double t = (matchSeconds - faultStartedSeconds) % 2.4;
+            show(t < pulses * 0.6 && t % 0.6 < 0.3 ? V2Constants.LIGHT_RED : V2Constants.LIGHT_OFF);
+            return;
+        }
+        if (blinking) { update(full); return; }
+        if (notice && noticeTimer.seconds() < 1.8) {
+            show(noticeTimer.seconds() % 0.6 < 0.3 ? V2Constants.LIGHT_YELLOW : V2Constants.LIGHT_OFF);
+            return;
+        }
+        notice = false;
+        if (flashing && flashTimer.seconds() < V2Constants.LIGHT_READY_FLASH_S) { update(full); return; }
+        if (full) show(V2Constants.LIGHT_GREEN);
+        else if (spinning) show(V2Constants.LIGHT_ORANGE);
+        else show(collecting ? V2Constants.LIGHT_BLUE : V2Constants.LIGHT_PURPLE);
     }
 
     /** The PWM position last sent to the whole light chain. */

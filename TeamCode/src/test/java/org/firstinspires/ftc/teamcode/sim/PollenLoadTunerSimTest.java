@@ -1,0 +1,61 @@
+package org.firstinspires.ftc.teamcode.sim;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import org.horizon36596.simloop.opmode.OpModeRunner;
+import org.horizon36596.simloop.opmode.OpModePhase;
+import org.horizon36596.simloop.simclock.SimClockLoader;
+import org.horizon36596.simloop.loop.RunResult;
+import org.psilynx.psikit.core.Logger;
+import org.junit.jupiter.api.Test;
+import java.nio.file.*;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PollenLoadTunerSimTest {
+    @Test void recordsAllConfirmedLoadsDiscardsCancellationAndStops() throws Exception {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        Path dir = Files.createTempDirectory(Paths.get("build", "sim"), "pollen-").toAbsolutePath();
+        Path log = dir.resolve("tuner.rlog");
+        OpMode.blackboard.put("pollen.testDir", dir.toString());
+        try {
+            // First attempt cancelled at tick 80; five complete windows start at 110,310,...
+            org.horizon36596.simloop.opmode.OpModeRunResult result = OpModeRunner
+                    .forTeamClass("org.firstinspires.ftc.teamcode.sim.ConfiguredPollenLoadTuner", sim.hardwareMap)
+                    .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
+                    .initLoopTicks(5).activeTicks(1150).keepBlackboard(true)
+                    .gamepads((phase,t,g1,g2) -> {
+                        if (phase == OpModePhase.ACTIVE) {
+                            g1.right_trigger = (t < 80 || (t >= 100 && t < 1100)) ? 1f : 0f;
+                            g1.a = t == 10 || (t >= 110 && t <= 910 && (t-110)%200 == 0);
+                            g1.dpad_up = t >= 300 && t <= 900 && t%200 == 100;
+                        }
+                    }).eachTick(dt -> {
+                        sim.step(dt);
+                        Logger.recordOutput("Tuner/intake", sim.intake.getPower());
+                        Logger.recordOutput("Tuner/transfer", sim.transfer.getPower());
+                        Logger.recordOutput("Tuner/shooter", sim.shooter.getPower());
+                        Logger.recordOutput("Tuner/gate", sim.gate.getPosition());
+                    }).runLogged(BioHorsSim.ROBOT_CONFIG, log);
+            String screens = result.telemetry().transmissions().toString();
+            for (int i=0; i<=4; i++) assertTrue(screens.contains("Saved " + i + " pollen"), screens);
+            assertTrue(screens.contains("Capture cancelled"), screens);
+            Path csv;
+            try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+                csv = files.filter(p -> p.toString().endsWith(".csv")).findFirst().get();
+            }
+            List<String> lines = Files.readAllLines(csv);
+            for (int load=0; load<=4; load++) {
+                final int label=load;
+                long count = lines.stream().skip(1).filter(row -> Integer.parseInt(row.split(",")[1]) == label).count();
+                assertTrue(count >= 20 && count <= 31, "one valid window per label: " + load + " n=" + count);
+            }
+            assertFalse(lines.stream().skip(1).anyMatch(row -> row.startsWith("1,")), "cancelled capture excluded");
+            RunResult r = RunResult.fromRlog("pollen tuner",log,1150);
+            assertEquals(0, r.finalValue("RealOutputs/Tuner/intake"),1e-9);
+            assertEquals(0, r.finalValue("RealOutputs/Tuner/transfer"),1e-9);
+            assertEquals(0, r.finalValue("RealOutputs/Tuner/shooter"),1e-9);
+            assertEquals(0, r.finalValue("RealOutputs/Tuner/gate"),1e-9);
+            assertEquals(0,sim.intake.getPower(),1e-9,"STOP cleanup");
+            assertEquals(0,sim.transfer.getPower(),1e-9,"STOP cleanup");
+        } finally { OpMode.blackboard.clear(); Logger.reset(); }
+    }
+}

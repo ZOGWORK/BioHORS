@@ -91,7 +91,7 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void bothLightsArePurpleThenGreenWithFourPollenThenPurpleAfterFiring() {
+    void bothLightsAreBlueWhileCollectingThenGreenWithFourPollen() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         OpMode.blackboard.put(ConfiguredV2TeleOp.EMPTY_AMPS, BioHorsV2Sim.steadyIntakeAmps(0.0));
@@ -105,10 +105,10 @@ class V2TeleOpSimTest {
             g1.b = (tick >= 180 && tick < 183) || (tick >= 200 && tick < 203);
         }, tick -> sim.setIntakeLoad(tick >= 90 && tick < 180 ? FULL_LOAD : 0.0));
 
-        assertLightChain(s.get(0), PURPLE, "purple from the first loop");
-        assertLightChain(s.get(85), PURPLE, "intaking with fewer than four: purple");
+        assertLightChain(s.get(0), BLUE, "collecting from the first loop");
+        assertLightChain(s.get(85), BLUE, "intaking with fewer than four: blue");
         assertLightChain(s.get(175), GREEN, "four aboard: green");
-        assertLightChain(s.get(240), PURPLE, "fired: back to purple");
+        assertLightChain(s.get(240), BLUE, "collecting again after firing");
 
         assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
         assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
@@ -554,7 +554,7 @@ class V2TeleOpSimTest {
         }
         assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
         assertLightChain(s.get(50), PURPLE, "purple before the fault");
-        assertLightChain(s.get(70), RED, "red while the Pinpoint is faulted");
+        assertTrue(s.subList(65, 120).stream().anyMatch(t -> t.light() == RED), "pose diagnostic pulses red");
     }
 
     @Test
@@ -576,7 +576,7 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_CLOSED, s.get(190).gate(), 1e-9, "B again shuts it");
         assertTrue(telemetrySaid("shooter fault ignored"), "the Gate line says the fault is being ignored");
         assertTrue(telemetrySaid("SHOOTER FAULT"), "the Shot line says SHOOTER FAULT");
-        assertLightChain(s.get(140), RED, "red while the shooter is faulted");
+        assertTrue(s.subList(100, 200).stream().anyMatch(t -> t.light() == RED), "shooter diagnostic pulses red");
     }
 
     @Test
@@ -584,9 +584,11 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // 95 s of teleop; the battery sags to 11.0 V at 10 s (V1's LOW_V is 11.5 V).
-        run(sim, 4750, (phase, tick, g1, g2) -> { }, tick -> {
+        List<Sample> endgameSamples = run(sim, 4750, (phase, tick, g1, g2) -> { }, tick -> {
             if (tick == 500) sim.battery.setVoltage(11.0);
         });
+        assertTrue(endgameSamples.subList(4500, 4600).stream().anyMatch(t -> t.light() == 0.388),
+                "endgame also gives a yellow light reminder");
         // Counted in loops after PLAY: the first transmission with a teleop-only line is loop 0.
         int play = firstTelemetryWith("Pollen aboard");
         int low = firstTelemetryWith("LOW BATTERY") - play;

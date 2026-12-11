@@ -243,3 +243,7 @@ Discord: <https://discord.gg/p2D3JpM4f6> · Release video: <https://youtu.be/NFw
 
 Work on branches and open PRs; Greptile reviews every PR. Do not push to
 `main` directly.
+
+## Pollen load calibration
+
+Run **V2 Pollen Load Tuner** to record confirmed empty and 1–4 pollen loads using intake/transfer current, encoder speed, RPM and battery voltage. See [the bench procedure and updated match-light guide](docs/POLLEN_CALIBRATION.md). Detection thresholds remain placeholders until measured on the robot.
