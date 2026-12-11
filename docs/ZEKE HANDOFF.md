@@ -274,7 +274,7 @@ Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 
 - **Everything V2** is in `subsystems/V2Constants.java`, labelled. Many are `public static` (not final) so Panels can
   change them live; a live change is lost on restart, so copy the final value back into code.
-- Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-06), re-tune with "V2 AutoTune Shooter".
+- Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-11: kP 0.010865, kI 0, kD 0.000602, kF 1.0, 1889.1 ticks/s at 12 V; Photo 2 paste-ready block), re-tune with "V2 AutoTune Shooter".
 - Drive limits: `pedro/Constants` (`MAX_FORWARD_IN_PER_S` etc., MEASURED by the Pedro Foresight tuner).
 - Volley timing: `zenith/ScoreCommand` (`FEED_S_PER_PIECE` 0.4, `FEED_EXTRA_S` 0.2, `SPINUP_TIMEOUT_S` 2.0, all
   PLACEHOLDER), shared by the V1 Zenith autos and the V2 auto.

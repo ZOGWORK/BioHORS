@@ -88,9 +88,9 @@ public final class BioHorsV2Sim implements MatchRobot {
     /** SET BY HAND (the team, 2026-12-11): model FORWARD as launching; confirm on hardware. */
     static final double SHOOTER_MOUNT_SIGN = 1.0;
     /** The V2 flywheel's top speed at full power, ticks/s. CALIBRATED FROM ROBOT (the V2 Auto-Tune's
-     *  kF sweep, 2026-12-06: MechanismConstants.V2_SHOOTER.ffReferenceMaxTicksPerSec at 12 V), not the
+     *  kF sweep, 2026-12-11, Photo 2: MechanismConstants.V2_SHOOTER.ffReferenceMaxTicksPerSec at 12 V), not the
      *  bare motor's 2800 SPEC: the flywheel's load slows it. */
-    static final double SHOOTER_MAX_TICKS_PER_S = 1644.7;
+    static final double SHOOTER_MAX_TICKS_PER_S = 1889.1;
     public final FakeMotor shooter = new FakeMotor(SHOOTER_MAX_TICKS_PER_S,
             BioHorsSim.SHOOTER_RESPONSE_PER_S, BioHorsSim.SHOOTER_TICKS_PER_REV);
     public final FakeServo turretLeft = new FakeServo();

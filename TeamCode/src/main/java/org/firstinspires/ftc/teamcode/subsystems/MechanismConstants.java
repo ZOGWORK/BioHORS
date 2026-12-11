@@ -89,15 +89,15 @@ public final class MechanismConstants {
         V2_SHOOTER.label = "V2";
         applySharedPlaceholders(V2_SHOOTER);
         V2_SHOOTER.targetRpm = 2500.0;   // SET BY HAND (the team, 2026-12-11): lower V2 TeleOp to 2500 rpm.
-        // CALIBRATED FROM ROBOT by FtcAutoTune v1.4.3 ("V2 AutoTune Shooter", the team, 2026-12-06),
-        // PD (classic ZN) candidate, Ku 0.033953 Tu 1.3051 s, kF sweep at 12.90 V; kS not measured.
+        // CALIBRATED FROM ROBOT by FtcAutoTune v1.4.3 ("V2 AutoTune Shooter", the team, 2026-12-11, Photo 2 paste-ready block),
+        // PD (classic ZN) candidate, Ku 0.029103 Tu 0.4430 s, kF sweep at 12.15 V; kS not measured.
         V2_SHOOTER.ffReferenceVoltage = 12.0;
-        V2_SHOOTER.ffReferenceMaxTicksPerSec = 1644.7;
+        V2_SHOOTER.ffReferenceMaxTicksPerSec = 1889.1;
         V2_SHOOTER.kF = 1.0;
         V2_SHOOTER.kS = 0.0;
-        V2_SHOOTER.kP = 0.012676;
+        V2_SHOOTER.kP = 0.010865;
         V2_SHOOTER.kI = 0.000000;
-        V2_SHOOTER.kD = 0.002068;
+        V2_SHOOTER.kD = 0.000602;
 
         NECTAR_SHOOTER.label = "Nectar";
         applySharedPlaceholders(NECTAR_SHOOTER);
