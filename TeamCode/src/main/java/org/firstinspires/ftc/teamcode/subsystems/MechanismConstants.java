@@ -88,7 +88,7 @@ public final class MechanismConstants {
 
         V2_SHOOTER.label = "V2";
         applySharedPlaceholders(V2_SHOOTER);
-        V2_SHOOTER.targetRpm = 2500.0;   // SET BY HAND (the team, 2026-12-11): lower V2 TeleOp to 2500 rpm.
+        V2_SHOOTER.targetRpm = 3200.0;   // SET BY HAND (the team, 2026-12-11): normal V2 TeleOp shooting at 3200 rpm.
         // CALIBRATED FROM ROBOT by FtcAutoTune v1.4.3 ("V2 AutoTune Shooter", the team, 2026-12-11, Photo 2 paste-ready block),
         // PD (classic ZN) candidate, Ku 0.029103 Tu 0.4430 s, kF sweep at 12.15 V; kS not measured.
         V2_SHOOTER.ffReferenceVoltage = 12.0;
