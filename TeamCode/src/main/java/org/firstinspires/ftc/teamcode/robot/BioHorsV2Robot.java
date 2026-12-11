@@ -152,11 +152,16 @@ public class BioHorsV2Robot {
 
     /** Once per loop: the shooter's velocity loop, the turret estimate and the full check. */
     public void updateMechanisms() {
+        updateMechanisms(true);
+    }
+
+    /** Teleop supplies its own single light decision after match/ready cues are known. */
+    public void updateMechanisms(boolean updateLights) {
         intakeFull.update(intake.getPower());
         pollenAboard.update(transfer.getPower());
         shooter.update();
         turret.update();
-        lights.update(intakeFull.isFull());
+        if (updateLights) lights.update(intakeFull.isFull());
     }
 
     /** Everything off and the turret centred. Call when the OpMode stops. */

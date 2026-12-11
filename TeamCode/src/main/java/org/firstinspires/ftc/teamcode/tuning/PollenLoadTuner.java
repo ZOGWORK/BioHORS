@@ -130,7 +130,7 @@ public class PollenLoadTuner extends LinearOpMode {
                 telemetry.addData("Encoder ticks/rev (config)", "intake %.1f / transfer %.1f",
                         intake.getMotorType().getTicksPerRev(), transfer.getMotorType().getTicksPerRev());
                 telemetry.addData("CSV", fileName);
-                telemetry.addLine("I=intake, T=transfer; speeds in encoder ticks/s (no guessed RPM conversion).");
+                telemetry.addLine("I=intake, T=transfer; rows use ticks/s. RPM uses the motor configuration above.");
                 telemetry.addLine("No thresholds applied. Repeat the full 0..4 series at another battery charge.");
                 telemetry.update();
                 lastA = gamepad1.a; lastUp = gamepad1.dpad_up; lastDown = gamepad1.dpad_down;

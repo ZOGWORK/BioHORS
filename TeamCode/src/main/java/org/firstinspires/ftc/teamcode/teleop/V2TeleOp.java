@@ -398,7 +398,7 @@ public class V2TeleOp extends LinearOpMode {
             robot.shooter.setShooterOn(!shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
-            robot.updateMechanisms();
+            robot.updateMechanisms(false);
             volley.update(!shooterFault && robot.shooter.isAtTarget());
 
             // ----- READY cue: one white flash and a short rumble as the shot becomes ready -----

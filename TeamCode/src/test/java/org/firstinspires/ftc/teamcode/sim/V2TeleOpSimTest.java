@@ -91,6 +91,20 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void collectingHasOnlyOneLightWriterPerLoop() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40, -40, 0);
+        List<Integer> writes = new ArrayList<>();
+        run(sim, 120, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.right_trigger = 1f;
+        }, tick -> {
+            if (tick > 1) writes.add(sim.light.writes);
+            sim.light.writes = 0;
+        });
+        assertTrue(writes.stream().allMatch(n -> n <= 1), "no hidden colour writes between sampled loop outputs: " + writes);
+    }
+
+    @Test
     void bothLightsAreBlueWhileCollectingThenGreenWithFourPollen() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
