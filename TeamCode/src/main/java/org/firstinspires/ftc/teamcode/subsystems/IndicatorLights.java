@@ -11,7 +11,6 @@ import java.util.function.Supplier;
  * the first of these that applies:
  *   BLUE x3 blink .. the turret is resetting (started by {@link #blinkBlue()})
  *   RED ............ a shooter fault or an invalid pose ({@link #setFault})
- *   WHITE flash .... the shot just became READY ({@link #flashWhite()}, LIGHT_READY_FLASH_S)
  *   GREEN .......... four pollen aboard (the intake current says FULL)
  *   PURPLE ......... otherwise (fewer than four pollen, or not known yet)
  */
@@ -19,9 +18,7 @@ public class IndicatorLights {
 
     private final Servo light;
     private final ElapsedTime blinkTimer;
-    private final ElapsedTime flashTimer;
     private boolean blinking = false;
-    private boolean flashing = false;
     private boolean fault = false;
     private final ElapsedTime noticeTimer;
     private boolean notice;
@@ -37,7 +34,6 @@ public class IndicatorLights {
     public IndicatorLights(Supplier<ElapsedTime> timers, Servo light) {
         this.light = light;
         this.blinkTimer = timers.get();
-        this.flashTimer = timers.get();
         this.noticeTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
     }
@@ -57,12 +53,6 @@ public class IndicatorLights {
         this.fault = fault;
     }
 
-    /** One short white flash (restarts it if already flashing). */
-    public void flashWhite() {
-        flashing = true;
-        flashTimer.reset();
-    }
-
     /** Call every loop: the colour from the list in the class comment. */
     public void update(boolean full) {
         if (blinking) {
@@ -78,11 +68,6 @@ public class IndicatorLights {
             show(V2Constants.LIGHT_RED);
             return;
         }
-        if (flashing && flashTimer.seconds() < V2Constants.LIGHT_READY_FLASH_S) {
-            show(V2Constants.LIGHT_WHITE);
-            return;
-        }
-        flashing = false;
         show(full ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 
@@ -92,8 +77,8 @@ public class IndicatorLights {
         noticeTimer.reset();
     }
 
-    /** Teleop-only overlay; auto retains its existing solid fault and volley colours. */
-    public void updateTeleop(boolean full, boolean collecting, boolean spinning,
+    /** Teleop: steady green when ready, purple otherwise; retain only non-shooting reminders. */
+    public void updateTeleop(boolean ready,
                              boolean shooterFault, boolean poseFault, double matchSeconds) {
         // SET BY HAND (the team, 2026-12-10): 0.3 s pulses, 2.4 s diagnostic groups.
         int code = shooterFault ? 1 : poseFault ? 2 : 0;
@@ -105,16 +90,13 @@ public class IndicatorLights {
             show(t < pulses * 0.6 && t % 0.6 < 0.3 ? V2Constants.LIGHT_RED : V2Constants.LIGHT_OFF);
             return;
         }
-        if (blinking) { update(full); return; }
+        if (blinking) { update(ready); return; }
         if (notice && noticeTimer.seconds() < 1.8) {
             show(noticeTimer.seconds() % 0.6 < 0.3 ? V2Constants.LIGHT_YELLOW : V2Constants.LIGHT_OFF);
             return;
         }
         notice = false;
-        if (flashing && flashTimer.seconds() < V2Constants.LIGHT_READY_FLASH_S) { update(full); return; }
-        if (full) show(V2Constants.LIGHT_GREEN);
-        else if (spinning) show(V2Constants.LIGHT_ORANGE);
-        else show(collecting ? V2Constants.LIGHT_BLUE : V2Constants.LIGHT_PURPLE);
+        show(ready ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 
     /** The PWM position last sent to the whole light chain. */

@@ -57,52 +57,43 @@ class IndicatorLightsTest {
         chainShows(V2Constants.LIGHT_GREEN, "full after the reset");
     }
 
-    @Test
-    void readyFlashOverridesFullThenReturnsToGreen() {
-        lights.update(true);
-        lights.flashWhite();
-        lights.update(true);
-        chainShows(V2Constants.LIGHT_WHITE, "ready flash overrides full");
-        clock.advance(V2Constants.LIGHT_READY_FLASH_S + 0.02);
-        lights.update(true);
-        chainShows(V2Constants.LIGHT_GREEN, "full after the flash");
-    }
 
     @Test
     void aFaultOverridesReadyAndFullUntilCleared() {
-        lights.flashWhite();
         lights.setFault(true);
         lights.update(true);
         chainShows(V2Constants.LIGHT_RED, "fault overrides ready and full");
-        clock.advance(V2Constants.LIGHT_READY_FLASH_S + 0.02);
+        clock.advance(1);
         lights.setFault(false);
         lights.update(false);
         chainShows(V2Constants.LIGHT_PURPLE, "fault cleared and not full");
     }
 
-    @Test void teleopCollectingSpinupAndFullAreDistinct() {
-        lights.updateTeleop(false, true, false, false, false, 0);
-        chainShows(0.611, "collecting");
-        lights.updateTeleop(false, true, true, false, false, 0);
-        chainShows(0.333, "spinup");
-        lights.updateTeleop(true, true, true, false, false, 0);
-        chainShows(0.5, "full takes precedence");
+    @Test void steadyPurpleUntilReadyThenSteadyGreen() {
+        lights.updateTeleop(false, false, false, 0);
+        chainShows(0.722, "not ready");
+        for (int i = 0; i < 50; i++) {
+            lights.updateTeleop(true, false, false, i * 0.02);
+            chainShows(0.5, "ready stays green, no shot flash");
+        }
+        lights.updateTeleop(false, false, false, 2);
+        chainShows(0.722, "no longer ready");
     }
     @Test void endgameReminderReturnsToFullAndFaultOverridesIt() {
         lights.endgameReminder();
-        lights.updateTeleop(true, false, false, false, false, 0);
+        lights.updateTeleop(true, false, false, 0);
         chainShows(0.388, "endgame yellow");
-        lights.updateTeleop(true, false, false, true, false, 0);
+        lights.updateTeleop(true, true, false, 0);
         chainShows(0.277, "fault above endgame");
         clock.advance(2);
-        lights.updateTeleop(true, false, false, false, false, 2);
+        lights.updateTeleop(true, false, false, 2);
         chainShows(0.5, "full resumes");
     }
     @Test void diagnosticPulseCountsDistinguishShooterAndPose() {
         for (boolean shooter : new boolean[] {true, false}) {
             int pulses = 0; boolean previous = false;
             for (int i = 0; i < 120; i++) {
-                lights.updateTeleop(false, false, false, shooter, !shooter, i * 0.02);
+                lights.updateTeleop(false, shooter, !shooter, i * 0.02);
                 boolean red = light.getPosition() == 0.277;
                 if (red && !previous) pulses++;
                 previous = red;

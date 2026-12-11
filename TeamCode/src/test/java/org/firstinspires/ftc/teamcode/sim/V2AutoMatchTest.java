@@ -115,7 +115,7 @@ class V2AutoMatchTest {
             double toHiveSide = run == red ? 0.0 : Math.PI;
             assertTrue(Math.abs(Math.IEEEremainder(run.end[2] - toHiveSide, 2 * Math.PI)) < Math.toRadians(10),
                     "not facing the hive's side at the end: " + java.util.Arrays.toString(run.end));
-            assertEquals(4, run.whiteFlashes, "one white light-chain flash per volley\n" + run.report);
+            assertEquals(0, run.whiteFlashes, "no white shooting flashes\n" + run.report);
             assertTrue(run.match.feedTicks() > 0, "the gate never opened\n" + run.report);
             assertTrue(run.match.offSpotGateOpens().isEmpty(), "gate opened outside a shooting zone: "
                     + run.match.offSpotGateOpens() + "\n" + run.report);
@@ -155,7 +155,7 @@ class V2AutoMatchTest {
             Run r = run(a, "physics", true);
             System.out.print("PHYSICS" + r.report);
             assertTrue(r.match.physics());
-            assertEquals(4, r.whiteFlashes, a + " physics: one white light-chain flash per volley");
+            assertEquals(0, r.whiteFlashes, a + " physics: no white shooting flashes");
             assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
             assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
             assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);

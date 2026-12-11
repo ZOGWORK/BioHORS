@@ -116,7 +116,7 @@ reversed, in `pedro/Constants`).
 | `pinpoint` | odometry | `pedro/Constants`, `BioHorsV2Robot.pinpoint` |
 | `intake` | intake motor, stages 1-2 | `IntakeController`, `IntakeCurrentSensor` (FULL from amps) |
 | `transfer` | transfer motor | `TransferController`, `TransferBallSensor` |
-| `shooter` | one flywheel, velocity PIDF, REVERSE | `ShooterController`, gains `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT) |
+| `shooter` | one flywheel, velocity PIDF, FORWARD (the team, 2026-12-11) | `ShooterController`, gains `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT) |
 | `turretLeft` `turretRight` | two geared servos turning the turret, 1:1 overall, travel -190..+110 deg | `TurretController` |
 | `gate` | one gate servo, open 0.7 / closed 0.0 | `GateController` |
 | `flowerLeft` `flowerRight` | flower bar (stowed 1.0, down 0.1) | `FlowerBarController` |
@@ -319,3 +319,7 @@ and `.claude/skills/write-a-sim-test`.
 - [ ] RED only in `V2AutoPoses`; BLUE checked by the test, not hand-written.
 - [ ] PR open, Loopy 5/5 on the current head, then merged (or the user told which step is left).
 - [ ] Say what was **not** verified on the real robot.
+
+## Update 2026-12-11
+
+The team corrected the intended motor: shooter FORWARD, transfer FORWARD (unchanged). PR #109 reversing transfer was closed unmerged. Teleop lights are now steady purple when empty/not ready and steady green when READY, with no collecting/spin-up colours or shooting flashes in teleop or auto. Non-shooting fault, reset, endgame, and pre-match cues remain; see `docs/POLLEN_CALIBRATION.md`.

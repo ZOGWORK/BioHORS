@@ -119,10 +119,10 @@ class V2TeleOpSimTest {
             g1.b = (tick >= 180 && tick < 183) || (tick >= 200 && tick < 203);
         }, tick -> sim.setIntakeLoad(tick >= 90 && tick < 180 ? FULL_LOAD : 0.0));
 
-        assertLightChain(s.get(0), BLUE, "collecting from the first loop");
-        assertLightChain(s.get(85), BLUE, "intaking with fewer than four: blue");
+        assertLightChain(s.get(0), PURPLE, "empty / not ready");
+        assertLightChain(s.get(85), PURPLE, "no collecting colour");
         assertLightChain(s.get(175), GREEN, "four aboard: green");
-        assertLightChain(s.get(240), BLUE, "collecting again after firing");
+        assertLightChain(s.get(240), PURPLE, "empty again after firing");
 
         assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
         assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
@@ -614,33 +614,16 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void theLightsFlashWhiteOnceWhenTheShotBecomesReady() {
+    void theLightsStayGreenWhenReadyWithoutShootingFlashes() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // Pollen aboard: the shooter goes to full speed and, standing still and aimed, is READY.
         sim.setTransferLoad(POLLEN_AGAINST_GATE);
         List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> {
-            // No PLAY check: the driver's intake, held for 1 s, finds the pollen.
             if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
         }, null);
-        int onsets = 0, firstWhite = -1, whiteLoops = 0;
-        boolean was = false;
-        for (int i = 0; i < s.size(); i++) {
-            boolean white = s.get(i).light() == WHITE;
-            if (white && !was) onsets++;
-            if (white) {
-                whiteLoops++;
-                if (firstWhite < 0) firstWhite = i;
-            }
-            was = white;
-        }
-        assertEquals(1, onsets, "one READY flash while it stays ready");
-        // LIGHT_READY_FLASH_S 0.3 s = 15 loops, written out here on purpose.
-        assertTrue(whiteLoops >= 14 && whiteLoops <= 16, "the flash lasts 0.3 s: " + whiteLoops + " loops");
-        assertTrue(s.get(firstWhite).shooterRpm() > 0.85 * FULL_RPM,
-                "the flash comes once the shooter is at full speed: " + s.get(firstWhite).shooterRpm() + " rpm at loop " + firstWhite);
-        assertTrue(telemetrySaid("READY"), "the Shot line says READY");
-        assertLightChain(s.get(499), PURPLE, "back to purple after the flash (fewer than four aboard)");
+        assertTrue(telemetrySaid("READY"), "shot is ready");
+        assertTrue(s.stream().noneMatch(t -> t.light() == WHITE), "no shooting flashes");
+        for (int i = 400; i < 500; i++) assertLightChain(s.get(i), GREEN, "steady ready green");
     }
 
     @Test

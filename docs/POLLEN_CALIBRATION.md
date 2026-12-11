@@ -19,6 +19,8 @@ No calibration values are automatically applied. Current code detects **any poll
 
 No startup colour cycle is added. INIT is green when the existing pre-match checklist passes, red when it fails. This checks readiness without spinning motors; it cannot prove an encoder works at rest.
 
-Teleop priority: faults, reset blue blinks, brief endgame yellow reminder, existing white-ready flash, full green, spin-up orange, collecting blue, idle purple. A shooter fault repeats one red pulse; pose/odometry faults repeat two (shooter takes precedence if both fail). Diagnostic groups repeat every 2.4 s, each pulse 0.3 s on / 0.3 s off. Endgame/final-warning events add three slow yellow pulses while retaining existing gamepad rumbles. Full green relies on the existing intake-current detector until measured thresholds are supplied. Auto keeps its existing solid fault/volley colours.
+Teleop priority: faults, reset blue blinks, brief endgame yellow reminder, then steady green when the shot is ready or purple otherwise (including empty). No collecting blue, spin-up orange, or white shooting flashes. A shooter fault repeats one red pulse; pose/odometry faults repeat two (shooter takes precedence if both fail). Diagnostic groups repeat every 2.4 s, each pulse 0.3 s on / 0.3 s off. Endgame/final-warning events retain three yellow pulses and gamepad rumbles. Auto retains full-hopper green and solid fault red, without volley flashes.
+
+Motor directions (the team's correction, 2026-12-11): shooter FORWARD, transfer FORWARD. The mistaken transfer-reversal PR #109 was closed unmerged.
 
 The automatic intake/transfer probe at PLAY was already off (`BALL_PROBE_AT_PLAY = false`); it stays off. Normal sensing runs when drivers intake. The shooter still idles at 800 RPM after PLAY as before.
