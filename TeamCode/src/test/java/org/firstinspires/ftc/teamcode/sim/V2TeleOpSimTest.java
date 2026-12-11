@@ -138,7 +138,7 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void holdingXBlinksBothLightsBlueThreeTimesWithTheTurretCentredThenPurple() {
+    void holdingXShowsSolidBlueWithTheTurretCentredThenPurple() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // Aim the whole time, so the turret is off centre unless the reset holds it. X held 0.8 s.
@@ -168,7 +168,8 @@ class V2TeleOpSimTest {
                 assertEquals(centre, t.turretLeft(), 1e-9, "turret held centred while blinking, tick " + i);
             }
         }
-        assertEquals(3, blueOnsets, "three separate blue blinks");
+        assertEquals(1, blueOnsets, "one uninterrupted blue reset hold");
+        assertTrue(s.stream().noneMatch(t -> t.light() == OFF), "no dark frames during reset");
         // X went down at tick 50; RESET_HOLD_S (0.5 s) later the reset fires.
         assertTrue(firstBlink >= 74 && firstBlink <= 78, "the blink starts once X is held 0.5 s, at tick " + firstBlink);
         assertLightChain(s.get(lastBlink + 5), PURPLE, "back to purple after the blinks");
