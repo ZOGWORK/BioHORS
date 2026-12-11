@@ -392,10 +392,10 @@ class V2TeleOpSimTest {
     }
 
     // Written out here on purpose, not read from the code: V1's idle (800 rpm) and the pollen
-    // shooter's full target (3050 rpm). A pollen against the gate is modelled as half the
+    // shooter's full target (2500 rpm, SET BY HAND: the team, 2026-12-11). A pollen against the gate is modelled as half the
     // transfer's torque (a clear value: what a real one does is not measured).
     static final double IDLE_RPM = 800.0;
-    static final double FULL_RPM = 3050.0;
+    static final double FULL_RPM = 2500.0;
     static final double POLLEN_AGAINST_GATE = 0.5;
 
     @Test
