@@ -11,6 +11,31 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PollenLoadTunerSimTest {
+    @Test void skippedLoadsAreNotReportedAsAllRecorded() throws Exception {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        Files.createDirectories(Paths.get("build", "sim"));
+        Path dir = Files.createTempDirectory(Paths.get("build", "sim"), "pollen-skip-").toAbsolutePath();
+        OpMode.blackboard.put("pollen.testDir", dir.toString());
+        try {
+            // Save 0 (A at 10), dpad up three times to jump to 4, save 4 (A at 260).
+            org.horizon36596.simloop.opmode.OpModeRunResult result = OpModeRunner
+                    .forTeamClass("org.firstinspires.ftc.teamcode.sim.ConfiguredPollenLoadTuner", sim.hardwareMap)
+                    .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
+                    .initLoopTicks(5).activeTicks(500).keepBlackboard(true)
+                    .gamepads((phase,t,g1,g2) -> {
+                        if (phase == OpModePhase.ACTIVE) {
+                            g1.right_trigger = 1f;
+                            g1.a = t == 10 || t == 260;
+                            g1.dpad_up = t == 220 || t == 230 || t == 240;
+                        }
+                    }).eachTick(sim::step).run();
+            String screens = result.telemetry().transmissions().toString();
+            assertTrue(screens.contains("Saved 4 pollen"), screens);
+            assertTrue(screens.contains("Saved 4 pollen. Release RT, put in pollen to make 1"), screens);
+            assertFalse(screens.contains("All 0..4 recorded"), screens);
+        } finally { OpMode.blackboard.clear(); Logger.reset(); }
+    }
+
     @Test void recordsAllConfirmedLoadsDiscardsCancellationAndStops() throws Exception {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         Files.createDirectories(Paths.get("build", "sim"));   // a fresh checkout has no build/sim yet

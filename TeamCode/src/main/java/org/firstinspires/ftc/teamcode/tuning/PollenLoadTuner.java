@@ -112,14 +112,16 @@ public class PollenLoadTuner extends LinearOpMode {
                         saved[captureLabel] = capture;
                         // A new empty baseline invalidates the old loaded measurements.
                         if (captureLabel == 0) for (int i = 1; i < saved.length; i++) saved[i] = null;
-                        // SET BY HAND (the team, 2026-12-12): move to the next load by itself, 0 -> 1 -> ... -> 4.
-                        if (captureLabel < saved.length - 1) {
-                            label = captureLabel + 1;
+                        // SET BY HAND (the team, 2026-12-12): move to the lowest load not yet recorded by
+                        // itself, so the normal run is 0 -> 1 -> ... -> 4 and a dpad skip is not lost.
+                        int next = -1;
+                        for (int i = 0; i < saved.length && next < 0; i++) if (saved[i] == null) next = i;
+                        if (next >= 0) {
+                            label = next;
                             status = "Saved " + captureLabel + " pollen. Release RT, put in pollen to make "
                                     + label + ", hold RT, press A.";
                         } else {
-                            label = captureLabel;
-                            status = "Saved " + captureLabel + " pollen. All 0.." + captureLabel
+                            status = "Saved " + captureLabel + " pollen. All 0.." + (saved.length - 1)
                                     + " recorded; repeat at another battery charge.";
                         }
                     } else status = "Too few valid samples: check sensors; retry.";
