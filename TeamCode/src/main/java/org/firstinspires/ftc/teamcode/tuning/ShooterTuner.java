@@ -444,6 +444,10 @@ public class ShooterTuner extends LinearOpMode {
         d.ffReferenceVoltage = c.ffReferenceVoltage;
         d.ffReferenceMaxTicksPerSec = c.ffReferenceMaxTicksPerSec;
         d.allowReverse = c.allowReverse;
+        d.gainScheduleRpm = c.gainScheduleRpm == null ? null : c.gainScheduleRpm.clone();
+        d.gainScheduleKp = c.gainScheduleKp == null ? null : c.gainScheduleKp.clone();
+        d.gainScheduleKi = c.gainScheduleKi == null ? null : c.gainScheduleKi.clone();
+        d.gainScheduleKd = c.gainScheduleKd == null ? null : c.gainScheduleKd.clone();
         return d;
     }
 }

@@ -74,6 +74,19 @@ public class ShooterController {
          * flywheel is plugging: a very high current, heat, and no use. True: [-1, 1] as before.
          */
         public boolean allowReverse;
+
+        /**
+         * Gain schedule by TARGET rpm, ascending. Null or empty: kP, kI and kD above for every
+         * target. Otherwise the feedback gains come from these tables, linear between points and
+         * held beyond the ends; kF and kS stay single values. A NaN entry means the plain kP / kI /
+         * kD (so a Panels edit of those still reaches that point). Why: the hub's velocity moves in steps
+         * of about 43 rpm (a 28-tick encoder), so kP x 43 rpm is a big power jump at a slow target
+         * whose feedforward is small: gains that hold full speed make the idle jitter.
+         */
+        public double[] gainScheduleRpm;
+        public double[] gainScheduleKp;
+        public double[] gainScheduleKi;
+        public double[] gainScheduleKd;
     }
 
     private final Config config;
@@ -90,7 +103,7 @@ public class ShooterController {
 
     // --- Internal state ---
     private double targetRpm;
-    private double lastError = 0.0;
+    private double lastMeasuredRpm = 0.0;
     private double integralSum = 0.0;
     private double lastDerivativeEstimate = 0.0;
     private int lastPos = 0;
@@ -144,7 +157,6 @@ public class ShooterController {
         if (rpm != targetRpm) {
             // Reset on setpoint changes so the integral does not carry over.
             integralSum = 0.0;
-            lastError = 0.0;
             lastDerivativeEstimate = 0.0;
         }
         targetRpm = rpm;
@@ -233,8 +245,10 @@ public class ShooterController {
         if (integralSum > config.integralLimit) integralSum = config.integralLimit;
         if (integralSum < -config.integralLimit) integralSum = -config.integralLimit;
 
-        // Derivative with low-pass on error change.
-        double rawDeriv = (error - lastError) / dt;
+        // Derivative on the measured speed, not the error, low-passed: equal to d(error)/dt while
+        // the target holds, and no kick when it changes.
+        double rawDeriv = -(currentRpm - lastMeasuredRpm) / dt;
+        lastMeasuredRpm = currentRpm;
         double deriv = config.derivativeAlpha * lastDerivativeEstimate + (1.0 - config.derivativeAlpha) * rawDeriv;
         lastDerivativeEstimate = deriv;
 
@@ -267,7 +281,9 @@ public class ShooterController {
 
         // PIDF output, clamped. With a dead encoder: the feedforward alone, no feedback to wind up.
         double out = encoderFault ? ff
-                : ff + (config.kP * error) + (config.kI * integralSum) + (config.kD * deriv);
+                : ff + (gainAt(config.gainScheduleKp, config.kP) * error)
+                + (gainAt(config.gainScheduleKi, config.kI) * integralSum)
+                + (gainAt(config.gainScheduleKd, config.kD) * deriv);
         double minOut = config.allowReverse ? -1.0 : 0.0;
         // Held at the bottom clamp and still above target: the integral stops (no running away
         // negative while the output cannot follow it).
@@ -293,7 +309,6 @@ public class ShooterController {
         }
 
         lastAppliedPower = smoothedOut;
-        lastError = error;
 
         // At-target detection (rising edge sets justReachedTargetFlag).
         boolean atTargetNow = Math.abs(error) <= config.rpmTolerance;
@@ -315,6 +330,31 @@ public class ShooterController {
         } catch (Exception ignored) {
         }
         return 11.0; // fallback
+    }
+
+    /** A feedback gain at the current target: the schedule's, linear between its points, or
+     *  {@code fixed} with no schedule. */
+    private double gainAt(double[] table, double fixed) {
+        return scheduledGain(config.gainScheduleRpm, table, fixed, targetRpm);
+    }
+
+    /** The gain {@code table} at {@code rpm} over {@code rpms} (ascending), linear between points
+     *  and held beyond the ends; {@code fixed} when there is no usable schedule. */
+    public static double scheduledGain(double[] rpms, double[] table, double fixed, double rpm) {
+        if (rpms == null || table == null || rpms.length == 0 || table.length != rpms.length) return fixed;
+        if (rpm <= rpms[0]) return entry(table, 0, fixed);
+        for (int i = 1; i < rpms.length; i++) {
+            if (rpm <= rpms[i]) {
+                double f = (rpm - rpms[i - 1]) / Math.max(1e-9, rpms[i] - rpms[i - 1]);
+                double a = entry(table, i - 1, fixed);
+                return a + f * (entry(table, i, fixed) - a);
+            }
+        }
+        return entry(table, table.length - 1, fixed);
+    }
+
+    private static double entry(double[] table, int i, double fixed) {
+        return Double.isNaN(table[i]) ? fixed : table[i];
     }
 
     private double readRpm(double dtSeconds) {
