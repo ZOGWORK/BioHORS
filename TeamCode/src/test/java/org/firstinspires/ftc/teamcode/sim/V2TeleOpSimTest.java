@@ -137,8 +137,6 @@ class V2TeleOpSimTest {
 
     @Test
     void bothLightsAreBlueWhileCollectingThenGreenWithFourPollen() {
-        // The idle mode (SHOOTER_ALWAYS_FULL off): with no pollen the shot is never ready, so the light shows purple.
-        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, false);
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         OpMode.blackboard.put(ConfiguredV2TeleOp.EMPTY_AMPS, BioHorsV2Sim.steadyIntakeAmps(0.0));
@@ -172,8 +170,6 @@ class V2TeleOpSimTest {
 
     @Test
     void holdingXShowsBlueForFiveSecondsWhileTheTurretCentresForItsOwnHold() {
-        // The idle mode (SHOOTER_ALWAYS_FULL off): with no pollen the shot is never ready, so the light shows purple.
-        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, false);
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // Aim the whole time, so the turret is off centre unless the reset holds it. X held 0.8 s.
@@ -250,12 +246,12 @@ class V2TeleOpSimTest {
             g2.dpad_down = tick >= 300 && tick < 303;
             g1.y = tick >= 340 && tick < 343;
         }, tick -> sim.setIntakeLoad(tick >= 150 && tick < 240 ? FULL_LOAD : 0.0));
-        assertTrue(s.get(95).shooterRpm() > 600.0, "idling before dpad down: " + s.get(95).shooterRpm());
+        assertTrue(s.get(95).shooterRpm() > 0.75 * IDLE_RPM, "idling before dpad down: " + s.get(95).shooterRpm());
         for (int i = 110; i < 250; i++) {
             assertEquals(0.0, power.get(i), 1e-9, "dpad down: the shooter is off, even with pollen aboard, tick " + i);
         }
-        assertTrue(s.get(245).shooterRpm() < 200.0, "and the flywheel spins down: " + s.get(245).shooterRpm());
-        assertTrue(s.get(295).shooterRpm() > 600.0, "dpad down again: back on: " + s.get(295).shooterRpm());
+        assertTrue(s.get(245).shooterRpm() < 0.4 * IDLE_RPM, "and the flywheel spins down: " + s.get(245).shooterRpm());
+        assertTrue(s.get(295).shooterRpm() > 0.75 * IDLE_RPM, "dpad down again: back on: " + s.get(295).shooterRpm());
         assertEquals(0.0, power.get(330), 1e-9, "gamepad2's dpad down turns it off too");
         assertTrue(Math.abs(power.get(360)) > 0.1, "Y turns it back on for the volley: power " + power.get(360));
         assertTrue(telemetrySaid("OFF (dpad down"), "the Shooter line says it is off");
@@ -451,10 +447,10 @@ class V2TeleOpSimTest {
                 "fifteen RB presses: capped at 20 deg right");
     }
 
-    // Written out here on purpose, not read from the code: V1's idle (800 rpm) and the pollen
+    // Written out here on purpose, not read from the code: V2's idle (500 rpm, SET BY HAND: the team, 2026-12-12) and the pollen
     // shooter's full target (3150 rpm, SET BY HAND: the team, 2026-12-12). A pollen against the gate is modelled as half the
     // transfer's torque (a clear value: what a real one does is not measured).
-    static final double IDLE_RPM = 800.0;
+    static final double IDLE_RPM = 500.0;
     static final double FULL_RPM = 3150.0;
     static final double POLLEN_AGAINST_GATE = 0.5;
 
@@ -462,7 +458,8 @@ class V2TeleOpSimTest {
     void fromPlayTheShooterHoldsFullSpeedAndDpadDownStillTurnsItOff() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // SHOOTER_ALWAYS_FULL is on (the robot's setting): no pollen, no Y. Dpad down at tick 300.
+        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, true);   // the always-full mode (off on the robot)
+        // SHOOTER_ALWAYS_FULL on: no pollen, no Y. Dpad down at tick 300.
         List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.dpad_down = tick >= 300 && tick < 303;
         }, null);
@@ -484,9 +481,7 @@ class V2TeleOpSimTest {
     void nothingRunsByItselfAtPlayAndTheShooterIdles() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, false);   // the idle mode, off on the robot
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> { }, null);
-        OpMode.blackboard.remove(ConfiguredV2TeleOp.ALWAYS_FULL);
         // Sample 0 is one loop after PLAY: a flywheel already spinning through INIT would be near idle.
         assertTrue(s.get(0).shooterRpm() < IDLE_RPM / 2, "not spinning before PLAY: " + s.get(0).shooterRpm());
         // The PLAY check is off (the team, 2026-12-08): no driver input, so nothing feeds.
@@ -521,12 +516,10 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         sim.setTransferLoad(POLLEN_AGAINST_GATE);
-        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, false);   // pollen decides only in the idle mode
         // With no PLAY check the pollen is found when the driver runs the intake: held for 1 s.
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
         }, null);
-        OpMode.blackboard.remove(ConfiguredV2TeleOp.ALWAYS_FULL);
         for (int i = 250; i < 300; i++) {
             assertEquals(FULL_RPM, s.get(i).shooterRpm(), 150.0, "full speed with pollen aboard, tick " + i);
         }
@@ -536,12 +529,10 @@ class V2TeleOpSimTest {
     void yWithNoPollenSpinsUpToFullThenBackToIdle() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, false);   // the idle mode, off on the robot
         // Idle by tick 150; Y at tick 150.
         List<Sample> s = run(sim, 600, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.y = tick >= 150 && tick < 153;
         }, null);
-        OpMode.blackboard.remove(ConfiguredV2TeleOp.ALWAYS_FULL);
         assertEquals(IDLE_RPM, s.get(149).shooterRpm(), 150.0, "idle before Y");
         double peak = 0.0;
         for (int i = 150; i < 350; i++) peak = Math.max(peak, s.get(i).shooterRpm());
@@ -550,7 +541,7 @@ class V2TeleOpSimTest {
         for (int i = 150; i < s.size() && firstOpen < 0; i++) if (s.get(i).gate() == V2Constants.GATE_OPEN) firstOpen = i;
         assertTrue(firstOpen > 0, "the volley fired");
         // Spun up first: within 15 % of full when the gate opens (it overshoots and settles), far
-        // from the idle 800 a volley that fired at once would have.
+        // from the idle 500 a volley that fired at once would have.
         assertTrue(s.get(firstOpen).shooterRpm() > 0.85 * FULL_RPM,
                 "spun up before the gate opened (tick " + firstOpen + "): " + s.get(firstOpen).shooterRpm() + " rpm");
         for (int i = 550; i < 600; i++) {
@@ -643,8 +634,6 @@ class V2TeleOpSimTest {
 
     @Test
     void aPinpointFaultHoldsTheTurretAndSaysWhichPod() {
-        // The idle mode (SHOOTER_ALWAYS_FULL off): with no pollen the shot is never ready, so the light shows purple.
-        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, false);
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // The robot drives forward so the aim keeps changing; the Y pod drops out at tick 60.
@@ -1180,6 +1169,7 @@ class V2TeleOpSimTest {
     @Test
     void offTheFieldIsNoFaultInV2AndTheShotCanBeReady() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
+        OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, true);   // at speed with no pollen, so it can be ready
         List<Sample> s = poseOffTheField(sim, null);   // the robot's setting: off
         assertFalse(telemetrySaid("OFF FIELD"), "no OFF FIELD fault");
         for (int i = 100; i < 300; i++) assertTrue(s.get(i).light() != RED, "no red, tick " + i);

@@ -265,7 +265,7 @@ The class Javadoc is the authoritative control list. Summary, gamepad1:
 | X double-tap | MANUAL mode on / off (two presses within `DOUBLE_TAP_S` 0.4 s, either driver; never a reset) |
 
 Gamepad2 mirrors V1's second driver (see the Javadoc). In INIT: A picks flower bar stow/down, dpad up/down tunes it.
-Shooter holds full speed (`V2_SHOOTER.targetRpm` 3150 plus trims) from PLAY while `V2Constants.SHOOTER_ALWAYS_FULL` is on (the team, 2026-12-12; dpad down still turns it off); with it off it idles at `SHOOTER_IDLE_RPM` 800 and goes to full speed with pollen aboard. Guards: a PoseSanity fault
+Shooter idles at `SHOOTER_IDLE_RPM` 500 from PLAY and goes to full speed (`V2_SHOOTER.targetRpm` 3150 plus trims) with pollen aboard, on Y or in a volley (the team, 2026-12-12; `V2Constants.SHOOTER_ALWAYS_FULL` false; on, it holds full speed from PLAY). Dpad down turns it off. Guards: a PoseSanity fault
 (a jump; OFF FIELD is not checked in V2, `POSE_CHECK_OFF_FIELD` false) turns the light red and blocks READY, but the turret still aims from the Pinpoint's pose (`TURRET_AIM_THROUGH_POSE_FAULT`); only with no usable pose does it hold; shooter fault, endgame, low battery and slow-loop cues; lights per `IndicatorLights`.
 **MANUAL mode (the fail-safe, 2026-12-12):** a double-tap of X locks the turret forward (no tracking, nudge
 or lead) and turns gamepad1's left trigger into V1's chassis auto-aim (`MainHorsTeleOp`'s hold-to-aim: the robot
