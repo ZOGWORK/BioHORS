@@ -42,8 +42,8 @@ import java.util.Locale;
  *                           V2Constants.TURRET_HOLD_DEG, so it does not creep with the pose estimate.
  *   Right / left bumper ... nudge the turret's aim RIGHT / LEFT by TURRET_NUDGE_STEP_DEG a press, up
  *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
- *                           With a bad pose the turret holds its last aim and the bumpers still
- *                           offset it from there.
+ *                           With no usable pose the turret holds its last aim and the bumpers
+ *                           still offset it from there.
  *   B ..................... GATE toggle: opens the gate; B again closes it. The gate only: the
  *                           intake and transfer run on the triggers, and the shooter's speed does
  *                           not change. The telemetry says READY when the shooter is at speed and
@@ -92,8 +92,10 @@ import java.util.Locale;
  *
  * Guards (V1's, on V2):
  *   - The pose is INVALID when the Pinpoint is not READY, is not a number, is off the field or
- *     jumped further than the robot can drive (PoseSanity). Then the turret holds where it is and
- *     the Shot line says why, until the Pinpoint is READY again (or, for a jump, an X reset).
+ *     jumped further than the robot can drive (PoseSanity). The Shot line says why and nothing is
+ *     READY, until the Pinpoint is READY again (or, for a PoseSanity fault, an X reset). On a
+ *     PoseSanity fault the turret still aims from the Pinpoint's pose
+ *     (V2Constants.TURRET_AIM_THROUGH_POSE_FAULT); it holds where it is only with no usable pose.
  *   - Shooter fault: once the shooter's encoder reads nothing or backwards while driven
  *     (ShooterController.encoderFault, latched), the gate stays shut and nothing is fed into a
  *     flywheel whose speed nobody can read. One long left-side rumble when it latches. TEMPORARY:
@@ -289,7 +291,9 @@ public class V2TeleOp extends LinearOpMode {
                     && Double.isFinite(pose.heading());
             if (poseUsable) poseSanity.check(pose.x(), pose.y(), sincePlay.seconds());
             boolean poseOk = poseUsable && poseSanity.fault().isEmpty();
-            if (poseOk) cell = FieldTargets.cellForHalf(pose.y(), cell);
+            // The turret may aim from a pose PoseSanity doubts, as long as the Pinpoint gives one.
+            boolean turretPoseOk = poseOk || (V2Constants.TURRET_AIM_THROUGH_POSE_FAULT && poseUsable);
+            if (turretPoseOk) cell = FieldTargets.cellForHalf(pose.y(), cell);
 
             // ----- Field velocity for the moving-shot lead, as on V1: the Pinpoint's own, else the
             // pose change over the loop; smoothed and clamped. None usable: zero this loop. -----
@@ -380,7 +384,7 @@ public class V2TeleOp extends LinearOpMode {
             }
             xLast = xNow;
 
-            // ----- Turret: aims at our hive's cell plus the nudge; holds where it is on a bad pose -----
+            // ----- Turret: aims at our hive's cell plus the nudge; holds where it is with no usable pose -----
             boolean lbNow = gamepad1.left_bumper || gamepad2.left_bumper;
             boolean rbNow = gamepad1.right_bumper || gamepad2.right_bumper;
             if (lbNow && !lbLast) nudgeDeg = Math.min(TURRET_NUDGE_MAX_DEG, nudgeDeg + TURRET_NUDGE_STEP_DEG);
@@ -397,8 +401,9 @@ public class V2TeleOp extends LinearOpMode {
                 robot.turret.setAngleDeg(0.0);
                 lastAimDeg = 0.0;
                 aimHeld = false;
-            } else if (!poseOk) {
-                // A bad pose: the turret holds its last aim, and the bumpers still offset it from there.
+            } else if (!turretPoseOk) {
+                // No usable pose (or a PoseSanity fault with TURRET_AIM_THROUGH_POSE_FAULT off): the
+                // turret holds its last aim, and the bumpers still offset it from there.
                 reachable = robot.turret.setAngleDeg(lastAimDeg + nudgeDeg);
             } else {
                 // Shooting on the move: aim where the cell will be relative to the ball, i.e. ahead
@@ -421,7 +426,7 @@ public class V2TeleOp extends LinearOpMode {
                 reachable = robot.turret.setAngleDeg(aimDeg + nudgeDeg);
             }
 
-            prevHeadingRad = poseOk ? pose.heading() : Double.NaN;
+            prevHeadingRad = turretPoseOk ? pose.heading() : Double.NaN;
 
             // ----- Shooter buttons -----
             boolean dpadDownNow = gamepad1.dpad_down || gamepad2.dpad_down;
@@ -554,7 +559,8 @@ public class V2TeleOp extends LinearOpMode {
             String shot = shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
                     : shooterOff ? "shooter OFF (dpad down to turn it on)"
                     : manual ? (ready ? "READY (manual: aim by chassis)" : fullSpeed ? "spinning up (manual)" : "idle (manual)")
-                    : !poseOk ? "POSE INVALID: turret holding (" + poseProblem(robot, poseUsable, poseSanity) + ")"
+                    : !poseOk ? (turretPoseOk ? "POSE SUSPECT: turret still aiming from it, no READY ("
+                            : "POSE INVALID: turret holding (") + poseProblem(robot, poseUsable, poseSanity) + ")"
                     : !reachable ? "OUT OF TURRET RANGE: turn the robot"
                     : ready ? "READY" : fullSpeed ? "spinning up / turning" : "idle (no pollen)";
             if (leftS <= EndgameAlerts.ENDGAME_S) {

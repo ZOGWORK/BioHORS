@@ -622,6 +622,8 @@ class V2TeleOpSimTest {
 
     @Test
     void aPoseJumpHoldsTheTurretUntilAnXReset() {
+        // The hold on a PoseSanity fault is the TURRET_AIM_THROUGH_POSE_FAULT-off behaviour (on on the robot).
+        OpMode.blackboard.put(ConfiguredV2TeleOp.AIM_THROUGH_FAULT, false);
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // At tick 60, for one loop, the Pinpoint says the robot is 30 in away (a glitch: no robot
@@ -1123,5 +1125,42 @@ class V2TeleOpSimTest {
         double moved = turretDeg(s.get(349)) - turretDeg(s.get(95));
         assertTrue(moved < -2.0 && moved > -3.5,
                 "the turret follows a 3 deg heading change (to within the band): moved " + moved + " deg");
+    }
+
+    // ------------------------------------------------------------------ aiming through a pose fault
+
+    /** The robot is put 8 in past the west wall at tick 50 (a latched OFF FIELD fault), then turned
+     *  by hand from tick 80. Returns the samples; the flag is set through the blackboard. */
+    private static List<Sample> offFieldThenTurn(BioHorsV2Sim sim, boolean aimThrough) {
+        startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.AIM_THROUGH_FAULT, aimThrough);
+        return run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.right_stick_x = tick >= 80 && tick < 120 ? 0.4f : 0f;
+        }, tick -> {
+            if (tick == 50) sim.drivePlant.setPose(-78.0, -40.0, sim.drivePlant.getHeading());
+        });
+    }
+
+    @Test
+    void onALatchedOffFieldFaultTheTurretStillAimsAtTheGoal() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<Sample> s = offFieldThenTurn(sim, true);
+        assertTrue(telemetrySaid("POSE SUSPECT: turret still aiming"), "the telemetry says it is still aiming");
+        for (int i = 60; i < 200; i++) assertLightChain(s.get(i), RED, "the fault still shows red, tick " + i);
+        // Turned by hand about 40 deg: the turret turns back the other way to keep facing the cell.
+        double turned = Math.toDegrees(s.get(199).headingRad - s.get(70).headingRad);
+        double turretMoved = turretDeg(s.get(199)) - turretDeg(s.get(70));
+        assertTrue(Math.abs(turned) > 20.0, "the robot turned: " + turned + " deg");
+        assertTrue(Math.abs(turretMoved + turned) < 5.0,
+                "the turret keeps facing the cell: robot " + turned + " deg, turret " + turretMoved + " deg");
+    }
+
+    @Test
+    void withTheFlagOffAnOffFieldFaultHoldsTheTurret() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<Sample> s = offFieldThenTurn(sim, false);
+        assertTrue(telemetrySaid("POSE INVALID: turret holding"), "the telemetry says it holds");
+        double held = s.get(60).turretLeft();
+        for (int i = 60; i < 200; i++) assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds, tick " + i);
     }
 }
