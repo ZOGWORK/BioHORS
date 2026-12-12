@@ -96,6 +96,13 @@ public final class V2Constants {
     public static double TURRET_HOLD_MAX_SPEED_IN_PER_S = 1.0;
     /** SET BY HAND (see TURRET_HOLD_DEG): turn rate, deg/s, below which the robot counts as still. */
     public static double TURRET_HOLD_MAX_TURN_DEG_PER_S = 5.0;
+    /** True: on a PoseSanity fault (off the field, or a jump; latched until an X reset) the teleop's
+     *  turret still aims at the cell from the current Pinpoint pose, as long as the Pinpoint is READY
+     *  and the pose is a number. It holds only when there is no usable pose at all. The fault is
+     *  otherwise unchanged: red light, telemetry, no READY. False: the turret holds its last aim on
+     *  any fault, as before. SET BY HAND (the team, 2026-12-12: "always aim at the goal, it just does a
+     *  hold"; their log had OFF FIELD latched for 25-70 s at a time). */
+    public static boolean TURRET_AIM_THROUGH_POSE_FAULT = true;
     /** How fast the turret really turns, deg/s, used only to judge when it has arrived (a servo
      *  reports no position). SPEC-derived: goBILDA torque servo ~0.25 s per 60 deg at 6 V = 240 deg/s,
      *  times TURRET_DEG_PER_SERVO_DEG. NEEDS MEASUREMENT: time a full sweep with the turret on. */
