@@ -620,7 +620,7 @@ class V2TeleOpSimTest {
         }
         assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
         assertLightChain(s.get(50), PURPLE, "purple before the fault");
-        assertTrue(s.subList(65, 120).stream().anyMatch(t -> t.light() == RED), "pose diagnostic pulses red");
+        for (int i = 65; i < 120; i++) assertLightChain(s.get(i), RED, "steady red with the pose faulted, tick " + i);
     }
 
     @Test
@@ -642,7 +642,7 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_CLOSED, s.get(190).gate(), 1e-9, "B again shuts it");
         assertTrue(telemetrySaid("shooter fault ignored"), "the Gate line says the fault is being ignored");
         assertTrue(telemetrySaid("SHOOTER FAULT"), "the Shot line says SHOOTER FAULT");
-        assertTrue(s.subList(100, 200).stream().anyMatch(t -> t.light() == RED), "shooter diagnostic pulses red");
+        for (int i = 100; i < 200; i++) assertLightChain(s.get(i), RED, "steady red with the shooter faulted, tick " + i);
     }
 
     @Test
