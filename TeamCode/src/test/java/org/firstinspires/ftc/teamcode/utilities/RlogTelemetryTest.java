@@ -15,6 +15,14 @@ class RlogTelemetryTest {
     @TempDir Path dir;
 
     @Test void failedLoggingCannotBlockControlsBehindAStuckReceiver() throws Exception {
+        checkStalledReceiver(false);
+    }
+
+    @Test void aFullLogQueueDisablesLoggingInsteadOfFloodingTheLoop() throws Exception {
+        checkStalledReceiver(true);
+    }
+
+    private void checkStalledReceiver(boolean saturate) throws Exception {
         String savedDir=RlogTelemetry.DIR, savedFile=RlogTelemetry.FILE_NAME;
         boolean savedLive=RlogTelemetry.LIVE_SERVER, savedEnabled=RlogTelemetry.ENABLED;
         CountDownLatch entered=new CountDownLatch(1), release=new CountDownLatch(1);
@@ -43,8 +51,16 @@ class RlogTelemetryTest {
             });
             RlogTelemetry.beginLoop(); RlogTelemetry.record("probe",1.0); RlogTelemetry.endLoop();
             assertTrue(entered.await(2,TimeUnit.SECONDS), "receiver reached the stalled output");
-            failClock.set(true);
-            caller.submit(RlogTelemetry::beginLoop).get(1,TimeUnit.SECONDS);
+            if (saturate) {
+                caller.submit(() -> {
+                    for (int i=0; i<1000 && RlogTelemetry.isRunning(); i++) {
+                        RlogTelemetry.beginLoop(); RlogTelemetry.record("probe", i); RlogTelemetry.endLoop();
+                    }
+                }).get(2, TimeUnit.SECONDS);
+            } else {
+                failClock.set(true);
+                caller.submit(RlogTelemetry::beginLoop).get(1,TimeUnit.SECONDS);
+            }
             assertFalse(RlogTelemetry.isRunning(), "failure disables logging immediately");
             assertTrue(RlogTelemetry.isCleanupPending(), "stalled receiver is isolated off the control thread");
             assertFalse(caller.submit(() -> RlogTelemetry.start("Next", () -> 0)).get(1,TimeUnit.SECONDS),

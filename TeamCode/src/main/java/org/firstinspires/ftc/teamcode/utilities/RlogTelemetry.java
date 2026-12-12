@@ -111,6 +111,9 @@ public final class RlogTelemetry {
         if (!running) return;
         try {
             Logger.periodicAfterUser(0.0, 0.0);
+            if (Logger.getReceiverQueueFault()) {
+                fail(new IllegalStateException("Log receiver queue full; logging disabled"));
+            }
         } catch (Throwable t) {
             fail(t);
         }
