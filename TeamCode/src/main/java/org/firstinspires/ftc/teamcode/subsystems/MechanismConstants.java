@@ -50,7 +50,8 @@ public final class MechanismConstants {
     private static final double GOBILDA_6000_FREE_SPEED_TICKS_PER_SEC = 2800.0; // SPEC (no load, 12 V)
 
     /** Pollen shooter. Used in auto and teleop. */
-    public static final ShooterController.Config POLLEN_SHOOTER = new ShooterController.Config();
+    // Not final, so Panels lists it (see V2_SHOOTER). Never reassign it; edit its values.
+    public static ShooterController.Config POLLEN_SHOOTER = new ShooterController.Config();
 
     /**
      * The pollen flywheel's speed in AUTO, from the scoring spots 48 in from the hive axle. SET BY HAND
@@ -61,10 +62,14 @@ public final class MechanismConstants {
     public static double AUTO_POLLEN_RPM = 3100.0;
 
     /** Nectar shooter. Teleop / endgame only. Runs at its own (different) speed. */
-    public static final ShooterController.Config NECTAR_SHOOTER = new ShooterController.Config();
+    // Not final, so Panels lists it (see V2_SHOOTER). Never reassign it; edit its values.
+    public static ShooterController.Config NECTAR_SHOOTER = new ShooterController.Config();
     /** The V2 robot's one shooter (`shooter`, BioHorsV2Robot): V1's pollen settings, with its own
      *  gains from the V2 Auto-Tune. V1's POLLEN_SHOOTER stays as it was for the V1 sim tests. */
-    public static final ShooterController.Config V2_SHOOTER = new ShooterController.Config();
+    // Not final, so Panels lists it and its kP / kI / kD / kF / kS can be tuned live (the shooter reads
+    // them every loop). targetRpm is copied when the robot is built (ShooterController's constructor):
+    // a live edit to it applies at the next INIT. Never reassign this field; edit its values.
+    public static ShooterController.Config V2_SHOOTER = new ShooterController.Config();
 
     static {
         POLLEN_SHOOTER.label = "Pollen";
