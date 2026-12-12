@@ -1134,6 +1134,7 @@ class V2TeleOpSimTest {
     private static List<Sample> offFieldThenTurn(BioHorsV2Sim sim, boolean aimThrough) {
         startAt(sim, -40.0, -40.0, 0.0);
         OpMode.blackboard.put(ConfiguredV2TeleOp.AIM_THROUGH_FAULT, aimThrough);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.CHECK_OFF_FIELD, true);   // the OFF FIELD fault (off on the robot)
         return run(sim, 200, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.right_stick_x = tick >= 80 && tick < 120 ? 0.4f : 0f;
         }, tick -> {
@@ -1162,5 +1163,34 @@ class V2TeleOpSimTest {
         assertTrue(telemetrySaid("POSE INVALID: turret holding"), "the telemetry says it holds");
         double held = s.get(60).turretLeft();
         for (int i = 60; i < 200; i++) assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds, tick " + i);
+    }
+
+    // ------------------------------------------------------------------ the off-field check (off in V2)
+
+    /** The team's case: the robot is really on the field (x -64) but its pose estimate is offset
+     *  16 in west (the teleop starts from a handed pose of x -80), 3.3 in past the off-field line
+     *  (70.7 + 6). It sits still, so there is no jump. */
+    private static List<Sample> poseOffTheField(BioHorsV2Sim sim, Boolean checkOffField) {
+        startAt(sim, -64.0, -40.0, 0.0);
+        OpMode.blackboard.put("biohors.pose", new double[] {-80.0, -40.0, 0.0});
+        if (checkOffField != null) OpMode.blackboard.put(ConfiguredV2TeleOp.CHECK_OFF_FIELD, checkOffField);
+        return run(sim, 300, (phase, tick, g1, g2) -> { }, null);
+    }
+
+    @Test
+    void offTheFieldIsNoFaultInV2AndTheShotCanBeReady() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<Sample> s = poseOffTheField(sim, null);   // the robot's setting: off
+        assertFalse(telemetrySaid("OFF FIELD"), "no OFF FIELD fault");
+        for (int i = 100; i < 300; i++) assertTrue(s.get(i).light() != RED, "no red, tick " + i);
+        assertLightChain(s.get(299), GREEN, "at speed and aimed off the field: ready to shoot");
+    }
+
+    @Test
+    void withTheOffFieldCheckOnItFaultsAsBefore() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<Sample> s = poseOffTheField(sim, true);
+        assertTrue(telemetrySaid("OFF FIELD"), "the OFF FIELD fault");
+        for (int i = 150; i < 300; i++) assertLightChain(s.get(i), RED, "red with the check on, tick " + i);
     }
 }

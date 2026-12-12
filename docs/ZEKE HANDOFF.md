@@ -266,7 +266,7 @@ The class Javadoc is the authoritative control list. Summary, gamepad1:
 
 Gamepad2 mirrors V1's second driver (see the Javadoc). In INIT: A picks flower bar stow/down, dpad up/down tunes it.
 Shooter holds full speed (`V2_SHOOTER.targetRpm` 3150 plus trims) from PLAY while `V2Constants.SHOOTER_ALWAYS_FULL` is on (the team, 2026-12-12; dpad down still turns it off); with it off it idles at `SHOOTER_IDLE_RPM` 800 and goes to full speed with pollen aboard. Guards: a PoseSanity fault
-(OFF FIELD, a jump) turns the light red and blocks READY, but the turret still aims from the Pinpoint's pose (`TURRET_AIM_THROUGH_POSE_FAULT`); only with no usable pose does it hold; shooter fault, endgame, low battery and slow-loop cues; lights per `IndicatorLights`.
+(a jump; OFF FIELD is not checked in V2, `POSE_CHECK_OFF_FIELD` false) turns the light red and blocks READY, but the turret still aims from the Pinpoint's pose (`TURRET_AIM_THROUGH_POSE_FAULT`); only with no usable pose does it hold; shooter fault, endgame, low battery and slow-loop cues; lights per `IndicatorLights`.
 **MANUAL mode (the fail-safe, 2026-12-12):** a double-tap of X locks the turret forward (no tracking, nudge
 or lead) and turns gamepad1's left trigger into V1's chassis auto-aim (`MainHorsTeleOp`'s hold-to-aim: the robot
 turns to face our hive's cell with `AimController.yawCommand`, yaw first, the driver keeps the translation).

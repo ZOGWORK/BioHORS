@@ -92,7 +92,8 @@ import java.util.Locale;
  *
  * Guards (V1's, on V2):
  *   - The pose is INVALID when the Pinpoint is not READY, is not a number, is off the field or
- *     jumped further than the robot can drive (PoseSanity). The Shot line says why and nothing is
+ *     jumped further than the robot can drive (PoseSanity; the off-field check is OFF in V2,
+ *     V2Constants.POSE_CHECK_OFF_FIELD, the team 2026-12-12). The Shot line says why and nothing is
  *     READY, until the Pinpoint is READY again (or, for a PoseSanity fault, an X reset). On a
  *     PoseSanity fault the turret still aims from the Pinpoint's pose
  *     (V2Constants.TURRET_AIM_THROUGH_POSE_FAULT); it holds where it is only with no usable pose.
@@ -289,6 +290,7 @@ public class V2TeleOp extends LinearOpMode {
             Pose pose = localizer.pose();
             boolean poseUsable = robot.pinpointReady() && Double.isFinite(pose.x()) && Double.isFinite(pose.y())
                     && Double.isFinite(pose.heading());
+            poseSanity.checkOffField = V2Constants.POSE_CHECK_OFF_FIELD;   // live in Panels
             if (poseUsable) poseSanity.check(pose.x(), pose.y(), sincePlay.seconds());
             boolean poseOk = poseUsable && poseSanity.fault().isEmpty();
             // The turret may aim from a pose PoseSanity doubts, as long as the Pinpoint gives one.
