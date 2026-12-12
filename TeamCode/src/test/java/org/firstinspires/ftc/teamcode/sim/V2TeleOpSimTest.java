@@ -1183,4 +1183,29 @@ class V2TeleOpSimTest {
         assertTrue(telemetrySaid("OFF FIELD"), "the OFF FIELD fault");
         for (int i = 150; i < 300; i++) assertLightChain(s.get(i), RED, "red with the check on, tick " + i);
     }
+
+    // ------------------------------------------------------------------ distance to the cell
+
+    @Test
+    void theDistanceToTheCellIsLoggedFromTheTurretPivot() throws java.io.IOException {
+        java.nio.file.Path dir = java.nio.file.Paths.get("build", "sim", "robot-log").toAbsolutePath();
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Path file = dir.resolve("v2-teleop-distance.rlog");
+        java.nio.file.Files.deleteIfExists(file);
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, Math.PI / 2);   // RED, facing north, on the south half
+        OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_DIR, dir.toString());
+        OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
+        int ticks = 50;
+        run(sim, ticks, (phase, tick, g1, g2) -> { }, null);
+        // By hand: facing north, the pivot is 0.21 in behind the drive centre, so at (-40, -40.21).
+        double[] cell = org.firstinspires.ftc.teamcode.aim.FieldTargets.cellAimPoint(
+                org.firstinspires.ftc.teamcode.aim.Alliance.RED, org.firstinspires.ftc.teamcode.aim.FieldTargets.Cell.SOUTH);
+        double expected = Math.hypot(cell[0] - (-40.0), cell[1] - (-40.21));
+        RunResult log = RunResult.fromRlog("V2TeleOp distance", file, ticks);
+        assertEquals(expected, log.finalValue("RealOutputs/Shot/distanceIn"), 0.01, "logged distance from the turret pivot");
+        assertTrue(telemetrySaid(String.format(java.util.Locale.ROOT, "%.1f in (RED SOUTH)", expected)),
+                "the Driver Station line shows it to one decimal");
+    }
 }
+

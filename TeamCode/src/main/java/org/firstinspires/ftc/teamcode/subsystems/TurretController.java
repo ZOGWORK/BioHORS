@@ -71,6 +71,19 @@ public class TurretController {
     }
 
     /**
+     * Floor distance, inches, from the turret pivot (TURRET_X/Y_OFFSET_IN off the drive centre, robot
+     * frame, rotated by the heading) to a field point. The shot's distance for a distance-to-rpm table.
+     */
+    public static double distanceToTargetIn(double robotX, double robotY, double robotHeading,
+                                            double targetX, double targetY) {
+        double cos = Math.cos(robotHeading);
+        double sin = Math.sin(robotHeading);
+        double pivotX = robotX + cos * V2Constants.TURRET_X_OFFSET_IN - sin * V2Constants.TURRET_Y_OFFSET_IN;
+        double pivotY = robotY + sin * V2Constants.TURRET_X_OFFSET_IN + cos * V2Constants.TURRET_Y_OFFSET_IN;
+        return Math.hypot(targetX - pivotX, targetY - pivotY);
+    }
+
+    /**
      * Turret angle, degrees, that points the shooter at a field point, wrapped to (-180, 180].
      * Pose in the field frame (inches, heading radians CCW); the turret pivot may sit off the drive
      * centre (TURRET_X/Y_OFFSET_IN, robot frame).

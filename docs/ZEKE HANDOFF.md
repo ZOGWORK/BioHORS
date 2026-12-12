@@ -273,6 +273,7 @@ turns to face our hive's cell with `AimController.yawCommand`, yaw first, the dr
 With a bad pose the trigger does nothing ("auto-aim off: bad pose") and the driver aims by hand. Outtake
 stays on gamepad2's A. Two short rumbles going in, one long coming out, "MANUAL (turret locked forward)" on
 the telemetry, no light colour. A second double-tap resumes turret tracking and the left trigger outtakes again.
+Telemetry "Distance to cell" (and `Shot/distanceIn` in the log): floor distance from the turret pivot to the target cell's aim point, `TurretController.distanceToTargetIn`, for a distance -> rpm table.
 Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 
 ---
