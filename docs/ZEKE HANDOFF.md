@@ -184,7 +184,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 | `SHOOT_FLOWER` | volley 4 (tip 2) | volley done | `SCORE_NORTH` |
 | `TO_WEST_FLOWER` | bar stowed, curve, turn N->W | path done | `TO_WEST_FLOWER` -> `WEST_FLOWER_APPROACH` (-46, -24, W) |
 | `BAR_DOWN_WEST` | bar down, hold | `BAR_DROP_S` | |
-| `COLLECT_WEST` | line in at `PICKUP_SPEED` | path done or timeout | -> `WEST_FLOWER_PICKUP` (-58, -24, W) |
+| `COLLECT_WEST` | line in at `PICKUP_SPEED` | path done or timeout | -> `WEST_FLOWER_PICKUP` (-60.5, -24, W; 2.5 in deeper, the team 2026-12-12) |
 | `WAIT_WEST` | sit | full or `FLOWER_WAIT_S` | |
 | `TO_SOUTH_SPOT` | bar stowed, curve, **reversed** tangent | path done | `TO_SOUTH_SPOT` -> `SCORE_SOUTH` (-13, -62.4, N) |
 | `SHOOT_WEST` | volley 4 into the south cell | volley done | `SCORE_SOUTH` |
