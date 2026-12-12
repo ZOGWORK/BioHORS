@@ -149,6 +149,9 @@ public final class MechanismConstants {
         c.rpmFilterAlpha = 0.72;       // PLACEHOLDER
         c.powerSmoothingAlpha = 0.5;   // PLACEHOLDER
         c.rpmTolerance = 75.0;         // PLACEHOLDER
+        // SET BY HAND (2026-12-12: the V2 shooter motor ran very hot; its logs showed the power at -1
+        // to +1, reverse up to 12 % of the time): never reverse power on a flywheel, it coasts down.
+        c.allowReverse = false;
     }
 
     // ===== Teleop flywheel speed by distance to the hive cell (aim/DistanceSpeedTable) =====

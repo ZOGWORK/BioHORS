@@ -549,6 +549,39 @@ class V2TeleOpSimTest {
         }
     }
 
+    @Test
+    void aboveTargetTheShooterCoastsAndIsNeverDrivenBackwards() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Double> power = new ArrayList<>();
+        // Y at tick 150 (no pollen): full speed, the volley, then back to the 500 idle, far below.
+        List<Sample> s = run(sim, 900, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            power.add(sim.shooter.getPower());
+            g1.y = tick >= 150 && tick < 153;
+        }, null);
+        int lastFull = -1;
+        for (int i = 150; i < s.size(); i++) if (s.get(i).shooterRpm() > FULL_RPM - 150.0) lastFull = i;
+        assertTrue(lastFull > 150 && lastFull < 700, "it reached full speed and left it: tick " + lastFull);
+        int atIdle = -1;
+        for (int i = lastFull; i < s.size() && atIdle < 0; i++) if (s.get(i).shooterRpm() < IDLE_RPM + 75.0) atIdle = i;
+        System.out.printf(java.util.Locale.ROOT, "V2 spin-down %.0f -> %.0f rpm (within 75 of the idle): %.2f s%n",
+                s.get(lastFull).shooterRpm(), IDLE_RPM, atIdle < 0 ? Double.NaN : (atIdle - lastFull) * 0.02);
+        double minPower = 0.0;
+        for (double pw : power) minPower = Math.min(minPower, pw);
+        // Never reverse power, anywhere in the run (plugging: heat, current).
+        assertTrue(minPower >= 0.0, "the shooter is never driven backwards: min power " + minPower);
+        // Coasting: on the way down it only slows (5 rpm for the measurement), never pulled up and down.
+        for (int i = lastFull + 1; i < s.size() && s.get(i).shooterRpm() > IDLE_RPM + 150.0; i++) {
+            assertTrue(s.get(i).shooterRpm() <= s.get(i - 1).shooterRpm() + 5.0,
+                    "coasting down, tick " + i + ": " + s.get(i - 1).shooterRpm() + " -> " + s.get(i).shooterRpm());
+        }
+        assertTrue(atIdle > 0, "and it does come down to the idle");
+        for (int i = 850; i < 900; i++) {
+            assertEquals(IDLE_RPM, s.get(i).shooterRpm(), 150.0, "holding the idle, tick " + i);
+        }
+    }
+
     // ---------------------------------------------------------------- V1's utilities on V2
 
     // V2's flower bar positions (V2Constants, SET BY HAND by the team, on the 500-2500 us range)

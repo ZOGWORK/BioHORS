@@ -67,6 +67,13 @@ public class ShooterController {
          */
         public double ffReferenceVoltage;
         public double ffReferenceMaxTicksPerSec;
+
+        /**
+         * False (the default): the output is clamped to [0, 1], so above the target the flywheel just
+         * coasts (the motor is on FLOAT) and is never driven backwards. Reverse power on a spinning
+         * flywheel is plugging: a very high current, heat, and no use. True: [-1, 1] as before.
+         */
+        public boolean allowReverse;
     }
 
     private final Config config;
@@ -221,6 +228,7 @@ public class ShooterController {
         double error = targetRpm - currentRpm;
 
         // Integral with clamping (anti-windup).
+        double integralBefore = integralSum;
         integralSum += error * dt;
         if (integralSum > config.integralLimit) integralSum = config.integralLimit;
         if (integralSum < -config.integralLimit) integralSum = -config.integralLimit;
@@ -260,7 +268,11 @@ public class ShooterController {
         // PIDF output, clamped. With a dead encoder: the feedforward alone, no feedback to wind up.
         double out = encoderFault ? ff
                 : ff + (config.kP * error) + (config.kI * integralSum) + (config.kD * deriv);
-        out = Math.max(-1.0, Math.min(1.0, out));
+        double minOut = config.allowReverse ? -1.0 : 0.0;
+        // Held at the bottom clamp and still above target: the integral stops (no running away
+        // negative while the output cannot follow it).
+        if (out < minOut && error < 0) integralSum = integralBefore;
+        out = Math.max(minOut, Math.min(1.0, out));
 
         if (!shooterOn) out = 0.0;
 
