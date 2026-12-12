@@ -26,6 +26,32 @@ public class HubVelocityFakeMotor extends FakeMotor {
         push();
     }
 
+    private double readJitterS = 0.0;
+    private java.util.Random jitterRandom = new java.util.Random(1);
+
+    /**
+     * A position read that lands up to {@code jitterS} before the moment the code thinks it read
+     * (uniform, seeded), as a USB read on the real hub does. 0 (the default) = exact. APPROX from
+     * the robot (V2ShooterTuner-20261212-175040.rlog): at a steady 3100 rpm (the hub's own velocity
+     * 3086..3171) the tuner's position-over-0.1 s speed swung 2964..3262, about +-7 ticks, i.e.
+     * reads about 5 ms off: up to 10 ms.
+     */
+    public void setPositionReadJitterS(double jitterS, long seed) {
+        this.readJitterS = jitterS;
+        this.jitterRandom = new java.util.Random(seed);
+    }
+
+    @Override
+    public int getCurrentPosition() {
+        int exact = super.getCurrentPosition();
+        if (!(readJitterS > 0)) return exact;
+        double back = positionAt(timeS) - positionAt(timeS - jitterRandom.nextDouble() * readJitterS);
+        double exactV = super.getVelocity();
+        double physical = getPhysicalVelocityTicksPerSecond();
+        double dirSign = (physical == 0.0 || exactV == 0.0) ? 1.0 : Math.signum(exactV) * Math.signum(physical);
+        return exact - (int) Math.round(dirSign * back);
+    }
+
     /** 0 = the exact velocity, as a plain FakeMotor reads. */
     public void setVelocityWindowS(double windowS) {
         this.windowS = windowS;
