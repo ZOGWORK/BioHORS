@@ -123,7 +123,13 @@ public class PollenLoadTuner extends LinearOpMode {
                 if (capture != null && nowS >= startedS + SETTLE_S + SAMPLE_S) {
                     // SET BY HAND: require at least two seconds of valid samples, not one lucky reading.
                     if (capture.count() >= 20) {
-                        if (csv != null) csv.print(pending);
+                        // Flush now so each saved load is on disk even if the OpMode is killed.
+                        String csvState = "no CSV";
+                        if (csv != null) {
+                            csv.print(pending); csv.flush();
+                            csvState = csv.checkError() ? "CSV WRITE FAILED" : "CSV ok";
+                            if (csv.checkError()) fileName = "CSV WRITE FAILED (take a photo)";
+                        }
                         saved[captureLabel] = capture;
                         // A new empty baseline invalidates the old loaded measurements.
                         if (captureLabel == 0) for (int i = 1; i < saved.length; i++) saved[i] = null;
@@ -139,8 +145,8 @@ public class PollenLoadTuner extends LinearOpMode {
                             status = "Saved " + captureLabel + " pollen. All 0.." + (saved.length - 1)
                                     + " recorded; repeat at another battery charge.";
                         }
-                        RobotLog.ii(TAG, "capture %d saved: load %d, %d of %d samples valid; next load %d",
-                                captureId, captureLabel, capture.count(), tried, label);
+                        RobotLog.ii(TAG, "capture %d saved: load %d, %d of %d samples valid, %s; next load %d",
+                                captureId, captureLabel, capture.count(), tried, csvState, label);
                     } else {
                         status = "Too few valid samples (" + capture.count() + " of " + tried
                                 + "): check sensors; press A to retry.";
