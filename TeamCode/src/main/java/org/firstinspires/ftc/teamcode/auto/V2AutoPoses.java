@@ -71,12 +71,16 @@ public final class V2AutoPoses {
     public static final Pose SCORE_NORTH = new Pose(FLOWER_1_X, 49.0, Math.PI / 2);
     /** The bar goes down here, then the robot drives straight in. */
     public static final Pose FLOWER_APPROACH = SCORE_NORTH;
-    /** In the flower: V1's distance from it (11.46 in), the same flower mech. No volley from here:
-     *  the robot backs out to SCORE_NORTH to fire tip 2. */
-    public static final Pose FLOWER_PICKUP = new Pose(FLOWER_1_X, 58.0, Math.PI / 2);
+    /** In the flower, 2.5 in deeper than V1's distance from it (11.46 in): SET BY HAND (the team,
+     *  2026-12-12: closer in when collecting; was y 58). The frame front stops about 0.28 in off the
+     *  north wall face (60.5 + FRONT_IN 9.89 = 70.39, wall 70.674). No volley from here: the robot
+     *  backs out to SCORE_NORTH to fire tip 2. */
+    public static final Pose FLOWER_PICKUP = new Pose(FLOWER_1_X, 60.5, Math.PI / 2);
     /** Flower 0, the same: square to the west wall and centred on the flower. */
     public static final Pose WEST_FLOWER_APPROACH = new Pose(-46.0, FLOWER_0_Y, Math.PI);
-    public static final Pose WEST_FLOWER_PICKUP = new Pose(-58.0, FLOWER_0_Y, Math.PI);
+    /** 2.5 in deeper, SET BY HAND (the team, 2026-12-12; was x -58): the front stops about 0.28 in
+     *  off the west wall face. */
+    public static final Pose WEST_FLOWER_PICKUP = new Pose(-60.5, FLOWER_0_Y, Math.PI);
     /** The south spot: the preload spot, 1.25 in off the wall, facing north, the south cell straight
      *  ahead (the turret near 0) and 53 in out, a shallow shot. SET FROM SIM. */
     public static final Pose SCORE_SOUTH = new Pose(START.x(), -WALL_IN + BACK_IN + 1.25, Math.PI / 2);

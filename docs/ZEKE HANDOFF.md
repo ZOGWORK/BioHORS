@@ -178,13 +178,13 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 | `TO_NORTH` | (leg 2 of the chain) curve up the lane, tangent heading | path done | `TO_NORTH` -> `SCORE_NORTH` (-24, 49, N) |
 | `SHOOT_GARDEN` | volley 4 into the north cell (turret ~-165 deg) | volley done | `SCORE_NORTH` |
 | `TO_FLOWER` | flower bar down, hold | `BAR_DROP_S` passed | (= `FLOWER_APPROACH`) |
-| `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 58, N) |
+| `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 60.5, N; 2.5 in deeper, the team 2026-12-12) |
 | `WAIT_FLOWER` | sit | hopper full or `FLOWER_WAIT_S` | |
 | `BACK_TO_NORTH` | line straight back, no turn | path done | -> `SCORE_NORTH` |
 | `SHOOT_FLOWER` | volley 4 (tip 2) | volley done | `SCORE_NORTH` |
 | `TO_WEST_FLOWER` | bar stowed, curve, turn N->W | path done | `TO_WEST_FLOWER` -> `WEST_FLOWER_APPROACH` (-46, -24, W) |
 | `BAR_DOWN_WEST` | bar down, hold | `BAR_DROP_S` | |
-| `COLLECT_WEST` | line in at `PICKUP_SPEED` | path done or timeout | -> `WEST_FLOWER_PICKUP` (-58, -24, W) |
+| `COLLECT_WEST` | line in at `PICKUP_SPEED` | path done or timeout | -> `WEST_FLOWER_PICKUP` (-60.5, -24, W; 2.5 in deeper, the team 2026-12-12) |
 | `WAIT_WEST` | sit | full or `FLOWER_WAIT_S` | |
 | `TO_SOUTH_SPOT` | bar stowed, curve, **reversed** tangent | path done | `TO_SOUTH_SPOT` -> `SCORE_SOUTH` (-13, -62.4, N) |
 | `SHOOT_WEST` | volley 4 into the south cell | volley done | `SCORE_SOUTH` |
