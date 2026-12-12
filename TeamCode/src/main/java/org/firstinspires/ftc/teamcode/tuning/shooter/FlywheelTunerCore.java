@@ -458,6 +458,15 @@ public final class FlywheelTunerCore {
             if (vs[0] > 1.0) pts.add(new double[] {p, vs[1], vs[0]});
         }
         stop();
+        if (pts.isEmpty()) {
+            // Not one point moved the encoder, full power included: the motor runs (the battery sags)
+            // but nothing reads it. Seen on the robot 2026-12-12 when the encoder went dead mid-practice.
+            r.failure = "the encoder read 0 at every power, full power too: check the shooter's encoder"
+                    + " cable (both ends, the hub port matching the motor port, and that the turret does"
+                    + " not pull it out)";
+            r.report.add("FAIL: " + r.failure);
+            return false;
+        }
         if (pts.size() < 3) {
             r.failure = "fewer than 3 sweep points turned the flywheel";
             r.report.add("FAIL: " + r.failure);
