@@ -178,7 +178,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 | `TO_NORTH` | (leg 2 of the chain) curve up the lane, tangent heading | path done | `TO_NORTH` -> `SCORE_NORTH` (-24, 49, N) |
 | `SHOOT_GARDEN` | volley 4 into the north cell (turret ~-165 deg) | volley done | `SCORE_NORTH` |
 | `TO_FLOWER` | flower bar down, hold | `BAR_DROP_S` passed | (= `FLOWER_APPROACH`) |
-| `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 58, N) |
+| `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 60.5, N; 2.5 in deeper, the team 2026-12-12) |
 | `WAIT_FLOWER` | sit | hopper full or `FLOWER_WAIT_S` | |
 | `BACK_TO_NORTH` | line straight back, no turn | path done | -> `SCORE_NORTH` |
 | `SHOOT_FLOWER` | volley 4 (tip 2) | volley done | `SCORE_NORTH` |
