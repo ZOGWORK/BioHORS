@@ -582,6 +582,29 @@ class V2TeleOpSimTest {
         }
     }
 
+    @Test
+    void atTheIdleTheShooterHoldsStillWithTheHubsSteppedVelocity() {
+        // The hub's velocity: whole counts over 50 ms, about 43 rpm steps (the robot's log).
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        sim.shooter.setVelocityWindowS(HubVelocityFakeMotor.HUB_VELOCITY_WINDOW_S);
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Double> power = new ArrayList<>();
+        List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) power.add(sim.shooter.getPower());
+        }, null);
+        // From 4 s in, settled at the 500 idle: the power stays steady (no jumps of 0.1 or more, never
+        // cut to 0) and the wheel holds the idle within 25 rpm.
+        double lo = Double.MAX_VALUE, hi = 0.0, maxStep = 0.0;
+        for (int i = 200; i < 500; i++) {
+            maxStep = Math.max(maxStep, Math.abs(power.get(i) - power.get(i - 1)));
+            lo = Math.min(lo, s.get(i).shooterRpm());
+            hi = Math.max(hi, s.get(i).shooterRpm());
+            assertTrue(power.get(i) > 0.0, "the idle's power is never cut to 0, tick " + i);
+        }
+        assertTrue(maxStep < 0.1, "the idle's power changes by less than 0.1 a loop: " + maxStep);
+        assertTrue(lo > IDLE_RPM - 25.0 && hi < IDLE_RPM + 25.0, "the idle holds within 25 rpm: " + lo + ".." + hi);
+    }
+
     // ---------------------------------------------------------------- V1's utilities on V2
 
     // V2's flower bar positions (V2Constants, SET BY HAND by the team, on the 500-2500 us range)
@@ -1241,4 +1264,3 @@ class V2TeleOpSimTest {
                 "the Driver Station line shows it to one decimal");
     }
 }
-

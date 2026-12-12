@@ -92,7 +92,12 @@ public final class BioHorsV2Sim implements MatchRobot {
      *  kF sweep, 2026-12-11, Photo 2: MechanismConstants.V2_SHOOTER.ffReferenceMaxTicksPerSec at 12 V), not the
      *  bare motor's 2800 SPEC: the flywheel's load slows it. */
     static final double SHOOTER_MAX_TICKS_PER_S = 1889.1;
-    public final FakeMotor shooter = new FakeMotor(SHOOTER_MAX_TICKS_PER_S,
+    /** The shooter. Its velocity reads exactly unless a test sets a hub-like window
+     *  (shooter.setVelocityWindowS(HubVelocityFakeMotor.HUB_VELOCITY_WINDOW_S): whole counts over
+     *  50 ms, about 43 rpm steps, as the robot's log shows). Exact by default: at the hub's steps
+     *  the full-speed gains (kP 0.02, kD 0.000602) ring around 3150, as on the robot, until the
+     *  shooter is re-tuned. */
+    public final HubVelocityFakeMotor shooter = new HubVelocityFakeMotor(SHOOTER_MAX_TICKS_PER_S,
             BioHorsSim.SHOOTER_RESPONSE_PER_S, BioHorsSim.SHOOTER_TICKS_PER_REV);
     public final FakeServo turretLeft = new FakeServo();
     public final FakeServo turretRight = new FakeServo();

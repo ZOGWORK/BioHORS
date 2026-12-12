@@ -109,6 +109,16 @@ public final class MechanismConstants {
         V2_SHOOTER.kP = 0.02;     // SET BY HAND (the team, 2026-12-12; Panels 0.03 rang, autotune 0.010865)
         V2_SHOOTER.kI = 0.000000; // CALIBRATED FROM ROBOT (autotune, unchanged)
         V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
+        // Gain schedule by target rpm (ShooterController.Config.gainScheduleRpm): soft feedback at the
+        // 500 idle, the gains above from 2500 rpm up (NaN = the plain kP / kI / kD, so Panels edits of
+        // those still apply there; the auto's 3000 and teleop's 3150 are unchanged), linear between. The team (2026-12-12): the shooter "tweaks out" when slow.
+        // With the hub's 43 rpm velocity steps, kP 0.02 x 43 rpm is 0.86 power a step against an idle
+        // feedforward of about 0.12: in the sim (hub-like encoder) the idle's power jumped 0..0.65
+        // and the wheel swung 434-708 rpm. At kP 0.006, kD 0 it holds 487-509 at power 0.07-0.18.
+        V2_SHOOTER.gainScheduleRpm = new double[] {500.0, 2500.0};
+        V2_SHOOTER.gainScheduleKp = new double[] {0.006, Double.NaN};  // 500: SET FROM SIM (2026-12-12)
+        V2_SHOOTER.gainScheduleKi = new double[] {0.0, Double.NaN};    // 500: SET FROM SIM (2026-12-12)
+        V2_SHOOTER.gainScheduleKd = new double[] {0.0, Double.NaN};    // 500: SET FROM SIM (2026-12-12)
 
         NECTAR_SHOOTER.label = "Nectar";
         applySharedPlaceholders(NECTAR_SHOOTER);
