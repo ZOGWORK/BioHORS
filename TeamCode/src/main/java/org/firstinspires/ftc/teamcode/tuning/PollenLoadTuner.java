@@ -46,7 +46,8 @@ public class PollenLoadTuner extends LinearOpMode {
         try {
             while (opModeInInit()) {
                 telemetry.addLine("POLLEN LOAD TUNER: empty hopper first. Motors stay OFF until PLAY + right trigger.");
-                telemetry.addLine("After PLAY: dpad selects known 0..4 load; hold RT; A confirms load and records.");
+                telemetry.addLine("After PLAY: hold RT, press A to record 0. Then add 1 pollen, hold RT, A; and so on to 4.");
+                telemetry.addLine("The load moves up by itself after each save; dpad up/down overrides it.");
                 telemetry.addLine("Release RT to stop/place pollen. Shooter OFF, gate CLOSED. B cancels capture.");
                 telemetry.update();
             }
@@ -111,12 +112,23 @@ public class PollenLoadTuner extends LinearOpMode {
                         saved[captureLabel] = capture;
                         // A new empty baseline invalidates the old loaded measurements.
                         if (captureLabel == 0) for (int i = 1; i < saved.length; i++) saved[i] = null;
-                        status = "Saved " + captureLabel + " pollen. Release RT; select next load or repeat.";
+                        // SET BY HAND (the team, 2026-12-12): move to the lowest load not yet recorded by
+                        // itself, so the normal run is 0 -> 1 -> ... -> 4 and a dpad skip is not lost.
+                        int next = -1;
+                        for (int i = 0; i < saved.length && next < 0; i++) if (saved[i] == null) next = i;
+                        if (next >= 0) {
+                            label = next;
+                            status = "Saved " + captureLabel + " pollen. Release RT, put in pollen to make "
+                                    + label + ", hold RT, press A.";
+                        } else {
+                            status = "Saved " + captureLabel + " pollen. All 0.." + (saved.length - 1)
+                                    + " recorded; repeat at another battery charge.";
+                        }
                     } else status = "Too few valid samples: check sensors; retry.";
                     capture = null;
                     if (csv != null && csv.checkError()) fileName = "CSV WRITE FAILED (take a photo)";
                 }
-                telemetry.addData("Known pollen (dpad up/down)", label);
+                telemetry.addData("Pollen in hopper now (auto; dpad overrides)", label);
                 telemetry.addData("Intake / transfer", running ? "RUNNING -- release RT to stop" : "OFF");
                 telemetry.addData("Status", status);
                 if (capture != null) telemetry.addData("Capture", "%.1f / %.1f s, n=%d",
