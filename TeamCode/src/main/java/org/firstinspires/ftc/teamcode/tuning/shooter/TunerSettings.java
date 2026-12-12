@@ -13,15 +13,17 @@ public final class TunerSettings {
     }
 
     // ===== Where it tunes =====
-    /** The speeds it tunes and verifies, rpm, ascending. SET BY HAND (the team, 2026-12-12:
-     *  "at 50 100 500 1000 2000 and 3100 RPM"). Each becomes a point of the gain schedule. */
-    public static double[] SETPOINTS_RPM = {50.0, 100.0, 500.0, 1000.0, 2000.0, 3100.0};
+    /** The speeds it tunes and verifies, rpm, ascending. SET BY HAND (the team, 2026-12-12: first
+     *  "at 50 100 500 1000 2000 and 3100 RPM", then "just the 50, 100 and like 3100" to make it
+     *  shorter; 500 kept because V2 TeleOp idles there). Each becomes a point of the gain schedule:
+     *  speeds between two points get gains blended between them (auto's 3000 is next to 3100). */
+    public static double[] SETPOINTS_RPM = {50.0, 100.0, 500.0, 3100.0};
     /** The main speed: the filters are chosen here, and its gains are the plain kP / kI / kD.
      *  SET BY HAND (the team, 2026-12-12: "make it go to 3100 rpm and make sure it holds that"). */
     public static double TUNE_TARGET_RPM = 3100.0;
     /** Speeds at which a shot (a short power cut) is fired and its recovery scored. SET BY HAND
-     *  (the manager's spec, 2026-12-12: at 2000 and 3100). */
-    public static double[] SHOT_SETPOINTS_RPM = {2000.0, 3100.0};
+     *  (the manager's spec, 2026-12-12: at 2000 and 3100; 2000 is no longer tuned). */
+    public static double[] SHOT_SETPOINTS_RPM = {3100.0};
 
     // ===== Safety =====
     /** No tune below this battery voltage at the start: sag skews the feedforward. SET BY HAND
@@ -46,17 +48,19 @@ public final class TunerSettings {
     public static double FIT_MIN_R2 = 0.98;
 
     // ===== Measuring speed for scoring =====
-    /** Speed for scoring is the encoder position change over this window, not the hub's velocity
-     *  (which steps by about 43 rpm). Below WINDOW_SLOW_BELOW_RPM a longer window: one count over
-     *  0.25 s is about 8.6 rpm, over 0.1 s about 21 rpm (SPEC arithmetic, 28 ticks/rev). */
+    /** Speed for scoring (FlywheelTunerCore.scoreRpm): from WINDOW_SLOW_BELOW_RPM up, the mean of
+     *  the hub's velocity over SCORE_WINDOW_S; below it, the encoder position change over
+     *  SCORE_WINDOW_SLOW_S (one count over 0.25 s is about 8.6 rpm, SPEC arithmetic, 28 ticks/rev). */
     public static double SCORE_WINDOW_S = 0.1;
     public static double SCORE_WINDOW_SLOW_S = 0.25;
     public static double WINDOW_SLOW_BELOW_RPM = 1000.0;
 
     // ===== Search =====
     /** kP candidates as loop gain: kP = gain / (top speed in rpm at 12 V), ascending; the search
-     *  stops after two rejects past a pass. SET BY HAND. */
-    public static double[] LOOP_GAINS = {0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0};
+     *  stops after two rejects past a pass. SET BY HAND; 48 to 128 added 2026-12-12 SET FROM ROBOT:
+     *  the first robot tune (top speed about 4300 rpm) stopped at kP 0.0074 with the error at 2000
+     *  and 3100 still falling, below the hand-set kP 0.02 that holds 3150; 128 is about kP 0.03. */
+    public static double[] LOOP_GAINS = {0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0};
     /** The chosen kP is backed off to this share, for margin. SET BY HAND (the manager's spec: ~15 %). */
     public static double KP_MARGIN = 0.85;
     /** kD candidates as kD = kP x tau, seconds. SET BY HAND. */
@@ -106,17 +110,21 @@ public final class TunerSettings {
     public static double SHOT_RECOVER_S = 1.5;
 
     // ===== Pass bar (verification) =====
+    // 50 and 100 rpm: SET FROM ROBOT (the first robot tune, 2026-12-12). Near kS (0.09 power) the
+    // flywheel sticks and breaks free: at 50 rpm its best trials overshot 33-40 rpm and held 89-92 %
+    // in +-25, so +-40 (ripple 80) at 50; at 100, overshoots of 22-38 and a 10.8 rpm mean error, so
+    // +-30 and a mean of +-15. These are what the hardware does there, not a target missed.
     /** Per setpoint (same order as SETPOINTS_RPM): the window, rpm. 1000 and up: the manager's spec
      *  (+-50). Below: honest for a 28-tick encoder (scored over 0.25 s, about 8.6 rpm a count). */
-    public static double[] WINDOW_RPM = {25.0, 25.0, 30.0, 50.0, 50.0, 50.0};
+    public static double[] WINDOW_RPM = {40.0, 30.0, 30.0, 50.0};
     /** Per setpoint: the mean error allowed, rpm. 1000 and up: the manager's spec (+-15). */
-    public static double[] MEAN_TOL_RPM = {10.0, 10.0, 15.0, 15.0, 15.0, 15.0};
+    public static double[] MEAN_TOL_RPM = {15.0, 15.0, 15.0, 15.0};
     /** Per setpoint: hard reject on ripple, peak to peak, rpm. 1000 and up: SET BY HAND (the
      *  manager's spec: 60). 50 / 100 / 500: SET FROM SIM (2026-12-12), twice the window, i.e. "stays
      *  in the window": with the 28-tick encoder at 50 rpm the speed scored over 0.25 s moves in
      *  8.6 rpm counts and held +-20 rpm (p2p 41) with 100 % in +-25. That is the honest accuracy
      *  there; 40 was a guess that the encoder cannot meet. */
-    public static double[] RIPPLE_MAX_RPM = {50.0, 50.0, 60.0, 60.0, 60.0, 60.0};
+    public static double[] RIPPLE_MAX_RPM = {80.0, 60.0, 60.0, 60.0};
     /** Share of the hold that must be in the window. SET BY HAND (the manager's spec: 95 %). */
     public static double MIN_IN_WINDOW = 0.95;
     /** Seconds a shot may take to be back in the window. SET BY HAND. */

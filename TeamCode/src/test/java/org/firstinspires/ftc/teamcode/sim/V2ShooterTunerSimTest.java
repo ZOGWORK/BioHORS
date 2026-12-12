@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.tuning.shooter.TunerSettings;
 import org.horizon36596.simloop.opmode.GamepadScript;
 import org.horizon36596.simloop.opmode.OpModePhase;
 import org.horizon36596.simloop.opmode.OpModeRunner;
@@ -45,6 +46,9 @@ class V2ShooterTunerSimTest {
         return power;
     }
 
+    /** APPROX, from the robot (see HubVelocityFakeMotor.setPositionReadJitterS). */
+    static final double READ_JITTER_S = 0.010;
+
     static org.horizon36596.simloop.opmode.OpModeRunResult lastResult;
 
     static boolean telemetrySaid(String text) {
@@ -57,18 +61,21 @@ class V2ShooterTunerSimTest {
     }
 
     /**
-     * The full tune (started by itself at PLAY) passes all six speeds twice over, finds the sim's true feedforward, and its
+     * The full tune (started by itself at PLAY) passes every speed twice over, finds the sim's true feedforward, and its
      * result then holds 3100 rpm on the sim's TRUE speed (not the tuner's own measurement) with no
      * oscillation; then X holds it with the applied settings.
      */
     @Test
-    void theFullTunePassesAllSixSpeedsAndItsSettingsHold3100() {
+    void theFullTunePassesEverySpeedAndItsSettingsHold3100() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         sim.shooter.setVelocityWindowS(HubVelocityFakeMotor.HUB_VELOCITY_WINDOW_S);
+        // ... and its position reads land a few ms off, as on the robot (the tuner's first robot
+        // run, 2026-12-12, failed every speed from 1000 up on exactly this).
+        sim.shooter.setPositionReadJitterS(READ_JITTER_S, 7);
         List<String> states = new ArrayList<>();
         List<Double> trueRpm = new ArrayList<>();
         final int[] passTick = {-1};
-        run(sim, 26000, (phase, tick, g1, g2) -> {
+        run(sim, 45000, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             Object st = OpMode.blackboard.get(STATE);
             if (passTick[0] < 0 && pass(String.valueOf(st))) passTick[0] = tick;
@@ -83,12 +90,14 @@ class V2ShooterTunerSimTest {
         assertTrue(report.contains("RESULT: PASS"));
         int passes = 0;
         for (String line : report.split("\n")) if (line.matches("\\s*[0-9]+\\s+[12]\\s.*PASS$")) passes++;
-        assertEquals(12, passes, "every speed passed in both verification runs");
+        assertEquals(2 * TunerSettings.SETPOINTS_RPM.length, passes, "every speed passed in both verification runs");
         double maxTps = number(report, "V2_SHOOTER[.]ffReferenceMaxTicksPerSec = ([0-9.]+);");
-        assertEquals(1889.1, maxTps, 1889.1 * 0.005, "the feedforward finds the sim's top speed");
+        // 1 %: the sweep reads position, and the position reads land a few ms off as on the robot
+        // (0.5 % before the read jitter; the feedback takes up the rest).
+        assertEquals(1889.1, maxTps, 1889.1 * 0.01, "the feedforward finds the sim's top speed");
         assertTrue(number(report, "V2_SHOOTER[.]kS = ([0-9.]+);") < 0.01, "kS is about 0 on a frictionless flywheel");
-        assertTrue(report.contains("V2_SHOOTER.gainScheduleRpm = new double[] {50.0, 100.0, 500.0, 1000.0, 2000.0, 3100.0};"),
-                "the gain schedule has the six speeds");
+        assertTrue(report.contains("V2_SHOOTER.gainScheduleRpm = new double[] {50.0, 100.0, 500.0, 3100.0};"),
+                "the gain schedule has the four speeds");
         assertTrue(report.contains("APPLIED LIVE"), "on PASS it is applied live");
         // The X hold with the tuned settings, on the sim's true speed: 2 s to arrive, then 5 s.
         int from = passTick[0] + 150, to = from + 250;
@@ -132,12 +141,12 @@ class V2ShooterTunerSimTest {
             if (phase != OpModePhase.ACTIVE) return;
             g1.b = tick >= 2 && tick < 4;                       // abort the tune PLAY started
             g1.x = tick >= 8 && tick < 11;                      // hold 3100 (the default pick)
-            g1.dpad_down = tick >= 300 && tick < 303;           // pick 2000
+            g1.dpad_down = tick >= 300 && tick < 303;           // pick 500 (the next speed down)
             g1.b |= tick >= 550 && tick < 553;                  // stop
             trueRpm.add(sim.shooterRpm());
         }, null);
         assertEquals(3100.0, trueRpm.get(290), 100.0, "X: holding 3100");
-        assertEquals(2000.0, trueRpm.get(540), 100.0, "dpad down: holding 2000");
+        assertEquals(500.0, trueRpm.get(540), 50.0, "dpad down: holding 500");
         for (int i = 5 + 560; i < power.size(); i++) assertEquals(0.0, power.get(i), 1e-9, "B: power off, tick " + i);
     }
 
@@ -170,7 +179,7 @@ class V2ShooterTunerSimTest {
         int init = 5;
         assertEquals("tuning", states.get(init + 10), "PLAY started the tune with no button");
         assertTrue(telemetrySaid("Progress") && telemetrySaid("left"), "progress and an ETA on screen");
-        assertTrue(telemetrySaid("(speed 1 of 6)") || telemetrySaid("feedforward sweep"), "which phase it is on");
+        assertTrue(telemetrySaid("(speed 1 of 4)") || telemetrySaid("feedforward sweep"), "which phase it is on");
         assertEquals("aborted", states.get(init + 120), "B aborted it");
         assertEquals(3100.0, trueRpm.get(390), 150.0, "X holds 3100 after the abort");
         assertEquals("tuning", states.get(init + 500), "A ran it again");

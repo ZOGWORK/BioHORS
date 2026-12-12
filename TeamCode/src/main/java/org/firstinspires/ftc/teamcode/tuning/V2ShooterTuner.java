@@ -96,7 +96,7 @@ public class V2ShooterTuner extends LinearOpMode {
         telemetry.setAutoClear(true);
         while (!isStarted() && !isStopRequested()) {
             telemetry.addLine("V2 SHOOTER TUNER: robot on blocks, NO POLLEN.");
-            telemetry.addLine("PLAY starts the full tune by itself (50, 100, 500, 1000, 2000, 3100 rpm), about 8 min; B aborts.");
+            telemetry.addLine("PLAY starts the full tune by itself (50, 100, 500, 3100 rpm), about 6 min; B aborts.");
             controls();
             telemetry.update();
             idle();
@@ -303,7 +303,7 @@ public class V2ShooterTuner extends LinearOpMode {
             lastRecoveryS = now - shotEndS;
         }
         if (tuning) {
-            telemetry.addLine("AUTO-TUNING (all six speeds, by itself): " + core.phase()
+            telemetry.addLine("AUTO-TUNING (every speed, by itself): " + core.phase()
                     + (core.detail().isEmpty() ? "" : " (" + core.detail() + ")"));
             double eta = core.etaS();
             telemetry.addData("Progress", "%.0f %%, about %s left", 100 * core.progress(),

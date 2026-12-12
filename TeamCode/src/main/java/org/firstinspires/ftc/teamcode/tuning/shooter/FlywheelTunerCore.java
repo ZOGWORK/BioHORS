@@ -127,6 +127,8 @@ public final class FlywheelTunerCore {
     private static final int HIST = 1024;
     private final double[] histT = new double[HIST];
     private final double[] histPos = new double[HIST];
+    private final double[] histVel = new double[HIST];     // the hub's own velocity, ticks/s
+    private final double[] histScore = new double[HIST];   // scoreRpm() at each sample
     private int histStart = 0;
     private int histCount = 0;
 
@@ -197,13 +199,15 @@ public final class FlywheelTunerCore {
             controller.setShooterOn(wantOn && now >= cutUntilS);
             controller.update();
         }
-        record(now, motor.getCurrentPosition());
+        record(now, motor.getCurrentPosition(), motor.getVelocity());
+        double score = scoreRpm();
+        histScore[(histStart + histCount - 1) % HIST] = score;
         if (recording != null) {
-            recording.add(now, scoreRpm(), openLoop ? openPower : controller.getLastAppliedPower());
+            recording.add(now, score, openLoop ? openPower : controller.getLastAppliedPower());
         }
         RlogTelemetry.record("Tuner/targetRpm", openLoop ? Double.NaN : controller.getTargetRpm());
         RlogTelemetry.record("Tuner/measuredRpm", controller.getCurrentRpm());
-        RlogTelemetry.record("Tuner/scoreRpm", scoreRpm());
+        RlogTelemetry.record("Tuner/scoreRpm", score);
         RlogTelemetry.record("Tuner/power", openLoop ? openPower : controller.getLastAppliedPower());
         RlogTelemetry.record("Tuner/volts", host.volts());
         RlogTelemetry.record("Tuner/phase", phase + (detail.isEmpty() ? "" : ": " + detail));
@@ -237,15 +241,39 @@ public final class FlywheelTunerCore {
         motor.setPower(0.0);
     }
 
-    /** Speed for scoring, rpm: the encoder position change over the scoring window. */
+    /**
+     * Speed for scoring, rpm. Below WINDOW_SLOW_BELOW_RPM: the encoder position change over
+     * SCORE_WINDOW_SLOW_S (fine counts at low speed; a read a few ms off is a small share of the
+     * long window). From there up: the mean of the hub's own velocity over SCORE_WINDOW_S. The hub
+     * times its velocity itself, so it is free of the few ms by which a read lands off the loop's
+     * clock: on the robot (2026-12-12) that alone swung the position speed +-150 rpm at a steady
+     * 3100 and failed every speed from 1000 up. Its 43 rpm steps dither and average out.
+     */
     public double scoreRpm() {
         double target = openLoop ? Double.MAX_VALUE : controller.getTargetRpm();
-        double window = target < TunerSettings.WINDOW_SLOW_BELOW_RPM
-                ? TunerSettings.SCORE_WINDOW_SLOW_S : TunerSettings.SCORE_WINDOW_S;
-        return ticksPerSecondOver(window) * 60.0 / cfg.ticksPerRev;
+        if (target < TunerSettings.WINDOW_SLOW_BELOW_RPM) {
+            return ticksPerSecondOver(TunerSettings.SCORE_WINDOW_SLOW_S) * 60.0 / cfg.ticksPerRev;
+        }
+        return hubTicksPerSecondOver(TunerSettings.SCORE_WINDOW_S) * 60.0 / cfg.ticksPerRev;
     }
 
-    private void record(double t, double ticks) {
+    /** Mean of the hub's velocity over the last {@code window} seconds, ticks/s. */
+    private double hubTicksPerSecondOver(double window) {
+        if (histCount < 1) return 0.0;
+        int last = (histStart + histCount - 1) % HIST;
+        double now = histT[last];
+        double sum = 0.0;
+        int n = 0;
+        for (int k = histCount - 1; k >= 0; k--) {
+            int idx = (histStart + k) % HIST;
+            if (now - histT[idx] > window) break;
+            sum += histVel[idx];
+            n++;
+        }
+        return sum / n;
+    }
+
+    private void record(double t, double ticks, double ticksPerSecond) {
         int idx;
         if (histCount == HIST) {
             histStart = (histStart + 1) % HIST;
@@ -256,6 +284,8 @@ public final class FlywheelTunerCore {
         }
         histT[idx] = t;
         histPos[idx] = ticks;
+        histVel[idx] = ticksPerSecond;
+        histScore[idx] = 0.0;
     }
 
     /** Mean speed over the last {@code window} seconds, ticks/s (0 before there is any history). */
@@ -667,7 +697,8 @@ public final class FlywheelTunerCore {
                     break;   // more gain stopped helping
                 }
             } else {
-                if (leastBad == null) {
+                // The nearest miss: the reject that spent the most of its hold in the window.
+                if (leastBad == null || t.hold.inWindow > leastBad.hold.inWindow) {
                     leastBad = t;
                     leastBadKp = cfg.kP;
                 }
@@ -946,22 +977,13 @@ public final class FlywheelTunerCore {
     public FlywheelMetrics.Hold liveHold(double seconds, double windowRpm) {
         int last = (histStart + histCount - 1) % HIST;
         if (histCount < 3) return FlywheelMetrics.hold(new double[0], 0, 0, 0, windowRpm);
-        // Score speed sampled from the position history at each stored time.
+        // The score speed each loop recorded, over the last {@code seconds}.
         List<Double> rpms = new ArrayList<>();
         double now = histT[last];
-        double win = controller.getTargetRpm() < TunerSettings.WINDOW_SLOW_BELOW_RPM
-                ? TunerSettings.SCORE_WINDOW_SLOW_S : TunerSettings.SCORE_WINDOW_S;
         for (int k = histCount - 1; k >= 0; k--) {
             int idx = (histStart + k) % HIST;
             if (now - histT[idx] > seconds) break;
-            // Speed over the window ending at this sample.
-            for (int j = k - 1; j >= 0; j--) {
-                int jdx = (histStart + j) % HIST;
-                if (histT[idx] - histT[jdx] >= win) {
-                    rpms.add((histPos[idx] - histPos[jdx]) / (histT[idx] - histT[jdx]) * 60.0 / cfg.ticksPerRev);
-                    break;
-                }
-            }
+            rpms.add(histScore[idx]);
         }
         double[] a = new double[rpms.size()];
         for (int k = 0; k < a.length; k++) a[k] = rpms.get(k);
