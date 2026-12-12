@@ -388,9 +388,10 @@ class V2TeleOpSimTest {
         assertTrue(firstOpen > 0, "the volley opened the gate");
         // The shooter must spin up first: not the loop after Y.
         assertTrue(firstOpen >= 10 + 5, "the gate waits for the shooter to spin up, opened at tick " + firstOpen);
-        // FIRE_WINDOW_S is 1.0 s = 50 loops at 0.02 s, written out here on purpose.
+        // FIRE_WINDOW_S is 1.8 s (time for 4 pollen, "rapid fire 4") = 90 loops at 0.02 s, written
+        // out here on purpose.
         int openLoops = lastOpen - firstOpen + 1;
-        assertTrue(openLoops >= 49 && openLoops <= 51, "open for the 1 s window: " + openLoops + " loops");
+        assertTrue(openLoops >= 89 && openLoops <= 91, "open for the 1.8 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
         }

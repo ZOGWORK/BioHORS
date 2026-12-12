@@ -34,9 +34,11 @@ public class VolleySequence {
 
     /** Longest wait for the shooters to reach speed before the volley fires anyway, seconds. SET BY HAND. */
     public static double SPINUP_TIMEOUT_S = 2.0;
-    /** How long the gates are requested once the shooters are at speed, seconds. SET BY HAND
-     *  (MAINHORS26's whole sequence was 1050 ms, from a flywheel that was already spinning). */
-    public static double FIRE_WINDOW_S = 1.0;
+    /** How long the gates are requested once the shooters are at speed, seconds. SET BY HAND (the
+     *  team, 2026-12-12: "rapid fire 4"): 1.8 s, the auto's time for a volley of 4 (ScoreCommand:
+     *  4 x FEED_S_PER_PIECE 0.4 + FEED_EXTRA_S 0.2, PLACEHOLDER cadence); was 1.0 (MAINHORS26's whole
+     *  sequence was 1050 ms, from a flywheel that was already spinning). */
+    public static double FIRE_WINDOW_S = 1.8;
 
     private final ElapsedTime timer;
     private Phase phase = Phase.IDLE;
