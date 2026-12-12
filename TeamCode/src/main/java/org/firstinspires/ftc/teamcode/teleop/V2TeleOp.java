@@ -296,6 +296,12 @@ public class V2TeleOp extends LinearOpMode {
             // The turret may aim from a pose PoseSanity doubts, as long as the Pinpoint gives one.
             boolean turretPoseOk = poseOk || (V2Constants.TURRET_AIM_THROUGH_POSE_FAULT && poseUsable);
             if (turretPoseOk) cell = FieldTargets.cellForHalf(pose.y(), cell);
+            // Floor distance from the turret pivot to the target cell's aim point, inches (NaN with no
+            // finite pose): the telemetry's "Distance to cell" and the log's Shot/distanceIn.
+            boolean poseFinite = Double.isFinite(pose.x()) && Double.isFinite(pose.y()) && Double.isFinite(pose.heading());
+            double[] cellPoint = FieldTargets.cellAimPoint(alliance, cell);
+            double distanceIn = poseFinite ? TurretController.distanceToTargetIn(pose.x(), pose.y(), pose.heading(),
+                    cellPoint[0], cellPoint[1]) : Double.NaN;
 
             // ----- Field velocity for the moving-shot lead, as on V1: the Pinpoint's own, else the
             // pose change over the loop; smoothed and clamped. None usable: zero this loop. -----
@@ -579,6 +585,10 @@ public class V2TeleOp extends LinearOpMode {
                     "%.2f (dpad up = higher, X = back down)", hoodPos));
             telemetry.addData("Shooter", "%.0f / %.0f rpm  %s", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm(),
                     shooterOff ? "OFF (dpad down to turn it on)" : fullSpeed ? "FULL" : "IDLE");
+            // For the team's distance -> rpm table: from the turret pivot to the target cell's aim point.
+            telemetry.addData("Distance to cell", Double.isNaN(distanceIn) ? "no pose"
+                    : String.format(Locale.ROOT, "%.1f in (%s %s)%s", distanceIn, alliance, cell,
+                    poseOk ? "" : "  POSE SUSPECT"));
             Boolean aboard = robot.pollenAboard.loaded();
             telemetry.addData("Pollen aboard", "%s%s  (transfer speed %.2f of empty; loaded under %.2f)",
                     aboard == null ? "not known yet" : aboard ? "YES" : "no", probing ? ", checking" : "",
@@ -618,6 +628,7 @@ public class V2TeleOp extends LinearOpMode {
             RlogTelemetry.record("Drive/vyInPerS", velocity[1]);
             RlogTelemetry.record("Drive/poseOk", poseOk);
             RlogTelemetry.record("Turret/leadDeg", leadDeg);
+            RlogTelemetry.record("Shot/distanceIn", distanceIn);
             RlogTelemetry.record("Turret/nudgeDeg", nudgeDeg);
             RlogTelemetry.record("Teleop/manual", manual);
             RlogTelemetry.record("Shooter/fullSpeed", fullSpeed);
