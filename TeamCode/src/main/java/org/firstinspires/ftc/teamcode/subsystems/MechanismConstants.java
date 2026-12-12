@@ -98,11 +98,17 @@ public final class MechanismConstants {
         // PD (classic ZN) candidate, Ku 0.029103 Tu 0.4430 s, kF sweep at 12.15 V; kS not measured.
         V2_SHOOTER.ffReferenceVoltage = 12.0;
         V2_SHOOTER.ffReferenceMaxTicksPerSec = 1889.1;
-        V2_SHOOTER.kF = 1.05;   // SET BY HAND (the team, 2026-12-12: more feedforward; was the autotune's 1.0)
+        // kF: SET BY HAND (the team, tuned live in Panels on the robot, 2026-12-12: back to the autotune's
+        // 1.0 from the 1.05 set earlier that day).
+        // kP: SET BY HAND (the team chose 0.02, 2026-12-12). History: the autotune gave 0.010865; the team
+        // tuned 0.03 live in Panels, but 0.03 is just above the autotune's ultimate gain Ku 0.029103, and in
+        // the V2 sim it rang 3070-3196 rpm around 3150 for good. 0.02 is between them. NEEDS CHECKING on
+        // the robot: hold 3150 rpm and fire a volley, and watch the rpm settle without ringing.
+        V2_SHOOTER.kF = 1.0;      // SET BY HAND (the team, tuned live in Panels on the robot, 2026-12-12)
         V2_SHOOTER.kS = 0.0;
-        V2_SHOOTER.kP = 0.010865;
-        V2_SHOOTER.kI = 0.000000;
-        V2_SHOOTER.kD = 0.000602;
+        V2_SHOOTER.kP = 0.02;     // SET BY HAND (the team, 2026-12-12; Panels 0.03 rang, autotune 0.010865)
+        V2_SHOOTER.kI = 0.000000; // CALIBRATED FROM ROBOT (autotune, unchanged)
+        V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
 
         NECTAR_SHOOTER.label = "Nectar";
         applySharedPlaceholders(NECTAR_SHOOTER);

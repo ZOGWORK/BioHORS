@@ -159,20 +159,26 @@ class V2AutoMatchTest {
 
     /**
      * The same auto in physics mode: every shot is a real ball into the physics hive, at the auto's
-     * V2Constants.AUTO_SHOOTER_RPM and hood (V2HoodSweepTest). Writes build/sim/v2-auto-&lt;alliance&gt;-physics.rlog
+     * V2Constants.AUTO_SHOOTER_RPM and hood (V2HoodSweepTest), with the V2 grip (ShotModel.V2_GRIP_EFFICIENCY). Writes build/sim/v2-auto-&lt;alliance&gt;-physics.rlog
      * for AdvantageScope (Robot_BioHORS_V2 model). At V1's 3100 rpm every shot overshoots (0 of 16).
      */
     @Test
     void physicsScoresSixteenAndTipsTwiceAsRedAndBlue() throws IOException {
-        for (Alliance a : Alliance.values()) {
-            Run r = run(a, "physics", true);
-            System.out.print("PHYSICS" + r.report);
-            assertTrue(r.match.physics());
-            assertEquals(0, r.whiteFlashes, a + " physics: no white shooting flashes");
-            assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
-            assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
-            assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
-            assertTrue(r.match.unintendedContacts().isEmpty(), a + " physics contact: " + r.match.unintendedContacts());
+        double savedGrip = ShotModel.GRIP_EFFICIENCY;
+        ShotModel.GRIP_EFFICIENCY = ShotModel.V2_GRIP_EFFICIENCY;   // the V2 shooter's grip (from the robot)
+        try {
+            for (Alliance a : Alliance.values()) {
+                Run r = run(a, "physics", true);
+                System.out.print("PHYSICS" + r.report);
+                assertTrue(r.match.physics());
+                assertEquals(0, r.whiteFlashes, a + " physics: no white shooting flashes");
+                assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
+                assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
+                assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
+                assertTrue(r.match.unintendedContacts().isEmpty(), a + " physics contact: " + r.match.unintendedContacts());
+            }
+        } finally {
+            ShotModel.GRIP_EFFICIENCY = savedGrip;
         }
     }
 
