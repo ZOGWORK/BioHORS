@@ -271,7 +271,26 @@ public final class BiobuzzMatch {
         }
         // The flower bar cannot be pushed through the wall behind a flower's opening: a robot driving
         // for a pickup past it stops there, as on the field.
-        sim.setBlocker(this::stopAtFlowerBack);
+        sim.setBlocker(pose -> stopAtWalls(stopAtFlowerBack(pose)));
+    }
+
+    /**
+     * The walls are solid: the robot pushed back so no footprint corner is past a wall's inside face
+     * (a robot driving into a wall stops at it, as on the field). Any push is noted as a "wall"
+     * contact, so pressing on a wall is never silent; a test decides when that is intended (the V2
+     * auto's garden wall ride).
+     */
+    private double[] stopAtWalls(double[] pose) {
+        double x = pose[0], y = pose[1], h = pose[2];
+        double overX = 0, overY = 0;
+        for (double[] c : corners(x, y, h)) {
+            double ox = Math.abs(c[0]) - fieldHalfIn, oy = Math.abs(c[1]) - fieldHalfIn;
+            if (ox > Math.abs(overX)) overX = Math.copySign(ox, c[0]);
+            if (oy > Math.abs(overY)) overY = Math.copySign(oy, c[1]);
+        }
+        if (overX == 0 && overY == 0) return pose;
+        note("wall");
+        return new double[] {x - overX, y - overY, h};
     }
 
     /**

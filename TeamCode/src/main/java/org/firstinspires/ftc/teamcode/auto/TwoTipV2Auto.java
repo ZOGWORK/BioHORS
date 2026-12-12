@@ -61,6 +61,12 @@ public class TwoTipV2Auto extends LinearOpMode {
     public static double FLOWER_WAIT_S = 1.2;        // SET FROM SIM: 4 x 0.15 s per pollen, plus margin
     /** The flower stops the bar short of the pickup point: stop pushing after this. SET FROM SIM (V1: 2.5). */
     public static double COLLECT_FLOWER_TIMEOUT_S = 1.5;
+    /** The garden wall ride ends once the robot is this close (in x) to GARDEN_SWEEP_END: the end is
+     *  aimed into the wall, so the follower never arrives exactly. SET BY HAND (the team, 2026-12-12). */
+    public static double SWEEP_END_PROGRESS_IN = 1.0;
+    /** ... or after this long in the sweep, whichever comes first. SET BY HAND (2026-12-12): the
+     *  sweep takes about 1.1 s in sim; a stuck ride must not eat the match. */
+    public static double SWEEP_TIMEOUT_S = 3.0;
     public static double VOLLEY_WAIT_S = 2.0;        // PLACEHOLDER: a volley not ready this long is skipped
     public static double BAR_DROP_S = MechanismConstants.FLOWER_BAR_DROP_S;
     /** Running late: reaching the second north volley after this (s from PLAY) skips it and parks. SET FROM SIM. */
@@ -230,6 +236,11 @@ public class TwoTipV2Auto extends LinearOpMode {
                     if (matchTimer.seconds() >= SKIP_WEST_VOLLEY_AFTER_S) enter(State.DONE);
                     else next();
                 }
+                break;
+            case SWEEP_GARDEN:
+                // The wall ride: the end is aimed into the wall, so end on progress (or time).
+                if (!follower.isBusy() || Math.abs(follower.pose().x() - p(GARDEN_SWEEP_END).x()) <= SWEEP_END_PROGRESS_IN
+                        || stateTimer.seconds() >= SWEEP_TIMEOUT_S) next();
                 break;
             case TO_GARDEN:
             case TURN_OUT:

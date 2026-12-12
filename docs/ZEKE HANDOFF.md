@@ -173,18 +173,18 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 |---|---|---|---|
 | `SHOOT_PRELOADS` | volley 4 preloads, south cell (tip 1) | volley done | `START` = `SCORE_PRELOAD` (-13, -63.4, N) |
 | `TO_GARDEN` | **chain**: curve off the wall turning N->W, then straight on into the sweep | follower on leg 2 | `TO_GARDEN` controls -> `GARDEN_SWEEP_START` |
-| `SWEEP_GARDEN` | (leg 2 of the chain) west along the garden row, `SWEEP_SPEED` | path done | -> `GARDEN_SWEEP_END` (-59, lane, W) |
+| `SWEEP_GARDEN` | (leg 2 of the chain) west along the garden row, `SWEEP_SPEED`, a wall ride: aimed `GARDEN_WALL_PRESS_IN` 0.75 in into the south wall so the robot presses flat on it (the team, 2026-12-12) | path done, within `SWEEP_END_PROGRESS_IN` of the end in x, or `SWEEP_TIMEOUT_S` | -> `GARDEN_SWEEP_END` (-59, into the wall, W) |
 | `TURN_OUT` | **chain**: curve out of the corner turning W->N, then straight on up the lane | follower on leg 2 | `TURN_OUT` controls -> `TURN_OUT_END` (-52, -50, N) |
 | `TO_NORTH` | (leg 2 of the chain) curve up the lane, tangent heading | path done | `TO_NORTH` -> `SCORE_NORTH` (-24, 49, N) |
 | `SHOOT_GARDEN` | volley 4 into the north cell (turret ~-165 deg) | volley done | `SCORE_NORTH` |
 | `TO_FLOWER` | flower bar down, hold | `BAR_DROP_S` passed | (= `FLOWER_APPROACH`) |
-| `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 60.5, N; 2.5 in deeper, the team 2026-12-12) |
+| `COLLECT_FLOWER` | line in at `PICKUP_SPEED` | path done or `COLLECT_FLOWER_TIMEOUT_S` | -> `FLOWER_PICKUP` (-24, 58, N) |
 | `WAIT_FLOWER` | sit | hopper full or `FLOWER_WAIT_S` | |
 | `BACK_TO_NORTH` | line straight back, no turn | path done | -> `SCORE_NORTH` |
 | `SHOOT_FLOWER` | volley 4 (tip 2) | volley done | `SCORE_NORTH` |
 | `TO_WEST_FLOWER` | bar stowed, curve, turn N->W | path done | `TO_WEST_FLOWER` -> `WEST_FLOWER_APPROACH` (-46, -24, W) |
 | `BAR_DOWN_WEST` | bar down, hold | `BAR_DROP_S` | |
-| `COLLECT_WEST` | line in at `PICKUP_SPEED` | path done or timeout | -> `WEST_FLOWER_PICKUP` (-60.5, -24, W; 2.5 in deeper, the team 2026-12-12) |
+| `COLLECT_WEST` | line in at `PICKUP_SPEED` | path done or timeout | -> `WEST_FLOWER_PICKUP` (-62.5, -24, W; 4.5 in deeper than V1's, the team 2026-12-12: presses until the bar meets the wall) |
 | `WAIT_WEST` | sit | full or `FLOWER_WAIT_S` | |
 | `TO_SOUTH_SPOT` | bar stowed, curve, **reversed** tangent | path done | `TO_SOUTH_SPOT` -> `SCORE_SOUTH` (-13, -62.4, N) |
 | `SHOOT_WEST` | volley 4 into the south cell | volley done | `SCORE_SOUTH` |
