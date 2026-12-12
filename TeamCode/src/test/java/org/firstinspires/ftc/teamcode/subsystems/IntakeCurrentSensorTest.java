@@ -71,6 +71,20 @@ class IntakeCurrentSensorTest {
     }
 
     @Test
+    void repeatedControlLoopsDoNotRepeatTheCurrentTransaction() {
+        final int[] reads = {0};
+        FakeMotor counting = new FakeMotor(MAX_TICKS_PER_S, RESPONSE_PER_S) {
+            @Override public double getCurrent(CurrentUnit unit) { reads[0]++; return super.getCurrent(unit); }
+        };
+        IntakeCurrentSensor sensor = new IntakeCurrentSensor(counting, SimElapsedTime.factory(clock));
+        sensor.update(1.0);
+        for (int i=0; i<40; i++) { clock.advance(0.001); sensor.update(1.0); }
+        org.junit.jupiter.api.Assertions.assertEquals(1, reads[0], "one request during the first 40 ms");
+        clock.advance(0.02); sensor.update(1.0);
+        org.junit.jupiter.api.Assertions.assertEquals(2, reads[0], "refresh once the sample interval expires");
+    }
+
+    @Test
     void anEmptyIntakeIsNeverFullEvenWhileStartingFromRest() {
         IntakeCurrentSensor s = sensor();
         assertFalse(run(s, 1.0, 0.0, 1.5), "the start-up current must not read as a full hopper");

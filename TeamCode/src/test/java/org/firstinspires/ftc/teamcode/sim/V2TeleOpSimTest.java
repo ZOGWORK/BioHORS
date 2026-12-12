@@ -91,6 +91,31 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void aFlowerCommandExceptionStillStopsDriveAndFeedMotors() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40, -40, 0);
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () ->
+                run(sim, 120, (phase, tick, g1, g2) -> {
+                    if (phase == OpModePhase.ACTIVE) {
+                        g1.left_stick_y=-0.5f; g1.right_trigger=1f; g1.a=tick>=50;
+                    }
+                }, tick -> { if(tick==50) sim.flowerLeft.failNextWrite=true; }));
+        for (org.horizon36596.simloop.fakehardware.FakeMotor motor : sim.driveMotors)
+            assertEquals(0, motor.getPower(), 1e-9, "drive is stopped after mechanism exception");
+        assertEquals(0, sim.intake.getPower(), 1e-9, "intake is stopped");
+        assertEquals(0, sim.transfer.getPower(), 1e-9, "transfer is stopped");
+    }
+
+    @Test
+    void shooterAndTelemetryShareTheRateLimitedVoltageReading() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40, -40, 0);
+        run(sim, 100, (phase, tick, g1, g2) -> { }, null);
+        assertTrue(sim.battery.reads <= 14, "voltage reads bounded across INIT and 2 s of PLAY: " + sim.battery.reads);
+        assertTrue(sim.battery.reads >= 5, "voltage is refreshed, not frozen forever");
+    }
+
+    @Test
     void collectingHasOnlyOneLightWriterPerLoop() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40, -40, 0);
@@ -714,6 +739,11 @@ class V2TeleOpSimTest {
         RunResult log = RunResult.fromRlog("V2TeleOp", file, ticks);
         assertTrue(log.frameCount() >= ticks - 2, "about one frame per loop: " + log.frameCount());
         // What the robot logged matches what the hardware did (the sim's truth), written out here.
+        for (String stage : new String[] {"logBeginMs", "localizationMs", "commandsMs", "mechanismsMs",
+                "cuesMs", "telemetryMs", "previousLoggingMs"}) {
+            assertTrue(log.hasKey("RealOutputs/Loop/" + stage), "stage timing: " + stage);
+            assertTrue(log.minValue("RealOutputs/Loop/" + stage) >= 0, "nonnegative stage timing");
+        }
         assertEquals(FULL_RPM, log.finalValue("RealOutputs/Shooter/targetRpm"), 1e-6, "target: full speed");
         // The flywheel speed, frame by frame through the spin-up to full speed (where it is far from
         // its target), matches the real one. The code reads the encoder BEFORE the world moves in its
@@ -764,6 +794,7 @@ class V2TeleOpSimTest {
             boolean started = RlogTelemetry.start("FailedStart", () -> {
                 throw new IllegalStateException("no clock");
             });
+            RlogTelemetry.stop(); // bounded wait for asynchronous failed-start cleanup
             assertTrue(!started && !RlogTelemetry.isRunning(), "the start failed");
             assertTrue(String.valueOf(RlogTelemetry.lastError()).contains("no clock"), "the reason is kept: " + RlogTelemetry.lastError());
             java.lang.reflect.Field running = org.psilynx.psikit.core.Logger.class.getDeclaredField("running");

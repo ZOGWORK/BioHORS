@@ -97,7 +97,14 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final FakeServo turretRight = new FakeServo();
     public final FakeServo gate = new FakeServo();
     public final FakeServo hood = new FakeServo();
-    public final FakeServo flowerLeft = new FakeServo();
+    public static class FailingFlowerServo extends FakeServo {
+        public boolean failNextWrite;
+        @Override public void setPosition(double position) {
+            if (failNextWrite) { failNextWrite=false; throw new IllegalStateException("injected flower I/O failure"); }
+            super.setPosition(position);
+        }
+    }
+    public final FailingFlowerServo flowerLeft = new FailingFlowerServo();
     public final FakeServo flowerRight = new FakeServo();
     /** One PWM output drives the entire daisy chain. */
     public static class CountingLight extends FakeServo {
@@ -105,7 +112,12 @@ public final class BioHorsV2Sim implements MatchRobot {
         @Override public void setPosition(double position) { writes++; super.setPosition(position); }
     }
     public final CountingLight light = new CountingLight();
-    public final FakeVoltageSensor battery = new FakeVoltageSensor(12.0);
+    public static class CountingVoltageSensor extends FakeVoltageSensor {
+        public int reads;
+        CountingVoltageSensor() { super(12.0); }
+        @Override public double getVoltage() { reads++; return super.getVoltage(); }
+    }
+    public final CountingVoltageSensor battery = new CountingVoltageSensor();
     public final MecanumDrivePlant drivePlant;
     public final PositionalServoPlant gatePlant;
     public final PositionalServoPlant turretPlant;
