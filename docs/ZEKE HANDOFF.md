@@ -128,7 +128,7 @@ neither.
 
 Shooting: the turret aims at the alliance's up cell every loop, so the chassis never turns to shoot. A shot fires
 when the gate opens with the flywheel at speed and the turret on target. Auto flywheel: `V2Constants.AUTO_SHOOTER_RPM`
-= 2830 (SET FROM SIM, one speed that scores from all three auto spots with the 18 deg hood). The hopper holds 4 (`HOPPER_CAPACITY`).
+= 3000 for the whole auto (SET BY HAND, the team 2026-12-12, on the robot; was 2830 SET FROM SIM; the V2 sim's grip `ShotModel.V2_GRIP_EFFICIENCY` is calibrated so 3000 gives the 210 in/s that scores from all three spots). The hopper holds 4 (`HOPPER_CAPACITY`).
 
 ---
 
@@ -281,7 +281,7 @@ Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 
 - **Everything V2** is in `subsystems/V2Constants.java`, labelled. Many are `public static` (not final) so Panels can
   change them live; a live change is lost on restart, so copy the final value back into code.
-- Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-11: kP 0.010865, kI 0, kD 0.000602, 1889.1 ticks/s at 12 V; Photo 2 paste-ready block; kF 1.05 and target 3150 rpm SET BY HAND, the team 2026-12-12), re-tune with "V2 AutoTune Shooter".
+- Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-11: kP 0.010865, kI 0, kD 0.000602, 1889.1 ticks/s at 12 V; Photo 2 paste-ready block; kP 0.02 and kF 1.0 SET BY HAND, the team 2026-12-12 (the Panels-tuned 0.03 is above the autotune's Ku 0.0291 and rang in sim: watch for ringing), target 3150 rpm SET BY HAND, the team 2026-12-12), re-tune with "V2 AutoTune Shooter".
 - Drive limits: `pedro/Constants` (`MAX_FORWARD_IN_PER_S` etc., MEASURED by the Pedro Foresight tuner).
 - Volley timing: `zenith/ScoreCommand` (`FEED_S_PER_PIECE` 0.4, `FEED_EXTRA_S` 0.2, `SPINUP_TIMEOUT_S` 2.0, all
   PLACEHOLDER), shared by the V1 Zenith autos and the V2 auto.
