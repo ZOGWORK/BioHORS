@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -31,6 +32,7 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * The V1 robot (two shooters, two gates, flower bar) stays in {@link BioHorsRobot} until the
  * autos move over.
  */
+@Configurable
 public class BioHorsV2Robot {
 
     public final DriveController drive;
@@ -57,9 +59,12 @@ public class BioHorsV2Robot {
     /** The Pinpoint, for its device status. Null if the config has none. */
     public final GoBildaPinpointDriver pinpoint;
 
-    /** The battery is read at most this often, seconds: each read is its own hub transaction.
-     *  CARRIED OVER (BioHorsRobot.BATTERY_READ_PERIOD_S). */
-    public static double BATTERY_READ_PERIOD_S = BioHorsRobot.BATTERY_READ_PERIOD_S;
+    /** The battery is read at most this often, seconds: each read is its own hub transaction (not in
+     *  the bulk read, a few ms). The shooter's voltage-compensated feedforward uses it, so a faster
+     *  read follows battery sag sooner (logs, 2026-12-12: 13.1 V down to about 10 V under load).
+     *  SET BY HAND (the team, 2026-12-12: faster voltage compensation for the feedforward): 0.1 s,
+     *  10 Hz; was V1's 0.25 s (BioHorsRobot.BATTERY_READ_PERIOD_S, unchanged). Live in Panels. */
+    public static double BATTERY_READ_PERIOD_S = 0.1;
     private final VoltageSensor batterySensor;
     private final ElapsedTime sinceBatteryRead = new ElapsedTime();
     private boolean voltsReadOnce = false;

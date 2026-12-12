@@ -113,7 +113,11 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40, -40, 0);
         run(sim, 100, (phase, tick, g1, g2) -> { }, null);
-        assertTrue(sim.battery.reads <= 14, "voltage reads bounded across INIT and 2 s of PLAY: " + sim.battery.reads);
+        // At most one read per BATTERY_READ_PERIOD_S over the 2 s of PLAY, plus a few in INIT: far
+        // fewer than the 100 loops (a read every loop would be over 100).
+        double cap = 2.0 / org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot.BATTERY_READ_PERIOD_S + 6;
+        assertTrue(sim.battery.reads <= cap, "voltage reads bounded across INIT and 2 s of PLAY: "
+                + sim.battery.reads + " (cap " + cap + ")");
         assertTrue(sim.battery.reads >= 5, "voltage is refreshed, not frozen forever");
     }
 
