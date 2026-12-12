@@ -11,6 +11,30 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PollenLoadTunerSimTest {
+    @Test void gamepad2AloneRunsACapture() throws Exception {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        Files.createDirectories(Paths.get("build", "sim"));
+        Path dir = Files.createTempDirectory(Paths.get("build", "sim"), "pollen-gp2-").toAbsolutePath();
+        OpMode.blackboard.put("pollen.testDir", dir.toString());
+        try {
+            double[] intakeAt = new double[1];
+            org.horizon36596.simloop.opmode.OpModeRunResult result = OpModeRunner
+                    .forTeamClass("org.firstinspires.ftc.teamcode.sim.ConfiguredPollenLoadTuner", sim.hardwareMap)
+                    .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
+                    .initLoopTicks(5).activeTicks(250).keepBlackboard(true)
+                    .gamepads((phase,t,g1,g2) -> {
+                        if (phase == OpModePhase.ACTIVE) {
+                            g2.a = t == 10;                                   // gamepad1 never pressed
+                            if (t == 100) intakeAt[0] = sim.intake.getPower();
+                        }
+                    }).eachTick(sim::step).run();
+            String screens = result.telemetry().transmissions().toString();
+            assertTrue(intakeAt[0] > 0.5, "A on gamepad2 runs the intake: " + intakeAt[0]);
+            assertTrue(screens.contains("Saved 0 pollen"), screens);
+            assertTrue(screens.contains("PRESSED"), "the A indicator shows the press");
+        } finally { OpMode.blackboard.clear(); Logger.reset(); }
+    }
+
     @Test void skippedLoadsAreNotReportedAsAllRecorded() throws Exception {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         Files.createDirectories(Paths.get("build", "sim"));
