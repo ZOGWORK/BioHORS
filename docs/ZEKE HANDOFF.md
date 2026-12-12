@@ -252,7 +252,7 @@ The class Javadoc is the authoritative control list. Summary, gamepad1:
 | Control | Action |
 |---|---|
 | Left stick / right stick X | drive, strafe / turn |
-| (always) | turret tracks our hive's cell on our half |
+| (always) | turret tracks our hive's cell on our half; with the robot still it holds until the aim moves over 1 deg (`V2Constants.TURRET_HOLD_*`) |
 | Right / left bumper | nudge turret aim 2 deg right / left per press, up to 20 deg; X hold clears |
 | B | gate toggle only |
 | Y | volley (`VolleySequence`): spin up, open gate, feed for the fire window; Y again cancels |
