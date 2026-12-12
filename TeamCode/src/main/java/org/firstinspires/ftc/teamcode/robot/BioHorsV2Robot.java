@@ -145,6 +145,7 @@ public class BioHorsV2Robot {
         intakeFull = new IntakeCurrentSensor(intakeMotor);
         pollenAboard = new TransferBallSensor(transferMotor);
         shooter = new ShooterController(MechanismConstants.V2_SHOOTER, shooterMotor, telemetry, battery);
+        shooter.setVoltageSource(this::batteryVolts); // share the existing bounded-rate Hub voltage read
         turret = new TurretController(turretLeft, turretRight);
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         lights = new IndicatorLights(light);

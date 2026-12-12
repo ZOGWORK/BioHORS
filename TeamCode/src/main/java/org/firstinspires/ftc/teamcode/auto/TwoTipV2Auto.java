@@ -118,6 +118,14 @@ public class TwoTipV2Auto extends LinearOpMode {
         Alliance saved = PoseHandoff.savedAlliance();
         alliance = saved == null ? Alliance.RED : saved;
         robot = new BioHorsV2Robot(hardwareMap, telemetry);
+        try { runRobot(); }
+        finally {
+            try { finish(); }
+            finally { RlogTelemetry.stop(); }
+        }
+    }
+
+    private void runRobot() {
         foresight = Constants.foresightConfig();
         follower = Constants.createFollower(hardwareMap, foresight);
         follower.setPose(p(START));
@@ -143,10 +151,7 @@ public class TwoTipV2Auto extends LinearOpMode {
                     : "MISSING, no flower pickups: " + robot.flowerBarMissing);
             telemetry.update();
         }
-        if (isStopRequested()) {
-            finish();
-            return;
-        }
+        if (isStopRequested()) return;
         matchTimer.reset();
         // The match log (SolversScope / AdvantageScope), time base the match clock.
         RlogTelemetry.start("TwoTipV2Auto", matchTimer::seconds);
@@ -180,8 +185,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             RlogTelemetry.record("Match/timeS", matchTimer.seconds());
             RlogTelemetry.endLoop();
         }
-        RlogTelemetry.stop();
-        finish();
+
     }
 
     // ------------------------------------------------------------------ the state machine

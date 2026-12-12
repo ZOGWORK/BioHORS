@@ -32,7 +32,7 @@ import java.util.function.DoubleSupplier;
  * Competition rule R704: no live telemetry over Wi-Fi at an event. Set LIVE_SERVER false there;
  * the file is still written.
  *
- * Logging can never stop the robot: every call is guarded, and a failure only turns logging off.
+ * Log output is guarded; a failure disables logging and schedules cleanup off the control thread.
  * Off the robot (the sim tests on a PC) there is no /sdcard/FIRST, so it stays off unless a test
  * points DIR somewhere real.
  */
@@ -41,8 +41,8 @@ public final class RlogTelemetry {
 
     /** SET BY HAND: turn the whole log off. */
     public static boolean ENABLED = true;
-    /** SET BY HAND: serve the log live on port 5800 (practice only, R704). */
-    public static boolean LIVE_SERVER = true;
+    /** SET BY HAND (2026-12-12): live Wi-Fi streaming is opt-in; keep the control link quiet. */
+    public static boolean LIVE_SERVER = false;
     /** Where the files go. Logging runs only when this folder's parent exists (the Control Hub's
      *  /sdcard/FIRST, which always does). */
     public static String DIR = "/sdcard/FIRST/PsiKit";
@@ -51,6 +51,10 @@ public final class RlogTelemetry {
 
     private static boolean running = false;
     private static String lastError = null;
+    private static boolean ownsLogger;
+    private static volatile Thread cleanupThread;
+    /** SET BY HAND: bound STOP/start cleanup wait; ACTIVE failure cleanup never waits. */
+    private static final long CLEANUP_WAIT_MS = 100;
 
     private RlogTelemetry() {
     }
@@ -62,6 +66,10 @@ public final class RlogTelemetry {
     public static boolean start(String opModeName, DoubleSupplier clockSeconds) {
         stop();
         if (!ENABLED) return false;
+        if (isCleanupPending()) {
+            lastError = "Previous log cleanup still pending; logging skipped";
+            return false;
+        }
         try {
             File dir = new File(DIR);
             File parent = dir.getAbsoluteFile().getParentFile();
@@ -69,7 +77,11 @@ public final class RlogTelemetry {
             if (!dir.isDirectory() && !dir.mkdirs()) return false;
             String file = FILE_NAME != null ? FILE_NAME
                     : opModeName + "-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".rlog";
+            ownsLogger = true;
             Logger.reset();
+            // PsiKit's console capture retains all output and recopies it each loop. Android
+            // logcat already retains console diagnostics without allocating that growing buffer.
+            Logger.disableConsoleCapture();
             Logger.setTimeSource(clockSeconds);
             Logger.recordMetadata("OpMode", opModeName);
             Logger.recordMetadata("Robot", "BioHORS V2");
@@ -99,6 +111,9 @@ public final class RlogTelemetry {
         if (!running) return;
         try {
             Logger.periodicAfterUser(0.0, 0.0);
+            if (Logger.getReceiverQueueFault()) {
+                fail(new IllegalStateException("Log receiver queue full; logging disabled"));
+            }
         } catch (Throwable t) {
             fail(t);
         }
@@ -106,9 +121,29 @@ public final class RlogTelemetry {
 
     /** Ends the log (closes the file and the server). Safe to call more than once. */
     public static void stop() {
-        if (!running) return;
+        requestCleanup();
+        Thread cleanup = cleanupThread;
+        if (cleanup != null) {
+            try { cleanup.join(CLEANUP_WAIT_MS); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+    }
+
+    public static boolean isCleanupPending() {
+        Thread cleanup = cleanupThread;
+        return cleanup != null && cleanup.isAlive();
+    }
+
+    private static void requestCleanup() {
         running = false;
-        shutDownLogger();
+        if (!ownsLogger) return;
+        ownsLogger = false;
+        // Logger.reset() joins its receiver without a deadline. A stalled file/socket must
+        // disable logging rather than block drive/STOP or the next OpMode's control thread.
+        Thread cleanup = new Thread(RlogTelemetry::shutDownLogger, "BioHORS-log-cleanup");
+        cleanup.setDaemon(true);
+        cleanupThread = cleanup;
+        cleanup.start();
     }
 
     /** Ends and clears PsiKit's Logger (its file, its server, its receivers), whatever state it is in. */
@@ -208,10 +243,7 @@ public final class RlogTelemetry {
 
     private static void fail(Throwable t) {
         lastError = t.getClass().getSimpleName() + ": " + t.getMessage();
-        running = false;
-        // Always, not only when running: a start that failed part way (PsiKit's Logger marks itself
-        // running before it reads the clock) must not leave the Logger and its receivers behind.
-        shutDownLogger();
+        requestCleanup(); // Never wait for a failed receiver from an ACTIVE control loop.
     }
 
     // ---- Frames and the 3D model ----

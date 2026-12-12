@@ -325,3 +325,7 @@ and `.claude/skills/write-a-sim-test`.
 The team corrected the intended motor: shooter FORWARD, transfer FORWARD (unchanged). PR #109 reversing transfer was closed unmerged. Teleop lights are now steady purple when empty/not ready and steady green when READY, with no collecting/spin-up colours or shooting flashes in teleop or auto. Non-shooting fault, reset, endgame, and pre-match cues remain; see `docs/POLLEN_CALIBRATION.md`.
 
 Light update 2026-12-11: all automatic blink patterns removed. Reset holds solid blue for 0.9 s; faults stay solid red; endgame/final warning hold yellow for 1.8 s. Normal purple/ready-green and manual Systems Check remain. See `docs/POLLEN_CALIBRATION.md`.
+
+## Loop audit 2026-12-12
+
+See `docs/reports/2026-12-12-loop-responsiveness.md`. V2 shares cached battery voltage with its shooter and samples intake current at most 20 Hz. Live RLOG streaming is opt-in; console capture is disabled. Log cleanup is asynchronous with a bounded STOP/start wait; a stuck receiver disables future logs rather than blocking control. TeleOp and auto stop mechanisms in `finally`, before log cleanup. File logs contain `Loop/*` phase timings. Hardware disconnect root cause is not proven; the saved older run includes a 9.216 V dip.

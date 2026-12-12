@@ -131,6 +131,14 @@ public class V2TeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
+        try { runRobot(robot); }
+        finally {
+            try { robot.stop(); }
+            finally { RlogTelemetry.stop(); }
+        }
+    }
+
+    private void runRobot(BioHorsV2Robot robot) {
         Localizer localizer = Constants.createLocalizer(hardwareMap);
         PoseSanity poseSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
         // The robot's field velocity for the moving-shot lead, smoothed and clamped as on V1.
@@ -187,10 +195,7 @@ public class V2TeleOp extends LinearOpMode {
             telemetry.addData("Status", "Initialized -- shooter OFF, gate CLOSED");
             telemetry.update();
         }
-        if (isStopRequested()) {
-            robot.stop();
-            return;
-        }
+        if (isStopRequested()) return;
         // Never start the match with the bar left down from tuning it in INIT.
         if (robot.flowerBar != null) robot.flowerBar.setDown(false);
 
@@ -205,6 +210,8 @@ public class V2TeleOp extends LinearOpMode {
         ElapsedTime loopTimer = new ElapsedTime();
         MainHorsTeleOp.LoopTimes loopTimes = new MainHorsTeleOp.LoopTimes(LOOP_TIME_WINDOW);
         boolean firstLoop = true;
+        ElapsedTime stageTimer = new ElapsedTime();
+        double previousLoggingMs = 0.0;
         boolean probeDone = !V2Constants.BALL_PROBE_AT_PLAY;   // the PLAY check, once over, stays over
         boolean wasFull = false;
         boolean faultLast = false;
@@ -238,7 +245,10 @@ public class V2TeleOp extends LinearOpMode {
             loopTimer.reset();
             if (!firstLoop) loopTimes.record(dt * 1000.0);
             firstLoop = false;
+            stageTimer.reset();
             RlogTelemetry.beginLoop();
+            double logBeginMs = stageTimer.seconds() * 1000.0;
+            stageTimer.reset();
 
             localizer.update();
             Pose pose = localizer.pose();
@@ -264,6 +274,9 @@ public class V2TeleOp extends LinearOpMode {
             }
             double[] velocity = velocityFilter.update(rawVx, rawVy);
             lastPose = pose;
+
+            double localizationMs = stageTimer.seconds() * 1000.0;
+            stageTimer.reset();
 
             // ----- Drive (gamepad1), capped while the flower bar is down -----
             boolean barDown = robot.flowerBar != null && robot.flowerBar.isDown();
@@ -398,7 +411,11 @@ public class V2TeleOp extends LinearOpMode {
             robot.shooter.setShooterOn(!shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
+            double commandsMs = stageTimer.seconds() * 1000.0;
+            stageTimer.reset();
             robot.updateMechanisms(false);
+            double mechanismsMs = stageTimer.seconds() * 1000.0;
+            stageTimer.reset();
             volley.update(!shooterFault && robot.shooter.isAtTarget());
 
             // ----- READY cue: a short rumble as the shot becomes ready -----
@@ -433,6 +450,9 @@ public class V2TeleOp extends LinearOpMode {
             robot.lights.updateTeleop(ready, shooterFault, !poseOk);
             battery.update(robot.batteryVolts(), dt);
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
+
+            double cuesMs = stageTimer.seconds() * 1000.0;
+            stageTimer.reset();
 
             // ----- Telemetry -----
             String shot = shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
@@ -480,6 +500,9 @@ public class V2TeleOp extends LinearOpMode {
                     : RlogTelemetry.lastError() != null ? "OFF: " + RlogTelemetry.lastError() : "off");
             telemetry.update();
 
+            double telemetryMs = stageTimer.seconds() * 1000.0;
+            stageTimer.reset();
+
             // ----- The match log: everything above, one frame per loop -----
             flywheelSpinRad += robot.shooter.getCurrentRpm() / 60.0 * 2.0 * Math.PI * dt;
             flywheelSpinRad %= 2.0 * Math.PI;
@@ -495,10 +518,16 @@ public class V2TeleOp extends LinearOpMode {
             RlogTelemetry.record("Shot/cell", alliance + " " + cell);
             RlogTelemetry.record("Robot/loopMs", dt * 1000.0);
             RlogTelemetry.record("Match/timeS", sincePlay.seconds());
+            RlogTelemetry.record("Loop/logBeginMs", logBeginMs);
+            RlogTelemetry.record("Loop/localizationMs", localizationMs);
+            RlogTelemetry.record("Loop/commandsMs", commandsMs);
+            RlogTelemetry.record("Loop/mechanismsMs", mechanismsMs);
+            RlogTelemetry.record("Loop/cuesMs", cuesMs);
+            RlogTelemetry.record("Loop/telemetryMs", telemetryMs);
+            RlogTelemetry.record("Loop/previousLoggingMs", previousLoggingMs);
             RlogTelemetry.endLoop();
+            previousLoggingMs = stageTimer.seconds() * 1000.0;
         }
-        RlogTelemetry.stop();
-        robot.stop();
     }
 
     /** Why the pose is not used, in words for the Shot line. */

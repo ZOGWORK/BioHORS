@@ -31,6 +31,12 @@ public class IntakeCurrentSensor {
     private final DcMotorEx intake;
     private final ElapsedTime running;
     private final ElapsedTime candidateHeld;
+    private final ElapsedTime sinceSample;
+    private boolean sampled;
+    /** SET BY HAND (2026-12-12): current is a separate Hub request; sample at most 20 Hz. */
+    public static double SAMPLE_PERIOD_S = 0.05;
+    /** CARRIED OVER: the existing filter alpha was defined per 50 Hz control loop. */
+    private static final double FILTER_REFERENCE_S = 0.02;
 
     private boolean wasRunning;
     private double filteredAmps = Double.NaN;
@@ -46,6 +52,7 @@ public class IntakeCurrentSensor {
         this.intake = intake;
         this.running = timers.get();
         this.candidateHeld = timers.get();
+        this.sinceSample = timers.get();
     }
 
     /** Amps above which the intake counts as loaded: midway between empty and full. */
@@ -62,14 +69,21 @@ public class IntakeCurrentSensor {
         boolean runningIn = intakePower >= V2Constants.INTAKE_SENSE_MIN_POWER;
         if (runningIn && !wasRunning) {
             running.reset();
+            sampled = false;
             filteredAmps = Double.NaN;
             candidate = null;
         }
         wasRunning = runningIn;
         if (!runningIn) return;
 
+        if (sampled && sinceSample.seconds() < SAMPLE_PERIOD_S) return;
+        double sampleDt = sampled ? sinceSample.seconds() : FILTER_REFERENCE_S;
+        sinceSample.reset();
+        sampled = true;
         double amps = intake.getCurrent(CurrentUnit.AMPS);
-        double a = V2Constants.INTAKE_SENSE_FILTER_ALPHA;
+        // Preserve the filter's time response when the sampling rate changes.
+        double a = 1.0 - Math.pow(1.0 - V2Constants.INTAKE_SENSE_FILTER_ALPHA,
+                sampleDt / FILTER_REFERENCE_S);
         filteredAmps = Double.isNaN(filteredAmps) ? amps : a * amps + (1 - a) * filteredAmps;
         if (running.seconds() < V2Constants.INTAKE_SENSE_SETTLE_S) return;
 
