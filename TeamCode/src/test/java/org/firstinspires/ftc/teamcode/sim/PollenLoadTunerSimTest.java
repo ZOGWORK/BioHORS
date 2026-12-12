@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PollenLoadTunerSimTest {
     @Test void recordsAllConfirmedLoadsDiscardsCancellationAndStops() throws Exception {
         BioHorsV2Sim sim = new BioHorsV2Sim();
+        Files.createDirectories(Paths.get("build", "sim"));   // a fresh checkout has no build/sim yet
         Path dir = Files.createTempDirectory(Paths.get("build", "sim"), "pollen-").toAbsolutePath();
         Path log = dir.resolve("tuner.rlog");
         OpMode.blackboard.put("pollen.testDir", dir.toString());
