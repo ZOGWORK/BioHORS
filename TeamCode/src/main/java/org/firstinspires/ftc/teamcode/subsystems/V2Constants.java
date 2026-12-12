@@ -240,12 +240,15 @@ public final class V2Constants {
     // more current. Fewer than four sit in the transfer stages and barely load the intake, so
     // this tells FULL / NOT FULL, not a count.
     public static final int HOPPER_CAPACITY = 4;            // SET BY HAND: confirmed by the team
-    /** Filtered intake current running inward with NO pollen aboard, amps. PLACEHOLDER: read
-     *  "Intake amps" on the robot with the hopper empty. */
-    public static double INTAKE_EMPTY_AMPS = 1.5;
-    /** Filtered intake current running inward with FOUR pollen stacked, amps. PLACEHOLDER: read
-     *  "Intake amps" with four aboard. Must be above INTAKE_EMPTY_AMPS. */
-    public static double INTAKE_FULL_AMPS = 3.5;
+    /** Intake current running inward with NO pollen aboard, amps. CALIBRATED FROM ROBOT (the team,
+     *  2026-12-12, V2 Pollen Load Tuner, pollen-1062224781.csv): mean 0.94 A (0.89..0.97, n=30, 12.78 V),
+     *  intake and transfer at intake power. 1 and 2 pollen read the same (0.95, 0.98 A); 3 read
+     *  1.54 A (max 1.68). One run on one battery: repeat at a lower charge. */
+    public static double INTAKE_EMPTY_AMPS = 0.94;
+    /** Intake current running inward with FOUR pollen stacked, amps. Must be above INTAKE_EMPTY_AMPS.
+     *  CALIBRATED FROM ROBOT (same run): mean 4.47 A (4.07..4.74, n=29, 11.50 V). The FULL threshold,
+     *  their midpoint 2.71 A, sits between 3 pollen's max 1.68 A and 4 pollen's min 4.07 A. */
+    public static double INTAKE_FULL_AMPS = 4.47;
     /** Read only while the intake runs inward at least this hard: the amps above are read at full
      *  power. SET BY HAND. */
     public static double INTAKE_SENSE_MIN_POWER = 0.9;
