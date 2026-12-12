@@ -30,7 +30,7 @@ class V2ShooterTunerSimTest {
         List<Double> power = new ArrayList<>();
         OpMode.blackboard.remove(STATE);
         OpMode.blackboard.remove(REPORT);
-        OpModeRunner.forTeamClass(TUNER, sim.hardwareMap)
+        lastResult = OpModeRunner.forTeamClass(TUNER, sim.hardwareMap)
                 .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                 .keepBlackboard(true)
                 .initLoopTicks(5)
@@ -45,12 +45,19 @@ class V2ShooterTunerSimTest {
         return power;
     }
 
+    static org.horizon36596.simloop.opmode.OpModeRunResult lastResult;
+
+    static boolean telemetrySaid(String text) {
+        for (List<String> t : lastResult.telemetry().transmissions()) for (String l : t) if (l.contains(text)) return true;
+        return false;
+    }
+
     static boolean pass(String state) {
         return "PASS".equals(state);
     }
 
     /**
-     * A: the full tune passes all six speeds twice over, finds the sim's true feedforward, and its
+     * The full tune (started by itself at PLAY) passes all six speeds twice over, finds the sim's true feedforward, and its
      * result then holds 3100 rpm on the sim's TRUE speed (not the tuner's own measurement) with no
      * oscillation; then X holds it with the applied settings.
      */
@@ -63,7 +70,6 @@ class V2ShooterTunerSimTest {
         final int[] passTick = {-1};
         run(sim, 26000, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.a = tick >= 5 && tick < 8;
             Object st = OpMode.blackboard.get(STATE);
             if (passTick[0] < 0 && pass(String.valueOf(st))) passTick[0] = tick;
             // After the tune: X (spin to the picked speed, 3100, with the tuned settings).
@@ -108,7 +114,6 @@ class V2ShooterTunerSimTest {
         List<String> states = new ArrayList<>();
         List<Double> power = run(sim, 600, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.a = tick >= 5 && tick < 8;
             g1.b = tick >= 300 && tick < 303;
         }, states);
         int init = 5;   // INIT ticks come first in the per-tick lists
@@ -125,9 +130,10 @@ class V2ShooterTunerSimTest {
         List<Double> trueRpm = new ArrayList<>();
         List<Double> power = run(sim, 700, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.x = tick >= 5 && tick < 8;                       // hold 3100 (the default pick)
+            g1.b = tick >= 2 && tick < 4;                       // abort the tune PLAY started
+            g1.x = tick >= 8 && tick < 11;                      // hold 3100 (the default pick)
             g1.dpad_down = tick >= 300 && tick < 303;           // pick 2000
-            g1.b = tick >= 550 && tick < 553;                   // stop
+            g1.b |= tick >= 550 && tick < 553;                  // stop
             trueRpm.add(sim.shooterRpm());
         }, null);
         assertEquals(3100.0, trueRpm.get(290), 100.0, "X: holding 3100");
@@ -140,12 +146,34 @@ class V2ShooterTunerSimTest {
     void aLowBatteryRefusesToTune() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         sim.battery.setVoltage(11.0);
-        List<Double> power = run(sim, 100, (phase, tick, g1, g2) -> {
-            if (phase == OpModePhase.ACTIVE) g1.a = tick >= 5 && tick < 8;
-        }, null);
+        List<Double> power = run(sim, 100, (phase, tick, g1, g2) -> { }, null);
         assertEquals("FAIL", OpMode.blackboard.get(STATE));
         assertTrue(String.valueOf(OpMode.blackboard.get(REPORT)).contains("battery 11.00 V is under 11.50 V"));
         for (double p : power) assertEquals(0.0, p, 1e-9, "nothing spun");
+    }
+
+    /** PLAY starts the full tune by itself, with progress and an ETA on screen; B aborts it, A
+     *  runs it again, and after an abort the manual controls work (X spins it up). */
+    @Test
+    void playStartsTheTuneByItselfAndAReRunsIt() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<String> states = new ArrayList<>();
+        List<Double> trueRpm = new ArrayList<>();
+        run(sim, 700, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.b = tick >= 100 && tick < 103;       // abort the tune PLAY started
+            g1.x = tick >= 150 && tick < 153;       // manual: hold 3100
+            g1.b |= tick >= 400 && tick < 403;      // stop
+            g1.a = tick >= 450 && tick < 453;       // run the tune again
+            trueRpm.add(sim.shooterRpm());
+        }, states);
+        int init = 5;
+        assertEquals("tuning", states.get(init + 10), "PLAY started the tune with no button");
+        assertTrue(telemetrySaid("Progress") && telemetrySaid("left"), "progress and an ETA on screen");
+        assertTrue(telemetrySaid("(speed 1 of 6)") || telemetrySaid("feedforward sweep"), "which phase it is on");
+        assertEquals("aborted", states.get(init + 120), "B aborted it");
+        assertEquals(3100.0, trueRpm.get(390), 150.0, "X holds 3100 after the abort");
+        assertEquals("tuning", states.get(init + 500), "A ran it again");
     }
 
     static double number(String text, String regex) {

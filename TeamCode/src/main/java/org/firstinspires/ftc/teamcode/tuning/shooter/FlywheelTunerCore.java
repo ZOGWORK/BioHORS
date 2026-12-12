@@ -105,6 +105,18 @@ public final class FlywheelTunerCore {
     private final String field;
 
     private String phase = "idle";
+
+    // Progress through a tune, in expected seconds per stage. SET FROM SIM (2026-12-12, the 478 s
+    // sim tune): the sweep about 15 s, the two filters about 35 s, each speed's search about 55 s,
+    // each verification check about 8 s. The ETA scales the rest by the pace so far.
+    static final double SWEEP_WEIGHT_S = 15.0;
+    static final double FILTERS_WEIGHT_S = 35.0;
+    static final double SETPOINT_WEIGHT_S = 55.0;
+    static final double CHECK_WEIGHT_S = 8.0;
+    private double progressDone = 0.0;
+    private double progressTotal = 1.0;
+    private double tuneStartS = Double.NaN;
+    private boolean tuneRunning = false;
     private String detail = "";
     private boolean openLoop = false;
     private double openPower = 0.0;
@@ -150,6 +162,23 @@ public final class FlywheelTunerCore {
 
     public String detail() {
         return detail;
+    }
+
+    /** Share of the running (or last) tune done, 0..1. */
+    public double progress() {
+        return Math.max(0.0, Math.min(1.0, progressDone / progressTotal));
+    }
+
+    /** Seconds left in the running tune, estimated (NaN when none runs). */
+    public double etaS() {
+        if (!tuneRunning) return Double.NaN;
+        double elapsed = host.seconds() - tuneStartS;
+        double rest = progressTotal - progressDone;
+        return progressDone > 0 ? elapsed / progressDone * rest : rest;
+    }
+
+    private void done(double weightS) {
+        progressDone += weightS;
     }
 
     /** True while a trial or check is recording samples (for tests). */
@@ -269,6 +298,12 @@ public final class FlywheelTunerCore {
     /** Runs the whole tune. The working Config ends holding the result (pass or fail). */
     public Result autoTune(String dateLabel) {
         Result r = new Result();
+        int n = TunerSettings.SETPOINTS_RPM.length;
+        progressTotal = SWEEP_WEIGHT_S + FILTERS_WEIGHT_S + n * SETPOINT_WEIGHT_S
+                + TunerSettings.VERIFY_REPEATS * n * CHECK_WEIGHT_S;
+        progressDone = 0.0;
+        tuneStartS = host.seconds();
+        tuneRunning = true;
         try {
             tune(r, dateLabel);
         } catch (Aborted a) {
@@ -277,6 +312,8 @@ public final class FlywheelTunerCore {
             r.failure = "aborted (B or STOP) during " + phase;
             r.report.add("ABORTED during " + phase + ": nothing applied.");
         } finally {
+            tuneRunning = false;
+            if (r.pass || !r.aborted) progressDone = progressTotal;
             recording = null;   // an abort mid-trial must not leave manual mode recording forever
             cutUntilS = -1.0;
             stop();
@@ -299,6 +336,7 @@ public final class FlywheelTunerCore {
 
         // 2. Feedforward.
         if (!sweep(r)) return;
+        done(SWEEP_WEIGHT_S);
         double maxRpm = cfg.ffReferenceMaxTicksPerSec * 60.0 / cfg.ticksPerRev;
 
         // 3. Filters at the main target, with a gentle provisional kP.
@@ -310,11 +348,13 @@ public final class FlywheelTunerCore {
         double main = TunerSettings.SETPOINTS_RPM[mainIdx];
         cfg.rpmFilterAlpha = pickFilter(r, "rpmFilterAlpha", TunerSettings.RPM_FILTER_ALPHAS, mainIdx, Filter.RPM);
         cfg.powerSmoothingAlpha = pickFilter(r, "powerSmoothingAlpha", TunerSettings.POWER_SMOOTHING_ALPHAS, mainIdx, Filter.POWER);
+        done(FILTERS_WEIGHT_S);
 
         // 4. Gains per setpoint.
         double maxKi = 0.0;
         for (int i = 0; i < TunerSettings.SETPOINTS_RPM.length; i++) {
             SetpointResult sp = tuneSetpoint(r, i, maxRpm);
+            done(SETPOINT_WEIGHT_S);
             r.setpoints.add(sp);
             maxKi = Math.max(maxKi, sp.kI);
         }
@@ -355,6 +395,7 @@ public final class FlywheelTunerCore {
         for (int run = 1; run <= TunerSettings.VERIFY_REPEATS; run++) {
             for (int i = 0; i < TunerSettings.SETPOINTS_RPM.length; i++) {
                 Check c = verify(i, run);
+                done(CHECK_WEIGHT_S);
                 r.checks.add(c);
                 all &= c.pass;
             }
@@ -376,6 +417,12 @@ public final class FlywheelTunerCore {
             r.report.add("FAIL: " + r.failure);
         }
         pasteBlock(r, dateLabel);
+    }
+
+    /** "1000 rpm (speed 4 of 6)". */
+    private static String speedLabel(int i) {
+        return String.format(Locale.ROOT, "%.0f rpm (speed %d of %d)", TunerSettings.SETPOINTS_RPM[i], i + 1,
+                TunerSettings.SETPOINTS_RPM.length);
     }
 
     private int mainIndex() {
@@ -586,7 +633,7 @@ public final class FlywheelTunerCore {
         double sp = TunerSettings.SETPOINTS_RPM[i];
         SetpointResult out = new SetpointResult();
         out.rpm = sp;
-        phase = "kP at " + Math.round(sp) + " rpm";
+        phase = speedLabel(i) + ": kP search";
         cfg.gainScheduleRpm = null;
         cfg.kI = 0.0;
         cfg.kD = 0.0;
@@ -625,7 +672,7 @@ public final class FlywheelTunerCore {
         }
         out.kP = bestKp * TunerSettings.KP_MARGIN;
         cfg.kP = out.kP;
-        phase = "check kP at " + Math.round(sp) + " rpm";
+        phase = speedLabel(i) + ": kP check";
         Trial base = trial(i);
         r.report.add(String.format(Locale.ROOT, "%.0f rpm kP %.6f (best %.6f x %.2f): %s", sp, out.kP, bestKp, TunerSettings.KP_MARGIN, base));
         if (base.rejected) {
@@ -637,7 +684,7 @@ public final class FlywheelTunerCore {
         out.chosenBy = String.format(Locale.ROOT, "best score %.2f at kP %.6f", bestT.score, bestKp);
 
         // kD: only if it cuts the ripple.
-        phase = "kD at " + Math.round(sp) + " rpm";
+        phase = speedLabel(i) + ": kD";
         double bestKd = 0.0;
         Trial kdBase = base;
         for (double tau : TunerSettings.KD_TAUS_S) {
@@ -658,7 +705,7 @@ public final class FlywheelTunerCore {
         }
 
         // kI: only if a mean error is left.
-        phase = "kI at " + Math.round(sp) + " rpm";
+        phase = speedLabel(i) + ": kI";
         double meanTol = Math.min(TunerSettings.KI_IF_MEAN_TOL_SHARE * at(TunerSettings.MEAN_TOL_RPM, i),
                 TunerSettings.KI_IF_MEAN_ERROR_OVER * Math.max(sp, 1000.0));
         out.kI = 0.0;
@@ -705,7 +752,8 @@ public final class FlywheelTunerCore {
         Check c = new Check();
         c.rpm = sp;
         c.run = run;
-        detail = String.format(Locale.ROOT, "%.0f rpm, run %d", sp, run);
+        phase = "verify run " + run + " of " + TunerSettings.VERIFY_REPEATS + ", " + speedLabel(i);
+        detail = "";
         // Settle: from wherever it was into the window, up to 4 s.
         hold(sp);
         double start = host.seconds();
