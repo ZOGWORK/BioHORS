@@ -37,7 +37,9 @@ import java.util.Locale;
  *
  * Controls, gamepad1 (the driver):
  *   Left stick ............ drive (forward / strafe); right stick X turns
- *   (always) .............. the turret tracks our hive's cell on this half of the field
+ *   (always) .............. the turret tracks our hive's cell on this half of the field. With the robot
+ *                           still it keeps its aim until that moves more than
+ *                           V2Constants.TURRET_HOLD_DEG, so it does not creep with the pose estimate.
  *   Right / left bumper ... nudge the turret's aim RIGHT / LEFT by TURRET_NUDGE_STEP_DEG a press, up
  *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
  *                           With a bad pose the turret holds its last aim and the bumpers still
@@ -243,6 +245,8 @@ public class V2TeleOp extends LinearOpMode {
         boolean gateToggledOpen = false;
         double nudgeDeg = 0.0;   // + = left (CCW), like the turret's own degrees
         double lastAimDeg = 0.0; // the last aim from a good pose (forward until there is one)
+        boolean aimHeld = false;   // lastAimDeg came from a good pose, so the still-robot hold may keep it
+        double prevHeadingRad = Double.NaN;   // last loop's heading, for the still-robot hold's turn rate
         VolleySequence volley = new VolleySequence();
         EndgameAlerts alerts = new EndgameAlerts();
         LowBatteryWarning battery = new LowBatteryWarning();
@@ -392,6 +396,7 @@ public class V2TeleOp extends LinearOpMode {
             } else if (turretResetHold) {
                 robot.turret.setAngleDeg(0.0);
                 lastAimDeg = 0.0;
+                aimHeld = false;
             } else if (!poseOk) {
                 // A bad pose: the turret holds its last aim, and the bumpers still offset it from there.
                 reachable = robot.turret.setAngleDeg(lastAimDeg + nudgeDeg);
@@ -404,9 +409,19 @@ public class V2TeleOp extends LinearOpMode {
                 double aimDeg = TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), aim[0], aim[1]);
                 leadDeg = Math.toDegrees(AimController.wrap(Math.toRadians(aimDeg - TurretController.angleToTargetDeg(
                         pose.x(), pose.y(), pose.heading(), target[0], target[1]))));
+                // Still robot: keep the last aim unless the new one is more than TURRET_HOLD_DEG away,
+                // so the turret does not creep with the pose estimate when nothing is moving.
+                double turnDegPerS = Double.isNaN(prevHeadingRad) || dt <= 0 ? Double.POSITIVE_INFINITY
+                        : Math.abs(Math.toDegrees(AimController.wrap(pose.heading() - prevHeadingRad))) / dt;
+                boolean still = Math.hypot(velocity[0], velocity[1]) < V2Constants.TURRET_HOLD_MAX_SPEED_IN_PER_S
+                        && turnDegPerS < V2Constants.TURRET_HOLD_MAX_TURN_DEG_PER_S;
+                if (still && aimHeld && Math.abs(aimDeg - lastAimDeg) < V2Constants.TURRET_HOLD_DEG) aimDeg = lastAimDeg;
                 lastAimDeg = aimDeg;
+                aimHeld = true;
                 reachable = robot.turret.setAngleDeg(aimDeg + nudgeDeg);
             }
+
+            prevHeadingRad = poseOk ? pose.heading() : Double.NaN;
 
             // ----- Shooter buttons -----
             boolean dpadDownNow = gamepad1.dpad_down || gamepad2.dpad_down;
