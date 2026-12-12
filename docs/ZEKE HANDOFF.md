@@ -257,15 +257,22 @@ The class Javadoc is the authoritative control list. Summary, gamepad1:
 | B | gate toggle only |
 | Y | volley (`VolleySequence`): spin up, open gate, feed for the fire window; Y again cancels |
 | A | flower bar down / stowed (drive capped while down) |
-| Right trigger / left trigger (hold) | intake in / outtake |
+| Right trigger / left trigger (hold) | intake in / outtake (in MANUAL: left trigger = chassis auto-aim) |
 | Dpad down | shooter off / on (also cancels a volley) |
 | Dpad left / right | shooter full-speed rpm - / + |
 | Dpad up, tap X | hood up / back down (**inactive**: hood disabled) |
-| X (hold) | reset pose to the reset corner, clear nudge, centre turret, a solid blue hold |
+| X (hold) | reset pose to the reset corner, clear nudge, centre turret for 0.9 s, blue for 5 s |
+| X double-tap | MANUAL mode on / off (two presses within `DOUBLE_TAP_S` 0.4 s, either driver; never a reset) |
 
 Gamepad2 mirrors V1's second driver (see the Javadoc). In INIT: A picks flower bar stow/down, dpad up/down tunes it.
 Shooter idles at `SHOOTER_IDLE_RPM` 800 from PLAY and goes to full speed with pollen aboard. Guards: bad pose
 (`PoseSanity`) holds the turret; shooter fault, endgame, low battery and slow-loop cues; lights per `IndicatorLights`.
+**MANUAL mode (the fail-safe, 2026-12-12):** a double-tap of X locks the turret forward (no tracking, nudge
+or lead) and turns gamepad1's left trigger into V1's chassis auto-aim (`MainHorsTeleOp`'s hold-to-aim: the robot
+turns to face our hive's cell with `AimController.yawCommand`, yaw first, the driver keeps the translation).
+With a bad pose the trigger does nothing ("auto-aim off: bad pose") and the driver aims by hand. Outtake
+stays on gamepad2's A. Two short rumbles going in, one long coming out, "MANUAL (turret locked forward)" on
+the telemetry, no light colour. A second double-tap resumes turret tracking and the left trigger outtakes again.
 Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 
 ---

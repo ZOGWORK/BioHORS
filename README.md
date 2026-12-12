@@ -33,6 +33,14 @@ Systems Check cycles red, green, blue, purple, then off across the chain.
 
 Wiring reference: [goBILDA RGB Indicator Light](https://www.gobilda.com/rgb-indicator-light-pwm-controlled/).
 
+### V2 TeleOp MANUAL mode (the fail-safe)
+
+**Double-tap X** (two presses within 0.4 s, either gamepad) to enter MANUAL: the turret locks forward,
+and **gamepad1's left trigger** turns the whole chassis to face our hive's cell, as V1 did, instead of
+outtaking (gamepad2's A still outtakes). With a bad pose the trigger does nothing: aim by hand. Two
+short rumbles going in, one long coming out, and "MANUAL" on the telemetry. **Double-tap X again** to go
+back to turret tracking; the left trigger outtakes again. Holding X still resets the pose.
+
 ## OpModes
 
 | OpMode | File | What it does |

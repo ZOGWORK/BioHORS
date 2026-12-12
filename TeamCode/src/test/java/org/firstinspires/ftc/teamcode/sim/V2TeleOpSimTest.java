@@ -63,6 +63,8 @@ class V2TeleOpSimTest {
         final double light, gate, turretLeft, turretRight;
         final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
         double shooterRpm, transferPower, intakePower, flowerLeft, drivePower;
+        /** The drive plant's true pose: field inches and radians CCW. */
+        double x, y, headingRad;
 
         Sample(double light, double gate, double turretLeft, double turretRight,
                double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
@@ -929,6 +931,118 @@ class V2TeleOpSimTest {
         double drive = 0.0;
         for (org.horizon36596.simloop.fakehardware.FakeMotor m : sim.driveMotors) drive = Math.max(drive, Math.abs(m.getPower()));
         s.drivePower = drive;
+        s.x = sim.drivePlant.getX();
+        s.y = sim.drivePlant.getY();
+        s.headingRad = sim.drivePlant.getHeading();
         return s;
+    }
+
+    // ------------------------------------------------------------------ MANUAL mode (double-tap X)
+
+    /** Two X taps 0.2 s apart (inside V2TeleOp.DOUBLE_TAP_S), starting at {@code tick}. */
+    private static boolean doubleTap(int tick, int at) {
+        return (tick >= at && tick < at + 3) || (tick >= at + 10 && tick < at + 13);
+    }
+
+    /** How far the robot's heading is from facing RED's south cell (where -40, -40 aims), degrees. */
+    private static double cellErrorDeg(Sample t) {
+        double[] c = org.firstinspires.ftc.teamcode.aim.FieldTargets.cellAimPoint(
+                org.firstinspires.ftc.teamcode.aim.Alliance.RED, org.firstinspires.ftc.teamcode.aim.FieldTargets.Cell.SOUTH);
+        return Math.toDegrees(Math.IEEEremainder(Math.atan2(c[1] - t.y, c[0] - t.x) - t.headingRad, 2 * Math.PI));
+    }
+
+    @Test
+    void aDoubleTapOfXEntersManualAndTheTurretStaysForwardWhileTheRobotTurns() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.x = doubleTap(tick, 20);
+            g1.right_stick_x = tick >= 60 ? 0.5f : 0f;   // the driver turns the robot by hand
+        }, null);
+        assertTrue(telemetrySaid("MANUAL (turret locked forward)"), "the telemetry says MANUAL");
+        assertTrue(Math.abs(s.get(199).headingRad - s.get(60).headingRad) > Math.toRadians(30),
+                "the robot turned by hand");
+        for (int i = 80; i < 200; i++) {
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9,
+                    "the turret stays locked forward in MANUAL, tick " + i);
+        }
+        assertTrue(s.stream().noneMatch(t -> t.light() == BLUE), "a double tap is not a reset");
+    }
+
+    @Test
+    void aSlowDoublePressDoesNotEnterManual() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Two taps 0.6 s apart: over DOUBLE_TAP_S (0.4 s).
+        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.x = (tick >= 20 && tick < 23) || (tick >= 50 && tick < 53);
+        }, null);
+        assertFalse(telemetrySaid("MANUAL (turret locked forward)"), "two slow presses are not a double tap");
+        assertTrue(Math.abs(s.get(140).turretLeft() - V2Constants.TURRET_CENTRE_POS) > 0.02,
+                "the turret still tracks the cell: " + s.get(140).turretLeft());
+    }
+
+    @Test
+    void inManualTheLeftTriggerTurnsTheChassisToTheCellAndDoesNotOuttake() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.x = doubleTap(tick, 20);
+            g1.left_trigger = tick >= 60 ? 1f : 0f;
+        }, null);
+        double before = Math.abs(cellErrorDeg(s.get(59)));
+        double after = Math.abs(cellErrorDeg(s.get(299)));
+        assertTrue(before > 30.0, "the robot starts well off the cell: " + before + " deg");
+        assertTrue(after < 5.0, "the left trigger turned the chassis to face the cell: " + after + " deg");
+        for (int i = 60; i < 300; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "no outtake in MANUAL on the left trigger, tick " + i);
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "turret locked, tick " + i);
+        }
+        assertTrue(telemetrySaid("auto-aim: turning to the cell"), "the telemetry says it is aiming");
+    }
+
+    @Test
+    void inManualWithABadPoseTheLeftTriggerDoesNothing() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.x = doubleTap(tick, 20);
+            g1.left_trigger = tick >= 60 ? 1f : 0f;
+        }, tick -> {
+            if (tick == 50) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
+        });
+        assertEquals(s.get(59).headingRad, s.get(199).headingRad, Math.toRadians(1.0),
+                "with a bad pose the left trigger does not turn the robot");
+        for (int i = 60; i < 200; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "and does not outtake either, tick " + i);
+        }
+        assertTrue(telemetrySaid("auto-aim off: bad pose"), "the telemetry says why");
+    }
+
+    @Test
+    void aSecondDoubleTapLeavesManual() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.x = doubleTap(tick, 20) || doubleTap(tick, 250);
+            g1.left_trigger = (tick >= 60 && tick < 240) || tick >= 300 ? 1f : 0f;
+            g1.right_stick_x = tick >= 265 && tick < 290 ? 0.5f : 0f;   // turned off the cell by hand
+        }, null);
+        // In MANUAL: the left trigger aims the chassis, the turret is locked.
+        assertTrue(Math.abs(cellErrorDeg(s.get(239))) < 5.0, "MANUAL: the chassis faced the cell");
+        assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(239).turretLeft(), 1e-9, "MANUAL: turret locked");
+        // Back in turret mode: the left trigger outtakes, the chassis is not turned by it, the turret tracks.
+        double heading = s.get(360).headingRad;   // after the hand turn's coast has died away
+        for (int i = 305; i < 450; i++) {
+            assertTrue(s.get(i).intakePower() < 0.0, "out of MANUAL the left trigger outtakes again, tick " + i);
+        }
+        assertEquals(heading, s.get(449).headingRad, Math.toRadians(1.0), "no chassis aim out of MANUAL");
+        // Turned off the cell by hand, the turret swings to track it again.
+        assertTrue(Math.abs(s.get(449).turretLeft() - V2Constants.TURRET_CENTRE_POS) > 0.02,
+                "the turret tracks again: " + s.get(449).turretLeft());
     }
 }
