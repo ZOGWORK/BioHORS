@@ -1079,4 +1079,45 @@ class V2TeleOpSimTest {
         assertTrue(Math.abs(s.get(449).turretLeft() - V2Constants.TURRET_CENTRE_POS) > 0.02,
                 "the turret tracks again: " + s.get(449).turretLeft());
     }
+
+    // ------------------------------------------------------------------ still-robot turret hold
+
+    /** The turret's commanded angle from its left servo, degrees (+ = left). */
+    private static double turretDeg(Sample t) {
+        return (t.turretLeft() - V2Constants.TURRET_CENTRE_POS) * V2Constants.SERVO_RANGE_DEG
+                * V2Constants.TURRET_DEG_PER_SERVO_DEG;
+    }
+
+    /** The pose estimate creeps: the robot's heading turns {@code totalDeg} evenly over ticks 100-300. */
+    private static IntConsumer headingCreep(BioHorsV2Sim sim, double totalDeg) {
+        return tick -> {
+            if (tick >= 100 && tick < 300) {
+                sim.drivePlant.setPose(sim.drivePlant.getX(), sim.drivePlant.getY(),
+                        sim.drivePlant.getHeading() + Math.toRadians(totalDeg / 200.0));
+            }
+        };
+    }
+
+    @Test
+    void withTheRobotStillTheTurretDoesNotCreepWithTheHeading() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Half a degree over 4 s (0.125 deg/s): a creeping estimate, not a turn.
+        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, headingCreep(sim, 0.5));
+        double held = s.get(95).turretLeft();
+        for (int i = 95; i < 350; i++) {
+            assertEquals(held, s.get(i).turretLeft(), 1e-12, "the turret holds still while the pose creeps, tick " + i);
+        }
+    }
+
+    @Test
+    void aCreepPastTheHoldBandIsStillFollowed() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Three degrees over 4 s (0.75 deg/s, still under the 5 deg/s turn rate): past the 1 deg band.
+        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, headingCreep(sim, 3.0));
+        double moved = turretDeg(s.get(349)) - turretDeg(s.get(95));
+        assertTrue(moved < -2.0 && moved > -3.5,
+                "the turret follows a 3 deg heading change (to within the band): moved " + moved + " deg");
+    }
 }
