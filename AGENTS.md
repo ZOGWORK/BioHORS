@@ -232,7 +232,7 @@ the wrong reason costs the team more than a plain stop does.
   each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
   it lines up square to flower 1 and fires both north volleys from that one spot (turret about
   -164 deg: its travel is the servo's full -190..+110, `V2Constants`), backing straight out of the flower for tip 2;
-  shoots from the start spot (cell straight ahead); sweeps the garden with its side on the wall; takes
+  shoots from the start spot (cell straight ahead); sweeps the garden riding the south wall (aimed `V2AutoPoses.GARDEN_WALL_PRESS_IN` 0.75 in into it so it presses flat, the team 2026-12-12; the sim walls are solid and wall contact is allowed only in the collect legs); takes
   each flower square and centred; keeps the flower bar stowed on every crossing; and parks facing
   east with its back just (about 3 in) inside the south end of its loading zone (the red box on the
   west wall). `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and

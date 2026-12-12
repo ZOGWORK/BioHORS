@@ -85,6 +85,36 @@ class V2AutoMatchTest {
             int i = states.indexOf("DONE");
             return i < 0 ? Double.NaN : stateStarts.get(i);
         }
+
+        /** The collect legs, where pressing on a wall is intended (the team, 2026-12-12): the garden
+         *  wall ride, and each flower collect, where the down bar meets the wall behind the flower. */
+        static final java.util.Set<String> WALL_OK_STATES = new java.util.HashSet<>(java.util.Arrays.asList(
+                "SWEEP_GARDEN", "COLLECT_FLOWER", "WAIT_FLOWER", "COLLECT_WEST", "WAIT_WEST"));
+
+        /** The state running at t (s), or null. */
+        String stateAt(double t) {
+            String at = null;
+            for (int i = 0; i < states.size(); i++) if (stateStarts.get(i) <= t + 1e-9) at = states.get(i);
+            return at;
+        }
+
+        /** Contacts other than the intended ones: the flower collects (BiobuzzMatch) and a wall only
+         *  during a collect leg (WALL_OK_STATES). Any other wall contact, or a structure, still counts. */
+        List<String> unintendedContacts() {
+            List<String> out = new ArrayList<>();
+            for (String c : match.unintendedContacts()) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("^wall @([0-9.]+)s").matcher(c);
+                if (m.find() && WALL_OK_STATES.contains(stateAt(Double.parseDouble(m.group(1))))) continue;
+                out.add(c);
+            }
+            return out;
+        }
+
+        /** How many wall contacts there were during the garden sweep (the ride should press). */
+        long gardenWallContacts() {
+            return match.unintendedContacts().stream().filter(c -> c.startsWith("wall @")
+                    && "SWEEP_GARDEN".equals(stateAt(Double.parseDouble(c.substring(6, c.indexOf('s', 6)))))).count();
+        }
     }
 
     @Test
@@ -130,7 +160,8 @@ class V2AutoMatchTest {
                     + run.match.offSpotLaunches() + "\n" + run.report);
             assertTrue(run.match.barUpIntoFlower().isEmpty(), "drove in to the flower before the bar was down: "
                     + run.match.barUpIntoFlower());
-            assertTrue(run.match.unintendedContacts().isEmpty(), "contact: " + run.match.unintendedContacts() + "\n" + run.report);
+            assertTrue(run.unintendedContacts().isEmpty(), "contact: " + run.unintendedContacts() + "\n" + run.report);
+            assertTrue(run.gardenWallContacts() > 0, "the garden sweep rides the south wall (pressed flat)\n" + run.report);
             assertEquals(0, run.match.missed(), "missed shots: " + run.match.missLog() + "\n" + run.report);
             // Smooth driving: the chained legs flow into each other instead of stopping (unchained,
             // the robot was down to 2-3 in/s at each), and the park leg stops on the spot instead
@@ -175,7 +206,7 @@ class V2AutoMatchTest {
                 assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
                 assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
                 assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
-                assertTrue(r.match.unintendedContacts().isEmpty(), a + " physics contact: " + r.match.unintendedContacts());
+                assertTrue(r.unintendedContacts().isEmpty(), a + " physics contact: " + r.unintendedContacts());
             }
         } finally {
             ShotModel.GRIP_EFFICIENCY = savedGrip;
