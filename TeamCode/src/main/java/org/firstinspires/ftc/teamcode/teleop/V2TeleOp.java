@@ -82,10 +82,10 @@ import java.util.Locale;
  * and STOWED when let go. Its dpad up raises the hood; its sticks and dpad left / right do nothing. Either driver's last
  * move wins.
  *
- * Shooter: off in INIT; from PLAY it holds full speed (V2_SHOOTER's targetRpm plus the trims) all
- * the time while V2Constants.SHOOTER_ALWAYS_FULL is on (the team, 2026-12-12). With it off it spins
- * at SHOOTER_IDLE_RPM, and at full speed while any pollen is aboard or through a Y volley. Dpad
- * down turns it off either way. Pollen aboard is found while the
+ * Shooter: off in INIT; from PLAY it idles at V2Constants.SHOOTER_IDLE_RPM (500), and runs at full
+ * speed (V2_SHOOTER's targetRpm plus the trims) while any pollen is aboard or through a Y volley
+ * (the team, 2026-12-12). With V2Constants.SHOOTER_ALWAYS_FULL on it holds full speed all the
+ * time instead. Dpad down turns it off either way. Pollen aboard is found while the
  * transfer runs (TransferBallSensor). Nothing runs by itself at PLAY: the PLAY check (intake and
  * transfer inward for BALL_PROBE_S) is OFF (V2Constants.BALL_PROBE_AT_PLAY); when on, either
  * driver's intake, outtake or fire ends it for good.

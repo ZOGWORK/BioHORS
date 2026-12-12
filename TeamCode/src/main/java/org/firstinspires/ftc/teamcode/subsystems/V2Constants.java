@@ -272,13 +272,14 @@ public final class V2Constants {
 
     // ===== Teleop shooter speed =====
     /** The flywheel's speed in teleop with no pollen aboard, rpm: always spinning, so a spin-up
-     *  starts part way. CARRIED OVER: V1's MechanismConstants.SHOOTER_IDLE_RPM. */
-    public static double SHOOTER_IDLE_RPM = 800.0;
+     *  starts part way. SET BY HAND (the team, 2026-12-12: "idle at 500"; was V1's 800, carried over). */
+    public static double SHOOTER_IDLE_RPM = 500.0;
     /** True: from PLAY the teleop holds the shooter at full speed (MechanismConstants.V2_SHOOTER's
      *  targetRpm plus the trims) all the time and never drops to SHOOTER_IDLE_RPM. False: idle
      *  without pollen, full speed with pollen aboard or a volley. Dpad down still turns it off; INIT
-     *  stays off. SET BY HAND (the team, 2026-12-12: "keep it at like the 3150"). */
-    public static boolean SHOOTER_ALWAYS_FULL = true;
+     *  stays off. SET BY HAND (the team, 2026-12-12: idle at 500 rpm until pollen aboard, Y or a
+     *  volley; it was true from #121, "keep it at like the 3150"). Live in Panels. */
+    public static boolean SHOOTER_ALWAYS_FULL = false;
     /** At PLAY the teleop runs the intake and transfer inward this long to find out whether any
      *  pollen is aboard. SET BY HAND (the team, 2026-12-03: "1 second or something"). */
     public static double BALL_PROBE_S = 1.0;
