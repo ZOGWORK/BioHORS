@@ -36,7 +36,9 @@ public final class V2Constants {
     // NEEDS MEASUREMENT: run each on the robot and flip as needed.
     public static DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
     public static DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    /** SET BY HAND (the team, 2026-12-11): shooter must run FORWARD; transfer remains FORWARD. */
+    /** MEASURED (the team, 2026-12-12: FORWARD launches correctly on the robot, "the flywheel,
+     *  everything on the code works"). Supersedes the 2026-12-06 note that FORWARD spun it the wrong
+     *  way, which was before the motor / encoder change in #110. */
     public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     // ===== Turret gearing =====
