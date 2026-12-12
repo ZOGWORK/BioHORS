@@ -27,7 +27,7 @@ class PollenLoadTunerSimTest {
                         if (phase == OpModePhase.ACTIVE) {
                             g1.right_trigger = (t < 80 || (t >= 100 && t < 1100)) ? 1f : 0f;
                             g1.a = t == 10 || (t >= 110 && t <= 910 && (t-110)%200 == 0);
-                            g1.dpad_up = t >= 300 && t <= 900 && t%200 == 100;
+                            // No dpad: the load must move 0 -> 4 by itself after each save.
                         }
                     }).eachTick(dt -> {
                         sim.step(dt);
@@ -39,6 +39,7 @@ class PollenLoadTunerSimTest {
             String screens = result.telemetry().transmissions().toString();
             for (int i=0; i<=4; i++) assertTrue(screens.contains("Saved " + i + " pollen"), screens);
             assertTrue(screens.contains("Capture cancelled"), screens);
+            assertTrue(screens.contains("All 0..4 recorded"), screens);
             Path csv;
             try (java.util.stream.Stream<Path> files = Files.list(dir)) {
                 csv = files.filter(p -> p.toString().endsWith(".csv")).findFirst().get();
