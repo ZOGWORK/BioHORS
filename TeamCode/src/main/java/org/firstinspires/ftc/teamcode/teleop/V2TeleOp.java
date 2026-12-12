@@ -80,8 +80,10 @@ import java.util.Locale;
  * and STOWED when let go. Its dpad up raises the hood; its sticks and dpad left / right do nothing. Either driver's last
  * move wins.
  *
- * Shooter: off in INIT; from PLAY it spins at SHOOTER_IDLE_RPM, and at full speed while any pollen
- * is aboard or through a Y volley; dpad down turns it off. Pollen aboard is found while the
+ * Shooter: off in INIT; from PLAY it holds full speed (V2_SHOOTER's targetRpm plus the trims) all
+ * the time while V2Constants.SHOOTER_ALWAYS_FULL is on (the team, 2026-12-12). With it off it spins
+ * at SHOOTER_IDLE_RPM, and at full speed while any pollen is aboard or through a Y volley. Dpad
+ * down turns it off either way. Pollen aboard is found while the
  * transfer runs (TransferBallSensor). Nothing runs by itself at PLAY: the PLAY check (intake and
  * transfer inward for BALL_PROBE_S) is OFF (V2Constants.BALL_PROBE_AT_PLAY); when on, either
  * driver's intake, outtake or fire ends it for good.
@@ -477,8 +479,9 @@ public class V2TeleOp extends LinearOpMode {
             aLast = aNow;
             gp2BarLast = gp2BarNow;
 
-            // ----- Shooter: spinning unless dpad down turned it off; full speed with pollen aboard or a volley -----
-            boolean fullSpeed = firing || volley.running()
+            // ----- Shooter: spinning unless dpad down turned it off; full speed always (SHOOTER_ALWAYS_FULL),
+            // else with pollen aboard or a volley -----
+            boolean fullSpeed = V2Constants.SHOOTER_ALWAYS_FULL || firing || volley.running()
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!shooterOff);
@@ -534,6 +537,7 @@ public class V2TeleOp extends LinearOpMode {
                         : "  auto-aim off: bad pose (" + poseProblem(robot, poseUsable, poseSanity) + "), aim by hand");
             }
             String shot = shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
+                    : shooterOff ? "shooter OFF (dpad down to turn it on)"
                     : manual ? (ready ? "READY (manual: aim by chassis)" : fullSpeed ? "spinning up (manual)" : "idle (manual)")
                     : !poseOk ? "POSE INVALID: turret holding (" + poseProblem(robot, poseUsable, poseSanity) + ")"
                     : !reachable ? "OUT OF TURRET RANGE: turn the robot"
