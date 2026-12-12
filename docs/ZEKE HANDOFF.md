@@ -134,7 +134,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 
 ## 6. The auto: `auto/TwoTipV2Auto` ("🐝 V2 Two Tip")
 
-16 pollen, 2 tips, parked by about 28.6 s (sim). Alliance comes from the **Choose Alliance** OpMode (RED if never set).
+16 pollen, 2 tips, parked by about 28.0 s (sim, with the 2026-12-12 Foresight numbers). Alliance comes from the **Choose Alliance** OpMode (RED if never set).
 
 ### 6.1 How it is built
 
