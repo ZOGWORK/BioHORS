@@ -326,6 +326,8 @@ The team corrected the intended motor: shooter FORWARD, transfer FORWARD (unchan
 
 Light update 2026-12-11: all automatic blink patterns removed. Reset holds solid blue for 0.9 s; faults stay solid red; endgame/final warning hold yellow for 1.8 s. Normal purple/ready-green and manual Systems Check remain. See `docs/POLLEN_CALIBRATION.md`.
 
+Light update 2026-12-12: green means ONLY "ready to shoot". INIT with the pre-match check passing is purple (red on a failure); the auto is green only when a volley is ready to fire or firing, never for a full hopper.
+
 ## Loop audit 2026-12-12
 
 See `docs/reports/2026-12-12-loop-responsiveness.md`. V2 shares cached battery voltage with its shooter and samples intake current at most 20 Hz. Live RLOG streaming is opt-in; console capture is disabled. Log cleanup is asynchronous with a bounded STOP/start wait; a stuck receiver disables future logs rather than blocking control. TeleOp and auto stop mechanisms in `finally`, before log cleanup. File logs contain `Loop/*` phase timings. Hardware disconnect root cause is not proven; the saved older run includes a 9.216 V dip.

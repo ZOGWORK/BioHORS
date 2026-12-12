@@ -23,8 +23,10 @@ This applies to **V2 TeleOp**, **V2 Two Tip**, and **Systems Check**.
 
 Teleop: steady purple when empty/not ready, steady green when ready to shoot. No collecting,
 spin-up, or white shooting flashes. Solid fault red, a 0.9 s solid-blue reset hold, 1.8 s solid-yellow endgame reminders,
-and pre-match readiness colours remain. Auto: purple normally, green when full, and red on faults;
-no volley flashes.
+and the pre-match check in INIT (purple when it passes, red when it fails) remain. **Green means only
+"ready to shoot"**, everywhere. Auto: green when a volley is ready to fire (stopped in a legal zone,
+flywheel and turret on target) and while it fires, purple otherwise, red on faults; a full hopper
+does not change the light. No volley flashes.
 Systems Check cycles red, green, blue, purple, white, then off across the chain.
 
 Wiring reference: [goBILDA RGB Indicator Light](https://www.gobilda.com/rgb-indicator-light-pwm-controlled/).

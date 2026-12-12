@@ -665,6 +665,30 @@ class V2TeleOpSimTest {
         assertTrue(all.contains("OK flower bar servos"), "the flower bar line: " + all);
     }
 
+    /** Green means only ready to shoot (the team, 2026-12-12): INIT is purple when the pre-match
+     *  check passes and red when it fails, never green. */
+    @Test
+    void initIsPurpleWhenTheCheckPassesAndRedWhenItFails() {
+        for (double volts : new double[] {13.0, 12.0}) {   // a charged battery passes; under 12.5 V fails
+            BioHorsV2Sim sim = new BioHorsV2Sim();
+            sim.battery.setVoltage(volts);
+            startAt(sim, -40.0, -40.0, 0.0);
+            int[] writesAtPlay = {-1};
+            run(sim, 5, (phase, tick, g1, g2) -> {
+                if (phase == OpModePhase.ACTIVE && writesAtPlay[0] < 0) writesAtPlay[0] = sim.light.written.size();
+            }, null);
+            String all = String.join("\n", lastRun.telemetry().transmissions().get(0));
+            boolean ok = volts > 12.5;
+            assertEquals(ok, all.contains("ALL OK"), volts + " V: the check " + (ok ? "passes" : "fails") + ": " + all);
+            // The last colour INIT wrote before PLAY, and no green anywhere in INIT.
+            List<Double> init = sim.light.written.subList(0, writesAtPlay[0]);
+            assertTrue(!init.isEmpty(), "INIT wrote the light");
+            assertLightChainIs(init.get(init.size() - 1), ok ? PURPLE : RED,
+                    "INIT at " + volts + " V, the check " + (ok ? "passing" : "failing"));
+            assertFalse(init.contains(GREEN), "green in INIT at " + volts + " V: " + init);
+        }
+    }
+
     @Test
     void tappingXDoesNotBlink() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -811,7 +835,11 @@ class V2TeleOpSimTest {
     // ------------------------------------------------------------------ helpers
 
     private static void assertLightChain(Sample t, double position, String why) {
-        assertEquals(position, t.light(), 1e-9, "light chain: " + why);
+        assertLightChainIs(t.light(), position, why);
+    }
+
+    private static void assertLightChainIs(double shown, double position, String why) {
+        assertEquals(position, shown, 1e-9, "light chain: " + why);
     }
 
     private static void startAt(BioHorsV2Sim sim, double x, double y, double h) {

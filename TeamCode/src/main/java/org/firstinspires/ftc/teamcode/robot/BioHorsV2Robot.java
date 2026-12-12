@@ -42,7 +42,7 @@ public class BioHorsV2Robot {
     public final TransferBallSensor pollenAboard;
     public final TurretController turret;
     public final GateController gate;
-    /** Daisy-chained RGB lights on one PWM port: purple, green when four pollen are aboard. */
+    /** Daisy-chained RGB lights on one PWM port: purple, green only when ready to shoot (IndicatorLights). */
     public final IndicatorLights lights;
 
     /** The flower bar (flowerLeft + flowerRight). Null if the config lacks EITHER servo: the bar
@@ -162,7 +162,7 @@ public class BioHorsV2Robot {
         pollenAboard.update(transfer.getPower());
         shooter.update();
         turret.update();
-        if (updateLights) lights.update(intakeFull.isFull());
+        if (updateLights) lights.update(false);   // green means ready to shoot: callers that know pass it to lights.update
     }
 
     /** Everything off and the turret centred. Call when the OpMode stops. */

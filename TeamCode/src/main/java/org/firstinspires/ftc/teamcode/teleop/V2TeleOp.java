@@ -94,9 +94,10 @@ import java.util.Locale;
  * the bar is stowed at PLAY.
  *
  * Daisy-chained indicator lights (one Servo named light, IndicatorLights): RED while a shooter fault or an invalid pose stops the
- * shot; steady GREEN when READY, PURPLE otherwise. A short rumble on both pads marks READY
+ * shot; steady GREEN when READY (green means only ready to shoot), PURPLE otherwise, also in INIT
+ * when the pre-match check passes (RED when it fails). A short rumble on both pads marks READY
  * (at most once every READY_CUE_COOLDOWN_S); BLUE
- * holds on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate
+ * holds on an X reset. Four aboard (a rumble, never a colour) comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
 @Configurable
@@ -189,7 +190,7 @@ public class V2TeleOp extends LinearOpMode {
             if (robot.pinpoint != null) robot.pinpoint.update();
             List<String> checks = PreMatchCheck.lines(robot);
             robot.lights.setFault(!PreMatchCheck.allOk(checks));
-            robot.lights.update(PreMatchCheck.allOk(checks));
+            robot.lights.update(false);   // check OK = purple, a failure red; green is only ready to shoot
             telemetry.addData("Check", PreMatchCheck.allOk(checks) ? "ALL OK" : "FIX BEFORE PLAY");
             for (String c : checks) telemetry.addLine("  " + c);
             telemetry.addData("Status", "Initialized -- shooter OFF, gate CLOSED");

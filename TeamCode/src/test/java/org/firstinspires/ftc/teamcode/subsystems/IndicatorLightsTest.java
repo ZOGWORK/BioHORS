@@ -8,7 +8,7 @@ import org.horizon36596.simloop.sim.FakeTimer;
 import org.horizon36596.simloop.sim.SimElapsedTime;
 import org.junit.jupiter.api.Test;
 
-/** Both RGB lights: purple by default, green when full, solid blue during a turret reset. */
+/** Both RGB lights: purple by default, green only when ready to shoot, solid blue during a turret reset. */
 class IndicatorLightsTest {
 
     private final FakeTimer clock = new FakeTimer();
@@ -20,12 +20,12 @@ class IndicatorLightsTest {
     }
 
     @Test
-    void purpleUntilFourPollenThenGreen() {
+    void purpleUntilReadyToShootThenGreen() {
         chainShows(V2Constants.LIGHT_PURPLE, "default");
         lights.update(false);
-        chainShows(V2Constants.LIGHT_PURPLE, "fewer than four");
+        chainShows(V2Constants.LIGHT_PURPLE, "not ready to shoot");
         lights.update(true);
-        chainShows(V2Constants.LIGHT_GREEN, "four aboard");
+        chainShows(V2Constants.LIGHT_GREEN, "ready to shoot");
         lights.update(false);
         chainShows(V2Constants.LIGHT_PURPLE, "fired");
     }
@@ -49,13 +49,13 @@ class IndicatorLightsTest {
     }
 
     @Test
-    void afterTheResetAFullRobotShowsGreen() {
+    void afterTheResetAReadyRobotShowsGreen() {
         lights.showResetBlue();
         for (int i = 0; i < 100; i++) {
             lights.update(true);
             clock.advance(0.02);
         }
-        chainShows(V2Constants.LIGHT_GREEN, "full after the reset");
+        chainShows(V2Constants.LIGHT_GREEN, "ready after the reset");
     }
 
 
@@ -63,11 +63,11 @@ class IndicatorLightsTest {
     void aFaultOverridesReadyAndFullUntilCleared() {
         lights.setFault(true);
         lights.update(true);
-        chainShows(V2Constants.LIGHT_RED, "fault overrides ready and full");
+        chainShows(V2Constants.LIGHT_RED, "fault overrides ready");
         clock.advance(1);
         lights.setFault(false);
         lights.update(false);
-        chainShows(V2Constants.LIGHT_PURPLE, "fault cleared and not full");
+        chainShows(V2Constants.LIGHT_PURPLE, "fault cleared and not ready");
     }
 
     @Test void steadyPurpleUntilReadyThenSteadyGreen() {
@@ -93,7 +93,7 @@ class IndicatorLightsTest {
         }
         clock.advance(2);
         lights.updateTeleop(true, false, false);
-        chainShows(0.5, "full resumes");
+        chainShows(0.5, "ready green resumes");
     }
     @Test void bothFaultsStaySolidRedWithoutOffPulses() {
         for (boolean shooter : new boolean[] {true, false}) {

@@ -185,13 +185,15 @@ public final class V2Constants {
     // 600-2400 us pulse, so the light's port must NOT get a wider PWM range. 0.0 off, 0.277 red,
     // 0.333 orange, 0.388 yellow, 0.444 sage, 0.500 green, 0.555 azure, 0.611 blue, 0.666 indigo,
     // 0.722 violet, 1.0 white.
-    /** Default colour: fewer than four pollen (or not known). Violet, goBILDA's purple. SPEC. */
+    /** Default colour: not ready to shoot, no fault (also INIT with the pre-match check passing).
+     *  Violet, goBILDA's purple. SPEC. */
     public static double LIGHT_PURPLE = 0.722;
-    /** Four pollen aboard (the intake current says FULL). SPEC. */
+    /** Ready to shoot, and nothing else (the team, 2026-12-12): teleop's READY, the auto's volley
+     *  ready or firing. SPEC. */
     public static double LIGHT_GREEN = 0.500;
-    /** Turret reset blink colour. SPEC. */
+    /** Turret reset: held steady for LIGHT_RESET_HOLD_S. SPEC. */
     public static double LIGHT_BLUE = 0.611;
-    /** Between blinks. SPEC. */
+    /** Off: the end of the Systems Check's colour walk. SPEC. */
     public static double LIGHT_OFF = 0.0;
     /** Shooter fault or an invalid pose (the turret cannot aim). SPEC. */
     public static double LIGHT_RED = 0.277;

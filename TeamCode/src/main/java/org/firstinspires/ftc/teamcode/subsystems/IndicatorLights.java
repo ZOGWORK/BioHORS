@@ -7,12 +7,17 @@ import java.util.function.Supplier;
 
 /**
  * The V2 robot's daisy-chained goBILDA RGB indicator lights. The chain shares one PWM signal
- * and one plain Servo named light in the hardware map. Every light shows the same colour,
- * the first of these that applies:
- *   BLUE steady .... the turret is resetting (started by {@link #showResetBlue()})
+ * and one plain Servo named light in the hardware map. Every light shows the same colour.
+ * GREEN means ONLY "ready to shoot" (the team, 2026-12-12), in teleop and in the auto.
+ *
+ * {@link #update} (auto, INIT), the first of these that applies:
+ *   BLUE steady .... the turret is resetting ({@link #showResetBlue()}, LIGHT_RESET_HOLD_S)
  *   RED ............ a shooter fault or an invalid pose ({@link #setFault})
- *   GREEN .......... four pollen aboard (the intake current says FULL)
- *   PURPLE ......... otherwise (fewer than four pollen, or not known yet)
+ *   GREEN .......... ready to shoot (the caller decides: the auto's volley is ready or firing)
+ *   PURPLE ......... otherwise
+ * {@link #updateTeleop}: RED fault, then BLUE reset, then YELLOW endgame reminder
+ * ({@link #endgameReminder()}, LIGHT_ENDGAME_HOLD_S), then GREEN ready to shoot, then PURPLE.
+ * The hopper being full never changes the light (teleop rumbles for it).
  */
 public class IndicatorLights {
 
@@ -51,8 +56,8 @@ public class IndicatorLights {
         this.fault = fault;
     }
 
-    /** Call every loop: the colour from the list in the class comment. */
-    public void update(boolean full) {
+    /** Call every loop: the colour from the list in the class comment; green only when ready. */
+    public void update(boolean readyToShoot) {
         if (resetting) {
             if (resetTimer.seconds() < V2Constants.LIGHT_RESET_HOLD_S) {
                 show(V2Constants.LIGHT_BLUE);
@@ -64,7 +69,7 @@ public class IndicatorLights {
             show(V2Constants.LIGHT_RED);
             return;
         }
-        show(full ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
+        show(readyToShoot ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 
     /** A brief endgame light reminder; existing gamepad reminders remain unchanged. */
