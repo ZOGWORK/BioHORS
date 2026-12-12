@@ -31,20 +31,20 @@
   },
   "kinematics": {
     "maxForwardVelInPerS": {
-      "value": 61.549531363540815,
-      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
+      "value": 64.07108949080245,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2 with the turret, 2026-12-12 (the team) (the same as pedro/Constants)"
     },
     "maxStrafeVelInPerS": {
-      "value": 52.15481053829162,
-      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
+      "value": 52.62363775045061,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2 with the turret, 2026-12-12 (the team) (the same as pedro/Constants)"
     },
     "forwardDecelInPerS2": {
-      "value": 44.00710034070027,
-      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
+      "value": 33.152981627205726,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2 with the turret, 2026-12-12 (the team) (the same as pedro/Constants)"
     },
     "strafeDecelInPerS2": {
-      "value": 64.6870867841446,
-      "provenance": "MEASURED: Pedro Foresight Tuner on V2, 2026-12-06 (the same as pedro/Constants)"
+      "value": 65.42136195708318,
+      "provenance": "MEASURED: Pedro Foresight Tuner on V2 with the turret, 2026-12-12 (the team) (the same as pedro/Constants)"
     },
     "accelInPerS2": {
       "value": 220,

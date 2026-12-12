@@ -145,7 +145,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
 - **Every leg is ONE Pedro path with ONE heading rule**: `.constant(h)`, `.heading(turn(from, to))` (one linear
   turn, the short way), `.heading(Interpolator.tangent)` or `Interpolator.tangent.reverse()` (drive backwards).
   Never stitch several heading pieces on one leg: that made V1's last leg twitch.
-- `go(path, speedFraction)` follows one leg capped at that fraction of the MEASURED top speed (61.5 in/s);
+- `go(path, speedFraction)` follows one leg capped at that fraction of the MEASURED top speed (64.1 in/s, with the turret, 2026-12-12);
   `capped(path, f)` makes the capped path without following it.
 - `followChain(leg1, leg2)` follows two capped legs as **one** Pedro path, with no stop between them. Two chains
   exist: `TO_GARDEN` runs straight on into the garden sweep, and `TURN_OUT` runs straight on up the lane to
