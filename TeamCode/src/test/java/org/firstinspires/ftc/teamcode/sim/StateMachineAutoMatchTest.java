@@ -142,6 +142,11 @@ class StateMachineAutoMatchTest {
     /** When the Pinpoint faults, seconds from the start of the run (INIT included): mid-way round
      *  the hive to the flower, after the preload volley. SET BY HAND (from the state timings). */
     static final double FAULT_AT_S = 4.5;
+    /** When the robot has surely coasted to rest after the fault, seconds after it: the drive stops
+     *  within 0.2 s, then the plant coasts from at most the top speed at the natural deceleration
+     *  (pedro/Constants, MEASURED), plus 0.3 s. About 2.4 s with the 2026-12-12 numbers. */
+    static final double REST_AFTER_FAULT_S = 0.2 + org.firstinspires.ftc.teamcode.pedro.Constants.MAX_FORWARD_IN_PER_S
+            / org.firstinspires.ftc.teamcode.pedro.Constants.FORWARD_DECEL_IN_PER_S2 + 0.3;
 
     @Test
     void aPinpointFaultMidRouteHaltsTheDriveAndKeepsTheGatesShut() throws IOException {
@@ -170,8 +175,8 @@ class StateMachineAutoMatchTest {
                         Math.max(Math.abs(sim.intakeLeft.getPower()), Math.abs(sim.intakeRight.getPower())),
                         Math.max(Math.abs(sim.pollenShooter.getPower()), Math.abs(sim.nectarShooter.getPower()))));
             }
-            if (Math.abs(t - (FAULT_AT_S + 1.0)) < half) { settled[0] = sim.drivePlant.getX(); settled[1] = sim.drivePlant.getY(); }
-            if (t > FAULT_AT_S + 1.0) {
+            if (Math.abs(t - (FAULT_AT_S + REST_AFTER_FAULT_S)) < half) { settled[0] = sim.drivePlant.getX(); settled[1] = sim.drivePlant.getY(); }
+            if (t > FAULT_AT_S + REST_AFTER_FAULT_S) {
                 worstMoveAfterIn[0] = Math.max(worstMoveAfterIn[0],
                         Math.hypot(sim.drivePlant.getX() - settled[0], sim.drivePlant.getY() - settled[1]));
             }
