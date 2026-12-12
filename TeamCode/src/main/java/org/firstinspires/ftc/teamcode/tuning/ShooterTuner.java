@@ -443,6 +443,7 @@ public class ShooterTuner extends LinearOpMode {
         d.rpmTolerance = c.rpmTolerance;
         d.ffReferenceVoltage = c.ffReferenceVoltage;
         d.ffReferenceMaxTicksPerSec = c.ffReferenceMaxTicksPerSec;
+        d.allowReverse = c.allowReverse;
         return d;
     }
 }
