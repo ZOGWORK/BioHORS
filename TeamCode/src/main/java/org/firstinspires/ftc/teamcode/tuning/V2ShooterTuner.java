@@ -28,8 +28,10 @@ import java.util.Locale;
 /**
  * V2 Shooter Tuner: tunes and tests the V2 robot's one shooter (`shooter`). ROBOT ON BLOCKS, NO
  * POLLEN. Everything is on gamepad1 and on the Driver Station:
- *   A            the full automatic tune (every setting, at every TunerSettings.SETPOINTS_RPM),
- *                about 5 to 8 minutes; on PASS the result is applied live to
+ *   PLAY         starts the full automatic tune BY ITSELF (every setting, at every
+ *                TunerSettings.SETPOINTS_RPM in order), about 8 minutes, through to the PASS/FAIL
+ *                table and the paste-ready block with no input; progress and an ETA on screen
+ *   A            runs it again; on PASS the result is applied live to
  *                MechanismConstants.V2_SHOOTER (V2 TeleOp uses it until the app restarts; NOT
  *                saved until the printed block is pasted into MechanismConstants)
  *   dpad up/down pick a setpoint;  X  spin to it and hold it with the current settings
@@ -93,7 +95,8 @@ public class V2ShooterTuner extends LinearOpMode {
 
         telemetry.setAutoClear(true);
         while (!isStarted() && !isStopRequested()) {
-            telemetry.addLine("V2 SHOOTER TUNER: robot on blocks, NO POLLEN. Press PLAY.");
+            telemetry.addLine("V2 SHOOTER TUNER: robot on blocks, NO POLLEN.");
+            telemetry.addLine("PLAY starts the full tune by itself (50, 100, 500, 1000, 2000, 3100 rpm), about 8 min; B aborts.");
             controls();
             telemetry.update();
             idle();
@@ -103,6 +106,10 @@ public class V2ShooterTuner extends LinearOpMode {
         RlogTelemetry.start("V2ShooterTuner", clock::seconds);
         RlogTelemetry.beginLoop();
         try {
+            // The full tune starts by itself at PLAY (the team, 2026-12-12: "automatically do the
+            // following all by itself: 50, 100, 500, 1000, 2000, 3100"); A re-runs it.
+            pA = gamepad1.a;
+            runAutoTune();
             while (opModeIsActive()) {
                 buttons();
                 if (holding) core.hold(TunerSettings.SETPOINTS_RPM[setpointIdx]);
@@ -296,7 +303,11 @@ public class V2ShooterTuner extends LinearOpMode {
             lastRecoveryS = now - shotEndS;
         }
         if (tuning) {
-            telemetry.addLine("TUNING: " + core.phase() + (core.detail().isEmpty() ? "" : " (" + core.detail() + ")"));
+            telemetry.addLine("AUTO-TUNING (all six speeds, by itself): " + core.phase()
+                    + (core.detail().isEmpty() ? "" : " (" + core.detail() + ")"));
+            double eta = core.etaS();
+            telemetry.addData("Progress", "%.0f %%, about %s left", 100 * core.progress(),
+                    Double.isNaN(eta) ? "?" : String.format(Locale.ROOT, "%d:%02d", (int) eta / 60, (int) eta % 60));
             telemetry.addLine("B = abort");
         } else {
             controls();
