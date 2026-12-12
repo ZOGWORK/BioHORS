@@ -25,7 +25,7 @@ public final class ShooterTuning {
         /** Goodness of the line fit, 0..1. Below ~0.98 the sweep was noisy or the flywheel slipped. */
         public final double r2;
 
-        Feedforward(double kS, double maxTicksPerSec, double r2) {
+        public Feedforward(double kS, double maxTicksPerSec, double r2) {
             this.kS = kS;
             this.maxTicksPerSec = maxTicksPerSec;
             this.r2 = r2;

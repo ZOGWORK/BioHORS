@@ -48,7 +48,7 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
                PoseSanity (bad-pose guard), FireGate, DistanceSpeedTable
   pedro/       Constants (Pinpoint localizer, drivetrain, MEASURED Foresight limits, createFollower), tuners
   opmodes/     ChooseAlliance (run before the auto), SystemsCheck (pit check), TurretMesh (gear meshing)
-  tuning/      V2ShooterAutoTune ("V2 AutoTune Shooter"), shooter tuners
+  tuning/      V2ShooterTuner ("V2 Shooter Tuner", core in tuning/shooter/), shooter tuners
   utilities/   RlogTelemetry (match log to /sdcard/FIRST/PsiKit/*.rlog), EndgameAlerts, LowBatteryWarning,
                PreMatchCheck, BootSounds (the team's start-up and Driver Station connect sounds, WAVs in
                TeamCode/src/main/res/raw; no OpMode plays a sound)
