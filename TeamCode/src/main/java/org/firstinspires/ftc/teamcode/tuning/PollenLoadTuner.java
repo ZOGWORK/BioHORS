@@ -45,10 +45,10 @@ public class PollenLoadTuner extends LinearOpMode {
         PrintWriter csv = null;
         try {
             while (opModeInInit()) {
-                telemetry.addLine("POLLEN LOAD TUNER: empty hopper first. Motors stay OFF until PLAY + right trigger.");
-                telemetry.addLine("After PLAY: hold RT, press A to record 0. Then add 1 pollen, hold RT, A; and so on to 4.");
-                telemetry.addLine("The load moves up by itself after each save; dpad up/down overrides it.");
-                telemetry.addLine("Release RT to stop/place pollen. Shooter OFF, gate CLOSED. B cancels capture.");
+                telemetry.addLine("POLLEN LOAD TUNER: empty hopper first. Motors stay OFF until PLAY + A.");
+                telemetry.addLine("After PLAY: press A to record 0. Then put in 1 pollen, press A; and so on to 4.");
+                telemetry.addLine("A runs the intake and transfer for one capture and stops them by itself.");
+                telemetry.addLine("B stops and cancels. Shooter OFF, gate CLOSED. dpad up/down overrides the load.");
                 telemetry.update();
             }
             if (isStopRequested()) return;
@@ -69,27 +69,28 @@ public class PollenLoadTuner extends LinearOpMode {
             boolean lastA = gamepad1.a, lastUp = gamepad1.dpad_up, lastDown = gamepad1.dpad_down;
             String status = "Capture 0 EMPTY first, then confirm 1, 2, 3, 4 pollen.";
             while (opModeIsActive()) {
-                boolean running = gamepad1.right_trigger > 0.5; // SET BY HAND: deliberate hold-to-run.
-                intake.setPower(running ? IntakeController.INTAKE_POWER : 0);
-                transfer.setPower(running ? V2Constants.TRANSFER_INTAKE_POWER : 0);
                 double nowS = clock.seconds();
                 if (capture == null) {
                     if (gamepad1.dpad_up && !lastUp) label = Math.min(saved.length - 1, label + 1);
                     if (gamepad1.dpad_down && !lastDown) label = Math.max(0, label - 1);
                     if (gamepad1.a && !lastA) {
-                        if (!running) status = "Hold RT before A. Release RT to stop.";
-                        else if (label != 0 && saved[0] == null) status = "Record the empty (0) baseline first.";
+                        if (label != 0 && saved[0] == null) status = "Record the empty (0) baseline first.";
                         else {
                             capture = new PollenLoadSamples(); captureLabel = label;
                             captureId++; pending.setLength(0);
                             startedS = nowS; nextSampleS = nowS + SETTLE_S;
-                            status = "Settling, then sampling confirmed load " + label;
+                            status = "Running: settling, then sampling load " + label + ". B stops.";
                         }
                     }
                 }
-                if (capture != null && (!running || gamepad1.b)) {
-                    capture = null; status = "Capture cancelled; previous result kept.";
+                if (capture != null && gamepad1.b) {
+                    capture = null; status = "Capture cancelled; previous result kept. Press A to retry.";
                 }
+                // SET BY HAND (the team, 2026-12-12): the motors run only during a capture, started by A
+                // and stopped by the tuner itself when it ends (or by B), with no trigger to hold.
+                boolean running = capture != null;
+                intake.setPower(running ? IntakeController.INTAKE_POWER : 0);
+                transfer.setPower(running ? V2Constants.TRANSFER_INTAKE_POWER : 0);
                 if (capture != null && nowS >= nextSampleS && nowS < startedS + SETTLE_S + SAMPLE_S) {
                     nextSampleS = nowS + SAMPLE_INTERVAL_S;
                     double volts = Double.NaN;
@@ -118,8 +119,8 @@ public class PollenLoadTuner extends LinearOpMode {
                         for (int i = 0; i < saved.length && next < 0; i++) if (saved[i] == null) next = i;
                         if (next >= 0) {
                             label = next;
-                            status = "Saved " + captureLabel + " pollen. Release RT, put in pollen to make "
-                                    + label + ", hold RT, press A.";
+                            status = "Saved " + captureLabel + " pollen. Motors stopped. Put in pollen to make "
+                                    + label + ", then press A.";
                         } else {
                             status = "Saved " + captureLabel + " pollen. All 0.." + (saved.length - 1)
                                     + " recorded; repeat at another battery charge.";
@@ -129,7 +130,7 @@ public class PollenLoadTuner extends LinearOpMode {
                     if (csv != null && csv.checkError()) fileName = "CSV WRITE FAILED (take a photo)";
                 }
                 telemetry.addData("Pollen in hopper now (auto; dpad overrides)", label);
-                telemetry.addData("Intake / transfer", running ? "RUNNING -- release RT to stop" : "OFF");
+                telemetry.addData("Intake / transfer", running ? "RUNNING -- B stops" : "OFF");
                 telemetry.addData("Status", status);
                 if (capture != null) telemetry.addData("Capture", "%.1f / %.1f s, n=%d",
                         nowS - startedS, SETTLE_S + SAMPLE_S, capture.count());

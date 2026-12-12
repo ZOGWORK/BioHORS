@@ -24,14 +24,13 @@ class PollenLoadTunerSimTest {
                     .initLoopTicks(5).activeTicks(500).keepBlackboard(true)
                     .gamepads((phase,t,g1,g2) -> {
                         if (phase == OpModePhase.ACTIVE) {
-                            g1.right_trigger = 1f;
                             g1.a = t == 10 || t == 260;
                             g1.dpad_up = t == 220 || t == 230 || t == 240;
                         }
                     }).eachTick(sim::step).run();
             String screens = result.telemetry().transmissions().toString();
             assertTrue(screens.contains("Saved 4 pollen"), screens);
-            assertTrue(screens.contains("Saved 4 pollen. Release RT, put in pollen to make 1"), screens);
+            assertTrue(screens.contains("Saved 4 pollen. Motors stopped. Put in pollen to make 1"), screens);
             assertFalse(screens.contains("All 0..4 recorded"), screens);
         } finally { OpMode.blackboard.clear(); Logger.reset(); }
     }
@@ -43,14 +42,18 @@ class PollenLoadTunerSimTest {
         Path log = dir.resolve("tuner.rlog");
         OpMode.blackboard.put("pollen.testDir", dir.toString());
         try {
-            // First attempt cancelled at tick 80; five complete windows start at 110,310,...
+            // No trigger is ever held: A starts a capture, the tuner stops the motors itself.
+            // First attempt cancelled by B at tick 80; five complete windows start at 110,310,...
+            double[] intakeAt = new double[2];
             org.horizon36596.simloop.opmode.OpModeRunResult result = OpModeRunner
                     .forTeamClass("org.firstinspires.ftc.teamcode.sim.ConfiguredPollenLoadTuner", sim.hardwareMap)
                     .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                     .initLoopTicks(5).activeTicks(1150).keepBlackboard(true)
                     .gamepads((phase,t,g1,g2) -> {
                         if (phase == OpModePhase.ACTIVE) {
-                            g1.right_trigger = (t < 80 || (t >= 100 && t < 1100)) ? 1f : 0f;
+                            g1.b = t == 80;
+                            if (t == 200) intakeAt[0] = sim.intake.getPower();   // mid-capture
+                            if (t == 300) intakeAt[1] = sim.intake.getPower();   // capture over, before next A
                             g1.a = t == 10 || (t >= 110 && t <= 910 && (t-110)%200 == 0);
                             // No dpad: the load must move 0 -> 4 by itself after each save.
                         }
@@ -65,6 +68,8 @@ class PollenLoadTunerSimTest {
             for (int i=0; i<=4; i++) assertTrue(screens.contains("Saved " + i + " pollen"), screens);
             assertTrue(screens.contains("Capture cancelled"), screens);
             assertTrue(screens.contains("All 0..4 recorded"), screens);
+            assertTrue(intakeAt[0] > 0.5, "A alone runs the intake during a capture: " + intakeAt[0]);
+            assertEquals(0, intakeAt[1], 1e-9, "the intake stops by itself when the capture ends");
             Path csv;
             try (java.util.stream.Stream<Path> files = Files.list(dir)) {
                 csv = files.filter(p -> p.toString().endsWith(".csv")).findFirst().get();
