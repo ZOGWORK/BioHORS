@@ -40,11 +40,13 @@ public final class V2Constants {
     public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     // ===== Turret gearing =====
-    // Two goBILDA torque servos, each with a big spur gear, both meshing ONE small pinion on a hex
-    // shaft. A 25 T helical gear on that shaft drives the 100 T helical ring on the turret.
+    // Two goBILDA torque servos, each with an 80 T spur gear, both meshing ONE 20 T pinion on a hex
+    // shaft. A 25 T helical gear on that same shaft drives the 100 T helical ring on the turret.
     // Both servos mesh the same pinion, so they turn the same way as each other.
-    public static final double SERVO_GEAR_TEETH = 80;       // NEEDS CONFIRMATION (the team said 80; earlier 82)
-    public static final double PINION_TEETH = 20;           // NEEDS CONFIRMATION (the team said 20; earlier 22)
+    // MEASURED (the team, 2026-12-12): two 80 T servo gears drive one 20 T pinion; the 25 T helical
+    // is on the pinion's hex shaft.
+    public static final double SERVO_GEAR_TEETH = 80;       // MEASURED (the team, 2026-12-12)
+    public static final double PINION_TEETH = 20;           // MEASURED (the team, 2026-12-12)
     public static final double HELICAL_PINION_TEETH = 25;   // MEASURED FROM CAD: STEP "25R@30.00 m=1.7325", 53.5 mm OD
     public static final double TURRET_RING_TEETH = 100;     // MEASURED FROM CAD: STEP "100R@30.00 m=1.7325", 203.5 mm OD
     /** Turret degrees per servo degree: (80/20) x (25/100) = 1.0 with the numbers above. */
@@ -191,20 +193,17 @@ public final class V2Constants {
     /** Ready to shoot, and nothing else (the team, 2026-12-12): teleop's READY, the auto's volley
      *  ready or firing. SPEC. */
     public static double LIGHT_GREEN = 0.500;
-    /** Turret reset: held steady for LIGHT_RESET_HOLD_S. SPEC. */
+    /** After an X reset: held steady for LIGHT_RESET_HOLD_S, over red too. SPEC. */
     public static double LIGHT_BLUE = 0.611;
     /** Off: the end of the Systems Check's colour walk. SPEC. */
     public static double LIGHT_OFF = 0.0;
-    /** Shooter fault or an invalid pose (the turret cannot aim). SPEC. */
+    /** Something badly wrong: a shooter fault or an invalid pose (the turret cannot aim). SPEC. */
     public static double LIGHT_RED = 0.277;
-    /** White for the manual Systems Check. SPEC. */
-    public static double LIGHT_WHITE = 1.0;
-    /** SPEC (goBILDA chart): endgame yellow. */
-    public static double LIGHT_YELLOW = 0.388;
-    /** SET BY HAND (the team, 2026-12-11): solid reset blue; retain the previous 0.9 s reset hold. */
-    public static double LIGHT_RESET_HOLD_S = 0.9;
-    /** SET BY HAND (the team, 2026-12-11): solid endgame yellow, same duration as the former cue. */
-    public static double LIGHT_ENDGAME_HOLD_S = 1.8;
+    // Four colours only (the team, 2026-12-12): purple, green, blue, red. No white, no yellow.
+    /** How long the light holds blue after an X reset, seconds. SET BY HAND (the team, 2026-12-12:
+     *  "blue for 5 seconds"; was 0.9 s). The light only: the turret's own reset hold is
+     *  V2TeleOp.RESET_TURRET_HOLD_S. */
+    public static double LIGHT_RESET_HOLD_S = 5.0;
 
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]. PLACEHOLDER. */

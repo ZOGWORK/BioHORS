@@ -163,11 +163,11 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void holdingXShowsSolidBlueWithTheTurretCentredThenPurple() {
+    void holdingXShowsBlueForFiveSecondsWhileTheTurretCentresForItsOwnHold() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // Aim the whole time, so the turret is off centre unless the reset holds it. X held 0.8 s.
-        List<Sample> s = run(sim, 250, (phase, tick, g1, g2) -> {
+        List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             g1.left_trigger = 1f;
             g1.x = tick >= 50 && tick < 90;
@@ -178,27 +178,51 @@ class V2TeleOpSimTest {
                 "aiming before the reset turns the turret off centre: " + s.get(45).turretLeft());
         assertLightChain(s.get(45), PURPLE, "purple before the reset");
 
-        int blueOnsets = 0;
-        int firstBlink = -1, lastBlink = -1;
+        int blueOnsets = 0, firstBlue = -1, lastBlue = -1;
         boolean wasBlue = false;
         for (int i = 0; i < s.size(); i++) {
-            Sample t = s.get(i);
-            boolean blue = t.light() == BLUE;
-            boolean blinking = blue || t.light() == OFF;
+            boolean blue = s.get(i).light() == BLUE;
             if (blue && !wasBlue) blueOnsets++;
             wasBlue = blue;
-            if (blinking) {
-                if (firstBlink < 0) firstBlink = i;
-                lastBlink = i;
-                assertEquals(centre, t.turretLeft(), 1e-9, "turret held centred while blinking, tick " + i);
+            if (blue) {
+                if (firstBlue < 0) firstBlue = i;
+                lastBlue = i;
             }
         }
         assertEquals(1, blueOnsets, "one uninterrupted blue reset hold");
         assertTrue(s.stream().noneMatch(t -> t.light() == OFF), "no dark frames during reset");
         // X went down at tick 50; RESET_HOLD_S (0.5 s) later the reset fires.
-        assertTrue(firstBlink >= 74 && firstBlink <= 78, "the blink starts once X is held 0.5 s, at tick " + firstBlink);
-        assertLightChain(s.get(lastBlink + 5), PURPLE, "back to purple after the blinks");
-        assertTrue(Math.abs(s.get(240).turretLeft() - centre) > 0.02, "and the turret aims again");
+        assertTrue(firstBlue >= 74 && firstBlue <= 78, "the blue starts once X is held 0.5 s, at tick " + firstBlue);
+        // SET BY HAND (the team, 2026-12-12): blue for 5 s = 250 loops, written out so a change shows.
+        assertTrue(lastBlue - firstBlue >= 245 && lastBlue - firstBlue <= 252,
+                "blue for 5 s: " + (lastBlue - firstBlue + 1) + " loops");
+        assertLightChain(s.get(lastBlue + 5), PURPLE, "back to purple after the blue");
+        // The turret has its own 0.9 s hold (RESET_TURRET_HOLD_S, 45 loops), not the light's 5 s.
+        for (int i = firstBlue; i < firstBlue + 40; i++) {
+            assertEquals(centre, s.get(i).turretLeft(), 1e-9, "turret held centred after the reset, tick " + i);
+        }
+        assertTrue(Math.abs(s.get(firstBlue + 100).turretLeft() - centre) > 0.02,
+                "the turret aims again while the light is still blue: " + s.get(firstBlue + 100).turretLeft());
+        assertLightChain(s.get(firstBlue + 100), BLUE, "still blue when the turret is aiming again");
+    }
+
+    /** Blue wins (the team, 2026-12-12): an X reset during a shooter fault shows blue for the hold, then red. */
+    @Test
+    void anXResetDuringAShooterFaultShowsBlueThenRedAgain() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        sim.shooter.setMeasuredShaftSpeedFraction(0.0);   // the encoder reads zero: a shooter fault
+        List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.x = tick >= 150 && tick < 190;
+        }, null);
+        assertLightChain(s.get(140), RED, "the shooter fault is red before the reset");
+        int firstBlue = -1;
+        for (int i = 0; i < s.size(); i++) if (firstBlue < 0 && s.get(i).light() == BLUE) firstBlue = i;
+        assertTrue(firstBlue >= 174 && firstBlue <= 178, "the reset fires once X is held 0.5 s, at tick " + firstBlue);
+        for (int i = firstBlue; i < firstBlue + 245; i++) {
+            assertLightChain(s.get(i), BLUE, "blue over the fault, tick " + i);
+        }
+        assertLightChain(s.get(firstBlue + 260), RED, "red again after the 5 s hold");
     }
 
     @Test
@@ -627,8 +651,9 @@ class V2TeleOpSimTest {
         List<Sample> endgameSamples = run(sim, 4750, (phase, tick, g1, g2) -> { }, tick -> {
             if (tick == 500) sim.battery.setVoltage(11.0);
         });
-        assertTrue(endgameSamples.subList(4500, 4600).stream().anyMatch(t -> t.light() == 0.388),
-                "endgame also gives a yellow light reminder");
+        // Four colours only (the team, 2026-12-12): the endgame rumbles but never turns yellow (0.388).
+        assertTrue(endgameSamples.subList(4400, 4750).stream().noneMatch(t -> t.light() == 0.388),
+                "no yellow endgame light");
         // Counted in loops after PLAY: the first transmission with a teleop-only line is loop 0.
         int play = firstTelemetryWith("Pollen aboard");
         int low = firstTelemetryWith("LOW BATTERY") - play;

@@ -8,16 +8,14 @@ import java.util.function.Supplier;
 /**
  * The V2 robot's daisy-chained goBILDA RGB indicator lights. The chain shares one PWM signal
  * and one plain Servo named light in the hardware map. Every light shows the same colour.
- * GREEN means ONLY "ready to shoot" (the team, 2026-12-12), in teleop and in the auto.
- *
- * {@link #update} (auto, INIT), the first of these that applies:
- *   BLUE steady .... the turret is resetting ({@link #showResetBlue()}, LIGHT_RESET_HOLD_S)
- *   RED ............ a shooter fault or an invalid pose ({@link #setFault})
- *   GREEN .......... ready to shoot (the caller decides: the auto's volley is ready or firing)
- *   PURPLE ......... otherwise
- * {@link #updateTeleop}: RED fault, then BLUE reset, then YELLOW endgame reminder
- * ({@link #endgameReminder()}, LIGHT_ENDGAME_HOLD_S), then GREEN ready to shoot, then PURPLE.
- * The hopper being full never changes the light (teleop rumbles for it).
+ * Four colours only (the team, 2026-12-12), the first of these that applies:
+ *   BLUE steady .... LIGHT_RESET_HOLD_S after an X reset ({@link #showResetBlue()}); wins over red
+ *   RED ............ something is badly wrong: a shooter fault or an invalid pose ({@link #setFault},
+ *                    or updateTeleop's flags)
+ *   GREEN .......... ready to shoot, and nothing else (the caller decides: teleop's READY, the
+ *                    auto's volley ready or firing)
+ *   PURPLE ......... otherwise, also at the start (INIT with the pre-match check passing)
+ * The hopper being full and the endgame never change the light (teleop rumbles for both).
  */
 public class IndicatorLights {
 
@@ -25,8 +23,6 @@ public class IndicatorLights {
     private final ElapsedTime resetTimer;
     private boolean resetting = false;
     private boolean fault = false;
-    private final ElapsedTime noticeTimer;
-    private boolean notice;
     private double shown = Double.NaN;
 
     public IndicatorLights(Servo light) {
@@ -37,34 +33,28 @@ public class IndicatorLights {
     public IndicatorLights(Supplier<ElapsedTime> timers, Servo light) {
         this.light = light;
         this.resetTimer = timers.get();
-        this.noticeTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
     }
 
-    /** Hold blue during a reset (restarts the hold if already resetting). */
+    /** Hold blue for LIGHT_RESET_HOLD_S after a reset (restarts the hold if already resetting). */
     public void showResetBlue() {
         resetting = true;
         resetTimer.reset();
     }
 
+    /** True while the reset blue is held. The light only: the turret keeps its own reset hold. */
     public boolean isResetting() {
         return resetting;
     }
 
-    /** Red while true: set by teleop and auto when the shooter or pose is faulted. */
+    /** Red while true: set by teleop INIT and the auto when the shooter or pose is faulted. */
     public void setFault(boolean fault) {
         this.fault = fault;
     }
 
-    /** Call every loop: the colour from the list in the class comment; green only when ready. */
+    /** Auto and INIT, every loop: blue reset, then red fault, then green if ready, else purple. */
     public void update(boolean readyToShoot) {
-        if (resetting) {
-            if (resetTimer.seconds() < V2Constants.LIGHT_RESET_HOLD_S) {
-                show(V2Constants.LIGHT_BLUE);
-                return;
-            }
-            resetting = false;
-        }
+        if (showingResetBlue()) return;
         if (fault) {
             show(V2Constants.LIGHT_RED);
             return;
@@ -72,26 +62,25 @@ public class IndicatorLights {
         show(readyToShoot ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
 
-    /** A brief endgame light reminder; existing gamepad reminders remain unchanged. */
-    public void endgameReminder() {
-        notice = true;
-        noticeTimer.reset();
-    }
-
-    /** Teleop: steady green when ready, purple otherwise; retain only non-shooting reminders. */
-    public void updateTeleop(boolean ready,
-                             boolean shooterFault, boolean poseFault) {
+    /** Teleop, every loop: blue reset (wins over a fault), then red fault, then green if ready, else purple. */
+    public void updateTeleop(boolean ready, boolean shooterFault, boolean poseFault) {
+        if (showingResetBlue()) return;
         if (shooterFault || poseFault) {
             show(V2Constants.LIGHT_RED);
             return;
         }
-        if (resetting) { update(ready); return; }
-        if (notice && noticeTimer.seconds() < V2Constants.LIGHT_ENDGAME_HOLD_S) {
-            show(V2Constants.LIGHT_YELLOW);
-            return;
-        }
-        notice = false;
         show(ready ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
+    }
+
+    /** Shows blue and returns true while the reset hold lasts; ends the hold after it. */
+    private boolean showingResetBlue() {
+        if (!resetting) return false;
+        if (resetTimer.seconds() < V2Constants.LIGHT_RESET_HOLD_S) {
+            show(V2Constants.LIGHT_BLUE);
+            return true;
+        }
+        resetting = false;
+        return false;
     }
 
     /** The PWM position last sent to the whole light chain. */

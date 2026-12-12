@@ -35,12 +35,13 @@ class IndicatorLightsTest {
         lights.showResetBlue();
         int blueOnsets = 0;
         boolean wasBlue = false;
-        for (int i = 0; i < 100; i++) {            // 2 s at 50 Hz
+        for (int i = 0; i < 300; i++) {            // 6 s at 50 Hz
             lights.update(false);
             boolean blue = light.getPosition() == V2Constants.LIGHT_BLUE;
             if (blue && !wasBlue) blueOnsets++;
             wasBlue = blue;
-            if (i < 44) chainShows(V2Constants.LIGHT_BLUE, "uninterrupted reset blue");
+            // SET BY HAND (the team, 2026-12-12): blue for 5 s, written out so a changed hold shows.
+            if (i < 249) chainShows(V2Constants.LIGHT_BLUE, "uninterrupted reset blue at " + i * 0.02 + " s");
             clock.advance(0.02);
         }
         assertEquals(1, blueOnsets, "one continuous blue hold");
@@ -51,7 +52,7 @@ class IndicatorLightsTest {
     @Test
     void afterTheResetAReadyRobotShowsGreen() {
         lights.showResetBlue();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 300; i++) {
             lights.update(true);
             clock.advance(0.02);
         }
@@ -80,20 +81,23 @@ class IndicatorLightsTest {
         lights.updateTeleop(false, false, false);
         chainShows(0.722, "no longer ready");
     }
-    @Test void endgameReminderReturnsToFullAndFaultOverridesIt() {
-        lights.endgameReminder();
-        lights.updateTeleop(true, false, false);
-        chainShows(0.388, "endgame yellow");
+    /** Blue wins (the team, 2026-12-12): an X reset during a fault shows blue for the hold, then red. */
+    @Test void resetBlueWinsOverAFaultThenRedReturns() {
         lights.updateTeleop(true, true, false);
-        chainShows(0.277, "fault above endgame");
-        for (int i = 0; i < 80; i++) {
+        chainShows(V2Constants.LIGHT_RED, "shooter fault");
+        lights.showResetBlue();
+        for (int i = 0; i < 245; i++) {            // 4.9 s of the 5 s hold
+            lights.updateTeleop(true, true, true);
+            chainShows(V2Constants.LIGHT_BLUE, "reset blue over both faults at " + i * 0.02 + " s");
             clock.advance(0.02);
-            lights.updateTeleop(true, false, false);
-            chainShows(0.388, "endgame holds yellow with no off pulses");
         }
-        clock.advance(2);
-        lights.updateTeleop(true, false, false);
-        chainShows(0.5, "ready green resumes");
+        clock.advance(0.2);
+        lights.updateTeleop(true, true, false);
+        chainShows(V2Constants.LIGHT_RED, "red again after the hold");
+        lights.setFault(true);
+        lights.showResetBlue();
+        lights.update(true);
+        chainShows(V2Constants.LIGHT_BLUE, "the auto / INIT update: blue over a fault too");
     }
     @Test void bothFaultsStaySolidRedWithoutOffPulses() {
         for (boolean shooter : new boolean[] {true, false}) {

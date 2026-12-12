@@ -21,13 +21,15 @@ Configure only that port as a **Servo named `light`** (lowercase); remove the ol
 signal and always show the same color. Keep the default servo PWM range (600–2400 µs).
 This applies to **V2 TeleOp**, **V2 Two Tip**, and **Systems Check**.
 
-Teleop: steady purple when empty/not ready, steady green when ready to shoot. No collecting,
-spin-up, or white shooting flashes. Solid fault red, a 0.9 s solid-blue reset hold, 1.8 s solid-yellow endgame reminders,
-and the pre-match check in INIT (purple when it passes, red when it fails) remain. **Green means only
-"ready to shoot"**, everywhere. Auto: green when a volley is ready to fire (stopped in a legal zone,
-flywheel and turret on target) and while it fires, purple otherwise, red on faults; a full hopper
-does not change the light. No volley flashes.
-Systems Check cycles red, green, blue, purple, white, then off across the chain.
+Four colours only (the team, 2026-12-12), first that applies wins:
+- **Blue** for 5 s after a hold-X reset (`V2Constants.LIGHT_RESET_HOLD_S`), even over red.
+- **Red** when something is badly wrong: a shooter fault or a bad pose (and INIT when the pre-match check fails).
+- **Green** means only "ready to shoot": teleop's READY; in the auto, a volley ready to fire (stopped in a
+  legal zone, flywheel and turret on target) and while it fires.
+- **Purple** otherwise, including at the start (INIT with the check passing).
+
+No white, no yellow: the endgame and a full hopper are rumbles only. No flashes.
+Systems Check cycles red, green, blue, purple, then off across the chain.
 
 Wiring reference: [goBILDA RGB Indicator Light](https://www.gobilda.com/rgb-indicator-light-pwm-controlled/).
 
