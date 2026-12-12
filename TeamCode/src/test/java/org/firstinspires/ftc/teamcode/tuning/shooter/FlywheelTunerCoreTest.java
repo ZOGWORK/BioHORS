@@ -47,4 +47,20 @@ class FlywheelTunerCoreTest {
         for (int i = 0; i < 10; i++) core.step();
         assertFalse(core.isRecording(), "manual mode does not record");
     }
+
+    /** A dead encoder (position stuck at 0 while the motor runs, as on the robot 2026-12-12): the
+     *  tune fails in the sweep and says to check the encoder cable, with the power off. */
+    @Test
+    void aDeadEncoderFailsTheSweepAndSaysToCheckTheCable() {
+        FakeMotor motor = new FakeMotor(1889.1, 3.0, 28.0) {
+            @Override public int getCurrentPosition() { return 0; }
+        };
+        TestHost host = new TestHost(motor, 100000);
+        FlywheelTunerCore core = new FlywheelTunerCore(motor, FlywheelTunerCore.copy(MechanismConstants.V2_SHOOTER), host, "V2_SHOOTER");
+        FlywheelTunerCore.Result r = core.autoTune("test");
+        assertFalse(r.pass, "no pass on a dead encoder");
+        assertFalse(r.aborted, "a failure, not an abort");
+        assertTrue(r.failure != null && r.failure.contains("encoder cable"), "says to check the cable: " + r.failure);
+        assertEquals(0.0, motor.getPower(), 1e-9, "power off after the failure");
+    }
 }
