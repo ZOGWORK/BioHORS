@@ -17,9 +17,9 @@ No calibration values are automatically applied. Current code detects **any poll
 
 ## Match lights
 
-No startup colour cycle is added. INIT is green when the existing pre-match checklist passes, red when it fails. This checks readiness without spinning motors; it cannot prove an encoder works at rest.
+No startup colour cycle is added. INIT is purple when the existing pre-match checklist passes, red when it fails (green means only ready to shoot, the team 2026-12-12). This checks readiness without spinning motors; it cannot prove an encoder works at rest.
 
-Teleop priority: solid fault red, a 0.9 s solid-blue reset hold, a 1.8 s solid-yellow endgame reminder, then steady green when the shot is ready or purple otherwise (including empty). No automatic on/off blink patterns remain. Reset timing/pose/turret behavior and gamepad rumbles are preserved. Yellow appears at the existing endgame and final-warning events (30 s and 10 s remaining). INIT still shows green when all existing checks pass, red otherwise. Auto retains full-hopper green and solid fault red, without volley flashes. Manual Systems Check still walks through red, green, blue, purple, white, then off. Both lights share one signal. STOP does not explicitly blank them; the last color can remain.
+Teleop priority (the team, 2026-12-12; four colours only): a 5 s solid-blue reset hold (it wins over red), then solid fault red, then steady green when the shot is ready, or purple otherwise (including empty). No automatic on/off blink patterns remain. The turret keeps its own 0.9 s reset hold (`V2TeleOp.RESET_TURRET_HOLD_S`). The endgame and final warning (30 s and 10 s remaining) are gamepad rumbles only, no light. INIT shows purple when all existing checks pass, red otherwise. Auto: green only when a volley is ready to fire or firing, purple otherwise, solid fault red; a full hopper does not change the light, and there are no volley flashes. Manual Systems Check walks through red, green, blue, purple, then off. Both lights share one signal. STOP does not explicitly blank them; the last color can remain.
 
 Motor directions (the team's correction, 2026-12-11): shooter FORWARD, transfer FORWARD. The mistaken transfer-reversal PR #109 was closed unmerged.
 

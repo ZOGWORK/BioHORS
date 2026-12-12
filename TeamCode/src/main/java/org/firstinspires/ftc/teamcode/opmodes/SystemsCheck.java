@@ -106,16 +106,16 @@ public class SystemsCheck extends LinearOpMode {
         }
 
         step = "lights";
-        String[] names = {"red", "green", "blue", "purple", "white"};
+        String[] names = {"red", "green", "blue", "purple"};
         double[] colours = {V2Constants.LIGHT_RED, V2Constants.LIGHT_GREEN, V2Constants.LIGHT_BLUE,
-                V2Constants.LIGHT_PURPLE, V2Constants.LIGHT_WHITE};
+                V2Constants.LIGHT_PURPLE};
         for (int i = 0; i < colours.length && opModeIsActive(); i++) {
             step = "lights: " + names[i];
             light.setPosition(colours[i]);
             hold(WATCH_HOLD_S);
         }
         light.setPosition(V2Constants.LIGHT_OFF);
-        results.add("WATCH lights: red, green, blue, purple, white (daisy-chained on light)");
+        results.add("WATCH lights: red, green, blue, purple, then off (daisy-chained on light)");
 
         robot.stop();
         step = "done";

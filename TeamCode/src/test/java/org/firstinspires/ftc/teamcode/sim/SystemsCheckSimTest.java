@@ -43,10 +43,12 @@ class SystemsCheckSimTest {
         assertTrue(all.contains("WATCH turret"), all);
         // The watched steps really moved: the gate opened, and each colour was shown.
         assertTrue(r.ticks().stream().anyMatch(t -> Math.abs(t[0] - GATE_OPEN) < 1e-9), "the gate opened");
-        for (double c : new double[] {RED, GREEN, BLUE, PURPLE, WHITE}) {
+        for (double c : new double[] {RED, GREEN, BLUE, PURPLE}) {
             assertTrue(r.ticks().stream().anyMatch(t -> Math.abs(t[1] - c) < 1e-9),
                     "light chain showed " + c);
         }
+        // Four colours only (the team, 2026-12-12): no white in the walk.
+        assertTrue(r.ticks().stream().noneMatch(t -> Math.abs(t[1] - WHITE) < 1e-9), "no white");
         assertTrue(r.ticks().stream().anyMatch(t -> t[2] > 80.0), "the turret swung left");
         assertTrue(r.ticks().stream().anyMatch(t -> t[2] < -80.0), "the turret swung right");
         double[] last = r.ticks().get(r.ticks().size() - 1);

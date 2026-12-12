@@ -279,7 +279,7 @@ Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 - Volley timing: `zenith/ScoreCommand` (`FEED_S_PER_PIECE` 0.4, `FEED_EXTRA_S` 0.2, `SPINUP_TIMEOUT_S` 2.0, all
   PLACEHOLDER), shared by the V1 Zenith autos and the V2 auto.
 - Open measurements (PLACEHOLDER / NEEDS MEASUREMENT): ball ground speed (`BALL_GROUND_SPEED_IN_PER_S` = 0 turns
-  shoot-on-the-move lead off), volley feed cadence, the sim's ball grip, turret gear teeth (`NEEDS CONFIRMATION`).
+  shoot-on-the-move lead off), volley feed cadence, the sim's ball grip, turret gear teeth now MEASURED (the team, 2026-12-12: two 80 T servo gears drive one 20 T pinion; the 25 T helical is on the pinion's hex shaft).
   `docs/TUNING.md` has the procedures.
 
 ---
@@ -325,6 +325,8 @@ and `.claude/skills/write-a-sim-test`.
 The team corrected the intended motor: shooter FORWARD, transfer FORWARD (unchanged). PR #109 reversing transfer was closed unmerged. Teleop lights are now steady purple when empty/not ready and steady green when READY, with no collecting/spin-up colours or shooting flashes in teleop or auto. Non-shooting fault, reset, endgame, and pre-match cues remain; see `docs/POLLEN_CALIBRATION.md`.
 
 Light update 2026-12-11: all automatic blink patterns removed. Reset holds solid blue for 0.9 s; faults stay solid red; endgame/final warning hold yellow for 1.8 s. Normal purple/ready-green and manual Systems Check remain. See `docs/POLLEN_CALIBRATION.md`.
+
+Light update 2026-12-12: four colours only. Green means ONLY "ready to shoot"; blue for 5 s after a hold-X reset, over red too; red on faults; purple otherwise, including INIT with the pre-match check passing. No white or yellow (the endgame is rumbles only). The auto is green only when a volley is ready to fire or firing, never for a full hopper. The turret's reset hold stays 0.9 s on its own timer (`V2TeleOp.RESET_TURRET_HOLD_S`).
 
 ## Loop audit 2026-12-12
 

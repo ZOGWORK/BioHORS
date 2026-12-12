@@ -109,7 +109,9 @@ public final class BioHorsV2Sim implements MatchRobot {
     /** One PWM output drives the entire daisy chain. */
     public static class CountingLight extends FakeServo {
         public int writes;
-        @Override public void setPosition(double position) { writes++; super.setPosition(position); }
+        /** Every position written, in order. */
+        public final java.util.List<Double> written = new java.util.ArrayList<>();
+        @Override public void setPosition(double position) { writes++; written.add(position); super.setPosition(position); }
     }
     public final CountingLight light = new CountingLight();
     public static class CountingVoltageSensor extends FakeVoltageSensor {

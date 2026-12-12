@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.auto.AutoPoses;
 import org.firstinspires.ftc.teamcode.auto.TwoTipV2Auto;
 import org.firstinspires.ftc.teamcode.auto.V2AutoPoses;
 import org.firstinspires.ftc.teamcode.auto.V2ShootingZone;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.horizon36596.simloop.opmode.OpModeRunner;
 import org.horizon36596.simloop.loop.RunResult;
 import org.horizon36596.simloop.sim.RlogDecodedCompare;
@@ -66,6 +67,12 @@ class V2AutoMatchTest {
         /** How far the drive centre moved after the park leg ended (DONE), inches. */
         double movedAfterParkIn;
         int whiteFlashes;
+        /** Green means only ready to shoot: ticks green outside a SHOOT_* state (driving between
+         *  spots, collecting, parked), ticks the gate was open (a volley firing) without green, and
+         *  ticks green at all. */
+        int greenOutsideShooting, firingNotGreen, greenTicks;
+        /** The first few green ticks outside a SHOOT_* state, for the failure message. */
+        StringBuilder greenOutsideLog = new StringBuilder();
         double[] end;
         String report;
 
@@ -134,6 +141,12 @@ class V2AutoMatchTest {
             }
             assertTrue(run.movedAfterParkIn < MAX_MOVE_AFTER_PARK_IN, String.format(Locale.ROOT,
                     "moved %.1f in after the park leg ended (overshoot and back)%n%s", run.movedAfterParkIn, run.report));
+            // Green means only ready to shoot (the team, 2026-12-12): never while driving between
+            // spots, collecting or parked (only in a volley's state), always while a volley fires,
+            // and seen at all. (The old full-hopper green was on for most of the drives.)
+            assertEquals(0, run.greenOutsideShooting, "green outside a SHOOT_ state:" + run.greenOutsideLog + "\n" + run.report);
+            assertEquals(0, run.firingNotGreen, "the gate open (firing) without green\n" + run.report);
+            assertTrue(run.greenTicks > 0, "never green: no volley was ready\n" + run.report);
         }
 
         List<RlogDecodedCompare.Mismatch> diff = RlogDecodedCompare.compare(red1.rlog, red.rlog);
@@ -258,6 +271,12 @@ class V2AutoMatchTest {
                         double stepIn = Math.hypot(sim.drivePlant.getX() - last[0], sim.drivePlant.getY() - last[1]);
                         last[0] = sim.drivePlant.getX();
                         last[1] = sim.drivePlant.getY();
+                        boolean green = sim.light.getPosition() == V2Constants.LIGHT_GREEN;
+                        if (green) r.greenTicks++;
+                        if (green && (s == null || !((String) s).startsWith("SHOOT_")) && r.greenOutsideShooting++ < 8) {
+                            r.greenOutsideLog.append(String.format(Locale.ROOT, " %s@%.2fs", s, time[0]));
+                        }
+                        if (sim.gateCommandedOpen() && !green) r.firingNotGreen++;
                         if (s != null && (r.states.isEmpty() || !r.states.get(r.states.size() - 1).equals(s))) {
                             r.states.add((String) s);
                             r.stateStarts.add(time[0]);

@@ -62,7 +62,8 @@ import java.util.Locale;
  *                           (V2Constants.HOOD_ENABLED false), so dpad up and an X tap do nothing to it.
  *   X (hold) .............. RESET in the same corner as V1 (MainHorsTeleOp's RESET spot, held
  *                           RESET_HOLD_S): the pose snaps to it, the nudge clears, the turret
- *                           centres, and both lights hold steady BLUE.
+ *                           centres for RESET_TURRET_HOLD_S, and the lights hold BLUE for
+ *                           V2Constants.LIGHT_RESET_HOLD_S (5 s), even over a fault's red.
  *
  * Gamepad2 (the second driver), as V1's: B, Y, X, both bumpers, dpad down and right trigger do
  * what gamepad1's do. A (hold) is outtake. Left trigger: the flower bar is DOWN while it is pulled
@@ -94,9 +95,11 @@ import java.util.Locale;
  * the bar is stowed at PLAY.
  *
  * Daisy-chained indicator lights (one Servo named light, IndicatorLights): RED while a shooter fault or an invalid pose stops the
- * shot; steady GREEN when READY, PURPLE otherwise. A short rumble on both pads marks READY
+ * shot; steady GREEN when READY (green means only ready to shoot), PURPLE otherwise, also in INIT
+ * when the pre-match check passes (RED when it fails). A short rumble on both pads marks READY
  * (at most once every READY_CUE_COOLDOWN_S); BLUE
- * holds on an X reset. Four aboard comes from the intake current (IntakeCurrentSensor): calibrate
+ * holds for 5 s on an X reset, over red too. Only those four colours: the endgame is rumbles only.
+ * Four aboard (a rumble, never a colour) comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
 @Configurable
@@ -115,6 +118,10 @@ public class V2TeleOp extends LinearOpMode {
     /** The READY rumble comes at most this often, seconds, so a speed wobbling at its
      *  tolerance does not stutter them. CARRIED OVER (V1's RUMBLE_COOLDOWN_S). */
     public static double READY_CUE_COOLDOWN_S = 1.2;
+    /** After an X reset the turret holds forward (0 deg) this long, then tracks again, seconds.
+     *  CARRIED OVER (2026-12-12) from the old LIGHT_RESET_HOLD_S 0.9, which drove the turret until
+     *  the light's blue went to 5 s: the turret must not stay frozen that long. */
+    public static double RESET_TURRET_HOLD_S = 0.9;
     // The pose change gives a velocity only across a loop this long, seconds (V1's guard).
     private static final double MIN_VELOCITY_DT_S = 1e-4;
     private static final double MAX_VELOCITY_DT_S = 0.25;
@@ -189,7 +196,7 @@ public class V2TeleOp extends LinearOpMode {
             if (robot.pinpoint != null) robot.pinpoint.update();
             List<String> checks = PreMatchCheck.lines(robot);
             robot.lights.setFault(!PreMatchCheck.allOk(checks));
-            robot.lights.update(PreMatchCheck.allOk(checks));
+            robot.lights.update(false);   // check OK = purple, a failure red; green is only ready to shoot
             telemetry.addData("Check", PreMatchCheck.allOk(checks) ? "ALL OK" : "FIX BEFORE PLAY");
             for (String c : checks) telemetry.addLine("  " + c);
             telemetry.addData("Status", "Initialized -- shooter OFF, gate CLOSED");
@@ -225,6 +232,8 @@ public class V2TeleOp extends LinearOpMode {
         EndgameAlerts alerts = new EndgameAlerts();
         LowBatteryWarning battery = new LowBatteryWarning();
         ElapsedTime xHold = new ElapsedTime();
+        ElapsedTime sinceTurretReset = new ElapsedTime();
+        boolean turretResetHold = false;   // the turret's own reset hold (RESET_TURRET_HOLD_S)
         boolean xArmed = false;
         // Edge detectors start at the buttons' state at PLAY, so a button still held is not a press.
         boolean xLast = gamepad1.x || gamepad2.x;
@@ -301,6 +310,8 @@ public class V2TeleOp extends LinearOpMode {
                 poseSanity.reset();   // the driver has put the pose right: trust it again
                 nudgeDeg = 0.0;
                 robot.lights.showResetBlue();
+                sinceTurretReset.reset();   // the turret's own hold, not the light's 5 s
+                turretResetHold = true;
                 gamepad1.rumble(120);
                 gamepad2.rumble(120);
             }
@@ -315,7 +326,8 @@ public class V2TeleOp extends LinearOpMode {
             rbLast = rbNow;
             boolean reachable = true;
             double leadDeg = 0.0;   // how far the moving-shot lead turns the turret, + = left
-            if (robot.lights.isResetting()) {
+            if (turretResetHold && sinceTurretReset.seconds() >= RESET_TURRET_HOLD_S) turretResetHold = false;
+            if (turretResetHold) {
                 robot.turret.setAngleDeg(0.0);
                 lastAimDeg = 0.0;
             } else if (!poseOk) {
@@ -438,12 +450,10 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- Match cues and the battery -----
             EndgameAlerts.Cue cue = alerts.update(sincePlay.seconds());
-            if (cue == EndgameAlerts.Cue.ENDGAME) {
-                robot.lights.endgameReminder();
+            if (cue == EndgameAlerts.Cue.ENDGAME) {   // rumbles only: the endgame has no light colour
                 gamepad1.rumbleBlips(3);
                 gamepad2.rumbleBlips(3);
             } else if (cue == EndgameAlerts.Cue.FINAL_WARNING) {
-                robot.lights.endgameReminder();
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }

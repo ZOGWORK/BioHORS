@@ -356,15 +356,21 @@ public class TwoTipV2Auto extends LinearOpMode {
         robot.lights.setFault(robot.shooter.encoderFault() || !robot.pinpointReady()
                 || !Double.isFinite(pose.x()) || !Double.isFinite(pose.y())
                 || !Double.isFinite(pose.heading()));
-        robot.updateMechanisms();
+        robot.updateMechanisms(false);
+        // Green only when ready to shoot: a volley's start condition holds, or the volley is firing.
+        robot.lights.update(firing || (shooting && !volleyDone && readyToShoot(pose)));
+    }
+
+    /** What a volley waits for: stopped, in a legal zone for the up cell, flywheel and turret on target. */
+    private boolean readyToShoot(Pose pose) {
+        return !follower.isBusy() && V2ShootingZone.inZone(alliance, upCell, pose)
+                && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
     }
 
     /** One volley: wait until ready (or give up), then feed for VOLLEY pieces' time. */
     private void volley(Pose pose) {
         if (!firing) {
-            boolean ready = !follower.isBusy() && V2ShootingZone.inZone(alliance, upCell, pose)
-                    && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
-            if (ready) {
+            if (readyToShoot(pose)) {
                 firing = true;
                 volleyTimer.reset();
             } else if (volleyTimer.seconds() >= VOLLEY_WAIT_S + ScoreCommand.SPINUP_TIMEOUT_S) {
