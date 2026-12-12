@@ -152,6 +152,11 @@ public final class FlywheelTunerCore {
         return detail;
     }
 
+    /** True while a trial or check is recording samples (for tests). */
+    boolean isRecording() {
+        return recording != null;
+    }
+
     // ------------------------------------------------------------------ the loop
 
     /** One control loop: write the motor, record the encoder, let the host run. */
@@ -272,6 +277,8 @@ public final class FlywheelTunerCore {
             r.failure = "aborted (B or STOP) during " + phase;
             r.report.add("ABORTED during " + phase + ": nothing applied.");
         } finally {
+            recording = null;   // an abort mid-trial must not leave manual mode recording forever
+            cutUntilS = -1.0;
             stop();
             phase = r.aborted ? "aborted" : r.pass ? "done: PASS" : "done: FAIL";
             detail = "";
