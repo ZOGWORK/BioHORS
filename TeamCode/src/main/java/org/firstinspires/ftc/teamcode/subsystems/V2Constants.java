@@ -103,6 +103,11 @@ public final class V2Constants {
      *  any fault, as before. SET BY HAND (the team, 2026-12-12: "always aim at the goal, it just does a
      *  hold"; their log had OFF FIELD latched for 25-70 s at a time). */
     public static boolean TURRET_AIM_THROUGH_POSE_FAULT = true;
+    /** False: V2 TeleOp's PoseSanity never faults for OFF FIELD (no red light, no pose telemetry,
+     *  READY not blocked); a POSE JUMPED fault and an unusable Pinpoint still count. SET BY HAND (the
+     *  team, 2026-12-12: "i dont care if it goes off field": they practise without a full walled
+     *  field). The V2 auto has no PoseSanity; V1's teleop keeps its own check on. */
+    public static boolean POSE_CHECK_OFF_FIELD = false;
     /** How fast the turret really turns, deg/s, used only to judge when it has arrived (a servo
      *  reports no position). SPEC-derived: goBILDA torque servo ~0.25 s per 60 deg at 6 V = 240 deg/s,
      *  times TURRET_DEG_PER_SERVO_DEG. NEEDS MEASUREMENT: time a full sweep with the turret on. */

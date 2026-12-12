@@ -24,6 +24,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String ALWAYS_FULL = "sim.v2.shooterAlwaysFull";
     /** V2Constants.TURRET_AIM_THROUGH_POSE_FAULT for this run (on on the robot). */
     static final String AIM_THROUGH_FAULT = "sim.v2.turretAimThroughPoseFault";
+    /** V2Constants.POSE_CHECK_OFF_FIELD for this run (off on the robot). */
+    static final String CHECK_OFF_FIELD = "sim.v2.poseCheckOffField";
     /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
     static final String LOG_DIR = "sim.v2.logDir";
     static final String LOG_FILE = "sim.v2.logFile";
@@ -39,7 +41,9 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedProbe = V2Constants.BALL_PROBE_AT_PLAY;
         boolean savedAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
+        boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
         try {
+            if (blackboard.containsKey(CHECK_OFF_FIELD)) V2Constants.POSE_CHECK_OFF_FIELD = (Boolean) blackboard.get(CHECK_OFF_FIELD);
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
             if (blackboard.containsKey(ALWAYS_FULL)) V2Constants.SHOOTER_ALWAYS_FULL = (Boolean) blackboard.get(ALWAYS_FULL);
             if (blackboard.containsKey(PROBE_AT_PLAY)) V2Constants.BALL_PROBE_AT_PLAY = (Boolean) blackboard.get(PROBE_AT_PLAY);
@@ -58,6 +62,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             V2Constants.BALL_PROBE_AT_PLAY = savedProbe;
             V2Constants.SHOOTER_ALWAYS_FULL = savedAlwaysFull;
             V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = savedAimThrough;
+            V2Constants.POSE_CHECK_OFF_FIELD = savedCheckOffField;
             V2Constants.INTAKE_EMPTY_AMPS = savedEmpty;
             V2Constants.INTAKE_FULL_AMPS = savedFull;
             V2Constants.BALL_GROUND_SPEED_IN_PER_S = savedBall;

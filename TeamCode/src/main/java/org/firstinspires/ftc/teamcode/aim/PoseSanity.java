@@ -31,6 +31,9 @@ public class PoseSanity {
     private double lastY = Double.NaN;
     private double lastS = Double.NaN;
     private String fault = "";
+    /** False: never fault for OFF FIELD (the jump check stays). Per instance, so one teleop can turn it
+     *  off without the other; V1 keeps it on. */
+    public boolean checkOffField = true;
 
     /** @param maxSpeedInPerS the robot's top speed, in/s */
     public PoseSanity(double maxSpeedInPerS) {
@@ -42,7 +45,7 @@ public class PoseSanity {
         if (!fault.isEmpty()) return false;
         if (!Double.isFinite(x) || !Double.isFinite(y)) return false; // not a number: not ours to latch
         double limit = FIELD_HALF_IN + OFF_FIELD_MARGIN_IN;
-        if (Math.abs(x) > limit || Math.abs(y) > limit) {
+        if (checkOffField && (Math.abs(x) > limit || Math.abs(y) > limit)) {
             fault = "OFF FIELD";
         } else if (Double.isFinite(lastX) && nowS > lastS) {
             double moved = Math.hypot(x - lastX, y - lastY);
