@@ -402,6 +402,23 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
 
+    /** A Panels edit of FLOWER_BAR_DOWN while the bar is down moves it within one loop, with no
+     *  button press (before, it waited for the next A). The edit is made in the OpMode's own copy of
+     *  V2Constants, as Panels does, through ConfiguredV2TeleOp.SET_BAR_DOWN. */
+    @Test
+    void aPanelsEditOfTheBarsDownPositionMovesItWithinALoop() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 60, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.a = tick >= 5 && tick < 7;    // bar down
+        }, tick -> {
+            if (tick == 30) ((java.util.function.DoubleConsumer) OpMode.blackboard.get(ConfiguredV2TeleOp.SET_BAR_DOWN)).accept(0.3);
+        });
+        assertEquals(V2Constants.FLOWER_BAR_DOWN, s.get(25).flowerLeft, 1e-9, "down at its built position first");
+        assertEquals(0.3, s.get(31).flowerLeft, 1e-9, "the edited position within a loop, no button pressed");
+        assertEquals(0.3, s.get(59).flowerLeft, 1e-9, "and it stays there");
+    }
+
     /** A volley that fires on the spin-up timeout because the shooter cannot reach its speed (dpad
      *  right trims the target to 4400 rpm, above the sim flywheel's top of about 4050) is not
      *  READY: never green in the window. */
@@ -660,7 +677,7 @@ class V2TeleOpSimTest {
     // V2's flower bar positions (V2Constants, SET BY HAND by the team, on the 500-2500 us range)
     // and drive cap (0.6), written out here on purpose.
     static final double BAR_STOWED = 1.0;
-    static final double BAR_DOWN = 0.1;
+    static final double BAR_DOWN = 0.16;   // V2Constants.FLOWER_BAR_DOWN, SET BY HAND (the team, 2026-12-13), written out
     static final double BAR_DOWN_DRIVE_CAP = 0.6;
 
     @Test

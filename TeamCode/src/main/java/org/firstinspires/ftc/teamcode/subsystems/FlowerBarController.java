@@ -26,13 +26,16 @@ public class FlowerBarController {
 
     private final Servo left;
     private final Servo right;
-    // Read at each command, so a live edit (Panels) takes effect on the next one.
+    // Read at each command and every update(), so a live edit (Panels) takes effect within a loop.
     private final DoubleSupplier stowedPos;
     private final DoubleSupplier downPos;
     private final DoubleSupplier shootingPos;
 
     private boolean down;
     private boolean shooting;
+    /** False until the first command: until then the bar holds its start position. */
+    private boolean commanded;
+    private double applied = Double.NaN;
 
     public FlowerBarController(Servo left, Servo right, double stowedPos, double downPos, double shootingPos) {
         this(left, right, () -> stowedPos, () -> downPos, () -> shootingPos);
@@ -82,8 +85,21 @@ public class FlowerBarController {
         return shooting ? Position.SHOOTING : down ? Position.DOWN : Position.STOWED;
     }
 
+    /**
+     * Once a loop: re-reads the current position's number and moves the bar if it changed, so a
+     * Panels edit of STOWED / DOWN / SHOOTING moves the bar at once, not at the next command.
+     * Nothing before the first command (the bar holds its start position).
+     */
+    public void update() {
+        if (!commanded) return;
+        double p = (shooting ? shootingPos : down ? downPos : stowedPos).getAsDouble();
+        if (p != applied) apply();
+    }
+
     private void apply() {
         double p = (shooting ? shootingPos : down ? downPos : stowedPos).getAsDouble();
+        commanded = true;
+        applied = p;
         left.setPosition(p);
         right.setPosition(p);
     }

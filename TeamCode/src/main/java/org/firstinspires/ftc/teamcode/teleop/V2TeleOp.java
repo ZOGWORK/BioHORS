@@ -205,6 +205,7 @@ public class V2TeleOp extends LinearOpMode {
                         tuneDown ? "  <- dpad tunes: just above the floor, never pressing on it" : "");
                 telemetry.addLine("  A = tune stow / down, dpad up = back or up, dpad down = forward or lower;"
                         + " copy into V2Constants");
+                robot.flowerBar.update();   // a Panels edit moves the bar at once
             }
             initALast = gamepad1.a;
             Alliance picked = gamepad1.dpad_left ? Alliance.RED : gamepad1.dpad_right ? Alliance.BLUE : alliance;
@@ -505,6 +506,7 @@ public class V2TeleOp extends LinearOpMode {
             if (robot.flowerBar != null) {
                 if (aNow && !aLast) robot.flowerBar.toggle();
                 if (gp2BarNow != gp2BarLast) robot.flowerBar.setDown(gp2BarNow);
+                robot.flowerBar.update();   // a Panels edit of the bar's positions moves it within a loop
             }
             aLast = aNow;
             gp2BarLast = gp2BarNow;
