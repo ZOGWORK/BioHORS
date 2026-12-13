@@ -17,10 +17,11 @@ public final class ShotModel {
     // PLACEHOLDER (physics of a ball rolling on a fixed hood: half the rim speed). NEEDS MEASUREMENT.
     public static double GRIP_EFFICIENCY = 0.5;
     /** The V2 shooter's grip, used by the V2 physics tests. CALIBRATED FROM ROBOT (the team,
-     *  2026-12-12): 3000 rpm scores for the whole auto on the robot, so 3000 rpm is given the 210 in/s
-     *  that scored from all three auto spots in sim (2830 rpm at the PLACEHOLDER 0.5). A range on the
-     *  robot, not a filmed shot: NEEDS MEASUREMENT still. */
-    public static final double V2_GRIP_EFFICIENCY = 0.5 * 2830.0 / 3000.0;
+     *  2026-12-13): 3120 rpm groups well on the robot (teleop's "new perfect", now the auto's speed
+     *  too), so 3120 rpm is given the 210 in/s that scored from all three auto spots in sim (2830 rpm
+     *  at the PLACEHOLDER 0.5). Was 3000 (2026-12-12). A range on the robot, not a filmed shot:
+     *  NEEDS MEASUREMENT still. */
+    public static final double V2_GRIP_EFFICIENCY = 0.5 * 2830.0 / 3120.0;
 
     /** A V2 ball's exit speed, in/s, at this flywheel rpm (V2_GRIP_EFFICIENCY). */
     public static double v2ExitSpeed(double rpm) {

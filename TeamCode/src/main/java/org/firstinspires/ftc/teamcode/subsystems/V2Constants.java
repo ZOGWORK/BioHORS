@@ -189,11 +189,12 @@ public final class V2Constants {
      *  HOOD_AUTO_POS). SET BY HAND (2026-12-06): a step size for the driver, not a measured angle;
      *  the hood's travel per servo unit is still NEEDS MEASUREMENT. */
     public static double HOOD_TELEOP_STEP = 0.05;
-    /** The V2 auto's flywheel speed, for the whole auto. SET BY HAND (the team, 2026-12-12: "auto rpm
-     *  3000 ok entirety of auto", on the robot). It was 2830, SET FROM SIM (V2HoodSweepTest,
+    /** The V2 auto's flywheel speed, for the whole auto. SET BY HAND (the team, 2026-12-13, in
+     *  Panels: "do the same as teleop", V2_SHOOTER.targetRpm 3120). Before that 3000, SET BY HAND
+     *  (the team, 2026-12-12: "auto rpm 3000 ok entirety of auto", on the robot). It was 2830, SET FROM SIM (V2HoodSweepTest,
      *  2026-12-09) at the PLACEHOLDER grip 0.5; the V2 sim now uses ShotModel.V2_GRIP_EFFICIENCY,
      *  calibrated so 3000 rpm gives the same 210 in/s that scored from all three spots. */
-    public static double AUTO_SHOOTER_RPM = 3000.0;
+    public static double AUTO_SHOOTER_RPM = 3120.0;
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-06): B toggles the gate between closed 0 and open 0.7 (was 0.5,
