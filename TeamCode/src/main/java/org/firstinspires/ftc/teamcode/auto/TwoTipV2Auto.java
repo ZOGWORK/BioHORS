@@ -68,7 +68,6 @@ public class TwoTipV2Auto extends LinearOpMode {
      *  sweep takes about 1.1 s in sim; a stuck ride must not eat the match. */
     public static double SWEEP_TIMEOUT_S = 3.0;
     public static double VOLLEY_WAIT_S = 2.0;        // PLACEHOLDER: a volley not ready this long is skipped
-    public static double BAR_DROP_S = MechanismConstants.FLOWER_BAR_DROP_S;
     /** Running late: reaching the second north volley after this (s from PLAY) skips it and parks. SET FROM SIM. */
     public static double SKIP_LAST_VOLLEY_AFTER_S = 26.0;
     /** Flower 0 is only worth going for if tip 2 is done by this (s from PLAY). SET FROM SIM. */
@@ -211,7 +210,9 @@ public class TwoTipV2Auto extends LinearOpMode {
             case TO_FLOWER:
             case BAR_DOWN_WEST:
                 // The bar must be down before the drive in.
-                if (stateTimer.seconds() >= BAR_DROP_S) next();
+                // Read live, not copied into a field at class load: a Panels edit to
+                // FLOWER_BAR_DROP_S must take effect (the team, 2026-12-12). 0 = no wait.
+                if (stateTimer.seconds() >= MechanismConstants.FLOWER_BAR_DROP_S) next();
                 break;
             case COLLECT_FLOWER:
             case COLLECT_WEST:
