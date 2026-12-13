@@ -190,7 +190,7 @@ class V2AutoMatchTest {
 
     /**
      * The same auto in physics mode: every shot is a real ball into the physics hive, at the auto's
-     * V2Constants.AUTO_SHOOTER_RPM and hood (V2HoodSweepTest), with the V2 grip (ShotModel.V2_GRIP_EFFICIENCY). Writes build/sim/v2-auto-&lt;alliance&gt;-physics.rlog
+     * MechanismConstants.V2_SHOOTER.targetRpm (auto = TeleOp speed) and hood (V2HoodSweepTest), with the V2 grip (ShotModel.V2_GRIP_EFFICIENCY). Writes build/sim/v2-auto-&lt;alliance&gt;-physics.rlog
      * for AdvantageScope (Robot_BioHORS_V2 model). At V1's 3100 rpm every shot overshoots (0 of 16).
      */
     @Test
