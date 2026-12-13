@@ -104,10 +104,19 @@ public final class V2AutoPoses {
     /** The alliance's loading zone, the field file's loadingZoneRed (MEASURED FROM CAD). */
     public static final double LOADING_ZONE_MIN_X = -70.674, LOADING_ZONE_MAX_X = -59.101,
             LOADING_ZONE_MIN_Y = 23.907, LOADING_ZONE_MAX_Y = 46.599;
-    /** Park: facing east (toward the hive), the back about 3 in inside the south end of the loading
-     *  zone, the rest of the robot out on the field. SET BY HAND (the team, 2026-12-03: "just a
-     *  little" in, facing the hive, then "rotate right 90" from facing north). */
-    public static final Pose PARK = new Pose(LOADING_ZONE_MAX_X - 3.0 + BACK_IN, 34.0, 0.0);
+    /** The park's gap from its back to the west wall, inches: touching the wall loses the ranking
+     *  point. SET BY HAND (the team's sketch, 2026-12-13: near the wall, never on it). */
+    public static final double PARK_WALL_GAP_IN = 2.0;
+    /** Park: facing east (toward the hive), straddling the loading zone's SOUTH tape line (the right
+     *  one for a RED human player on the wall looking downfield), the robot's left (north) part over
+     *  the line and inside the zone, the rest outside it to the south, its back PARK_WALL_GAP_IN off
+     *  the wall. SET BY HAND (the team, 2026-12-13, their sketch: "park towards the right side of
+     *  that parking zone ... just touching the tape"): the centre 1 in south of the line, so about
+     *  5.6 in of the 13.2 in width is in the zone. Was the zone's middle, back 3 in in from its east line. */
+    public static final Pose PARK = new Pose(-WALL_IN + PARK_WALL_GAP_IN + BACK_IN, LOADING_ZONE_MIN_Y - 1.0, 0.0);
+    /** The lane west of the hive every park leg runs along before turning in, x inches. SET FROM SIM
+     *  (the route's lane, clear of the hive and of flower 0 on the west wall). */
+    public static final double PARK_LANE_X = -50.0;
     /** Drive centre to the frame's front face, inches. MEASURED FROM CAD. */
     public static final double FRONT_IN = 9.89;
 
@@ -126,10 +135,6 @@ public final class V2AutoPoses {
     /** Flower 1 -> flower 0's approach: back out south-west, down the lane west of the hive, turning
      *  from north to west to arrive square to flower 0. SET FROM SIM. */
     public static final Pose[] TO_WEST_FLOWER = {new Pose(-46.0, 46.0), new Pose(-54.0, 0.0), new Pose(-34.0, FLOWER_0_Y)};
-    /** The south spot -> the park: north off the wall, west to the lane (x about -52, clear of
-     *  flower 0 on the west wall) and up it, turning once, smoothly, from north to facing the hive. SET FROM SIM. */
-    public static final Pose[] TO_PARK = {new Pose(-13.0, -48.0), new Pose(-52.0, -44.0), new Pose(-52.0, 4.0),
-            new Pose(-54.0, 20.0)};
     /** Flower 0 -> the north spot for the assurance volley: east off the west wall, up the lane west
      *  of the hive, and across above it to the spot, turning from west to east. SET FROM SIM. */
     public static final Pose[] TO_ASSURANCE = {new Pose(-40.0, FLOWER_0_Y), new Pose(-56.0, 4.0), new Pose(-50.0, 46.0)};

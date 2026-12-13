@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.aim.AimController;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
@@ -49,6 +50,8 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     /** Where the current state is published for the sim tests and telemetry. */
     public static final String STATE_KEY = "biohors.v2auto.state";
+    /** Where the reason for an early park is published ("" on the planned route). */
+    public static final String PARK_REASON_KEY = "biohors.v2auto.parkReason";
 
     public static double DRIVE_SPEED = 1.0;          // SET FROM SIM: the long legs at full speed
     public static double LANE_SPEED = 0.85;          // SET FROM SIM: up the lane west of the hive
@@ -74,18 +77,36 @@ public class TwoTipV2Auto extends LinearOpMode {
     public static double TURN_TIMEOUT_S = 1.5;
     public static double VOLLEY_WAIT_S = 2.0;        // PLACEHOLDER: a volley not ready this long is skipped
     public static double BAR_DROP_S = MechanismConstants.FLOWER_BAR_DROP_S;
-    /** Running late: reaching the second north volley after this (s from PLAY) skips it and parks. SET FROM SIM. */
-    public static double SKIP_LAST_VOLLEY_AFTER_S = 26.0;
-    /** Flower 0 is only worth going for if tip 2 is done by this (s from PLAY). SET FROM SIM. */
-    public static double LEAVE_FOR_WEST_FLOWER_BY_S = 19.0;
-    /** The assurance volley is only fired if reached by this; otherwise the robot holds its pollen. SET FROM SIM. */
-    public static double SKIP_ASSURANCE_VOLLEY_AFTER_S = 27.5;
+    // ---- the guaranteed park (the team, 2026-12-13: the park is a ranking point, "no matter what") ----
+    /** The auto, seconds. SPEC (game manual): AUTO is 30 s, hard cutoff. */
+    public static final double AUTO_S = 30.0;
+    /** The last this-many seconds are the park's alone: whatever the robot is doing at 30 minus this,
+     *  it drops it and drives to the park. SET BY HAND (the team, 2026-12-13: "save the last 4
+     *  seconds for park"). The park leg takes about 2 s in the sim, from anywhere on the route. */
+    public static double PARK_RESERVE_S = 4.0;
+    /** Flower 0 is gone for only with this much left before the park's reserve: from leaving
+     *  flower 1's spot to flower 0's pollen aboard took 5.9 s in the sim. SET FROM SIM (5.9 s + 1.1 s
+     *  margin; the team suggested about 10 s left of the 30, the same point). Without it: park. */
+    public static double LAST_FLOWER_TIME_NEEDED_S = 7.0;
+    /** The assurance volley is fired only with this much left before the reserve once flower 0's
+     *  pollen are aboard: back to the north spot and the volley took about 4.3 s in the sim. SET FROM
+     *  SIM. Without it the robot parks with them aboard. */
+    public static double ASSURANCE_TIME_NEEDED_S = 4.5;
+    /** Flower 1's volley (tip 2) is fired only with this much left: back out and the volley, about
+     *  2.6 s in the sim. SET FROM SIM. */
+    public static double FLOWER_VOLLEY_TIME_NEEDED_S = 3.0;
+    /** The stuck fail-safe: a drive leg still going after this, seconds, is given up and the robot
+     *  parks. SET FROM SIM: the longest leg takes 2.7 s. */
+    public static double LEG_TIMEOUT_S = 5.0;
+    /** ... or a drive leg in which the robot has moved less than STUCK_SPEED_IN_PER_S for this long,
+     *  seconds. PLACEHOLDER. */
+    public static double STUCK_S = 1.0;
+    /** Slower than this, inches/s, counts as not moving. PLACEHOLDER. */
+    public static double STUCK_SPEED_IN_PER_S = 2.0;
     /** Every auto turret command stays within this either way, degrees: on the robot the turret
      *  travels only about +-90 (the servos about 180 deg in all). MEASURED (the team, 2026-12-13).
      *  The chassis turns for the rest. */
     public static double AUTO_TURRET_MAX_DEG = 90.0;
-    /** Park after the last volley only if there is this much time left of the 30 s. SET FROM SIM. */
-    public static double PARK_IF_BEFORE_S = 26.5;
     public static final int PRELOAD = 4;             // SET BY HAND (the team, 2026-12-03)
     public static final int VOLLEY = 4;
     /** Pollen that tip the kick-off cell, with its 3 nectar staged (season table). The second cell, empty,
@@ -187,6 +208,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             telemetry.addData("Up cell", "%s (%d in, %d nectar)", upCell, intoUpCell, upCellNectar);
             telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
             telemetry.addData("Turret", "%.1f deg", robot.turret.commandDeg());
+            if (!parkReason.isEmpty()) telemetry.addData("Parked early", parkReason);
             telemetry.update();
 
             double dt = logLoop.seconds();
@@ -196,6 +218,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             RlogTelemetry.recordPose(now.x(), now.y(), now.heading());
             RlogTelemetry.recordV2(robot, flywheelSpinRad);
             RlogTelemetry.record("Auto/state", state.name());
+            RlogTelemetry.record("Auto/parkReason", parkReason);
             RlogTelemetry.record("Auto/stateS", stateTimer.seconds());
             RlogTelemetry.record("Robot/loopMs", dt * 1000.0);
             RlogTelemetry.record("Match/timeS", matchTimer.seconds());
@@ -206,17 +229,82 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     // ------------------------------------------------------------------ the state machine
 
+    /** Seconds until the park's reserve starts (negative once it has). */
+    private double untilPark() {
+        return AUTO_S - PARK_RESERVE_S - matchTimer.seconds();
+    }
+
+    /** The drive legs the stuck fail-safe watches (the collects press into the flower or the wall
+     *  on purpose and have their own timeouts; the park itself is never given up). */
+    private boolean watchedLeg() {
+        switch (state) {
+            case TO_GARDEN: case TURN_OUT: case TO_NORTH: case BACK_TO_NORTH: case TO_WEST_FLOWER: case TO_ASSURANCE:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Why the robot went to park early, or "" on the planned route. For telemetry and the log. */
+    private String parkReason = "";
+    private final ElapsedTime stillTimer = new ElapsedTime();
+    private final ElapsedTime moveCheckTimer = new ElapsedTime();
+    private Pose lastMovePose;
+
+    /** Drop whatever it is doing and drive to the park. */
+    private void abandonToPark(String why) {
+        parkReason = why + String.format(java.util.Locale.ROOT, " at %.1f s in %s", matchTimer.seconds(), state);
+        firing = false;
+        enter(State.TO_PARK);
+    }
+
+    /** The park deadline and the stuck fail-safe; true when it sent the robot to park. */
+    private boolean failSafes() {
+        if (state == State.TO_PARK || state == State.DONE) return false;
+        if (untilPark() <= 0) {
+            abandonToPark("deadline");
+            return true;
+        }
+        if (!watchedLeg()) {
+            stillTimer.reset();
+            lastMovePose = null;
+            return false;
+        }
+        if (stateTimer.seconds() >= LEG_TIMEOUT_S) {
+            abandonToPark("leg timeout");
+            return true;
+        }
+        Pose now = here();
+        double dt = moveCheckTimer.seconds();
+        moveCheckTimer.reset();
+        boolean moving = lastMovePose == null || dt <= 0
+                || Math.hypot(now.x() - lastMovePose.x(), now.y() - lastMovePose.y()) / dt >= STUCK_SPEED_IN_PER_S
+                || Math.abs(AimController.wrap(now.heading() - lastMovePose.heading())) / dt >= Math.toRadians(20.0);
+        lastMovePose = now;
+        if (moving || !follower.isBusy()) stillTimer.reset();
+        if (stillTimer.seconds() >= STUCK_S) {
+            abandonToPark("stuck");
+            return true;
+        }
+        return false;
+    }
+
     private void run() {
+        if (failSafes()) return;
         switch (state) {
             case SHOOT_PRELOADS:
             case SHOOT_GARDEN:
                 if (volleyDone) next();
                 break;
             case SHOOT_FLOWER:
-                if (volleyDone) enter(matchTimer.seconds() <= LEAVE_FOR_WEST_FLOWER_BY_S ? State.TO_WEST_FLOWER : State.TO_PARK);
+                // Flower 0 only with time to collect it and still park in the reserve; else park now.
+                if (volleyDone) {
+                    if (untilPark() >= LAST_FLOWER_TIME_NEEDED_S) enter(State.TO_WEST_FLOWER);
+                    else abandonToPark("no time for flower 0");
+                }
                 break;
             case SHOOT_ASSURANCE:
-                if (volleyDone) enter(matchTimer.seconds() <= PARK_IF_BEFORE_S ? State.TO_PARK : State.DONE);
+                if (volleyDone) enter(State.TO_PARK);
                 break;
             case TO_FLOWER:
                 // Facing the flower and the bar down before the drive in.
@@ -238,17 +326,15 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case WAIT_FLOWER:
                 if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
-                    if (matchTimer.seconds() >= SKIP_LAST_VOLLEY_AFTER_S) enter(State.TO_PARK);
+                    if (untilPark() < FLOWER_VOLLEY_TIME_NEEDED_S) abandonToPark("no time for tip 2's volley");
                     else next();
                 }
                 break;
             case WAIT_WEST:
-                if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) next();
-                break;
-            case TO_ASSURANCE:
-                if (!follower.isBusy()) {
-                    if (matchTimer.seconds() >= SKIP_ASSURANCE_VOLLEY_AFTER_S) enter(State.DONE);
-                    else next();
+                // The assurance volley only with time for it before the reserve; else park with them aboard.
+                if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
+                    if (untilPark() >= ASSURANCE_TIME_NEEDED_S) enter(State.TO_ASSURANCE);
+                    else abandonToPark("no time for the assurance volley");
                 }
                 break;
             case SWEEP_GARDEN:
@@ -357,9 +443,15 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             }
             case TO_PARK:
-                // From the north spot straight back west to the park, facing east the whole way.
+                // From wherever it is (the planned route ends at the north spot; the fail-safes and the
+                // skips send it from anywhere): out to the lane west of the hive, along it to the
+                // park's line, then in to the park, turning once to face east. Bar stowed.
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                goSmooth(Paths.line(here(), p(PARK)).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
+                {
+                    Pose at = here();
+                    Pose[] controls = {new Pose(PARK_LANE_X, AutoPoses.of(alliance, at).y()), new Pose(PARK_LANE_X, PARK.y())};
+                    goSmooth(curve(controls, PARK).heading(turn(at.heading(), h(PARK.heading()))), DRIVE_SPEED);
+                }
                 break;
             case DONE:
                 stopMechanisms();
@@ -545,6 +637,7 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     private void publish() {
         blackboard.put(STATE_KEY, state.name());
+        blackboard.put(PARK_REASON_KEY, parkReason);
     }
 
     // ------------------------------------------------------------------ for tests
