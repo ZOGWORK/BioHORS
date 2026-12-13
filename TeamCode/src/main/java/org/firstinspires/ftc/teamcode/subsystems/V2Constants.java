@@ -234,7 +234,17 @@ public final class V2Constants {
     public static double LIGHT_OFF = 0.0;
     /** Something badly wrong: a shooter fault or an invalid pose (the turret cannot aim). SPEC. */
     public static double LIGHT_RED = 0.277;
-    // Four colours only (the team, 2026-12-12): purple, green, blue, red. No white, no yellow.
+    /** The park cue's second colour: the last LIGHT_PARK_BLINK_S of teleop blink purple and yellow.
+     *  SPEC (the chart above). */
+    public static double LIGHT_YELLOW = 0.388;
+    /** The last this many seconds of teleop the lights blink purple / yellow and show nothing else,
+     *  so the drivers know to park. SET BY HAND (the team, 2026-12-13: "the last 10 seconds"). */
+    public static double LIGHT_PARK_BLINK_S = 10.0;
+    /** Each colour of the park blink, seconds: purple 1 s, yellow 1 s, and so on. SET BY HAND (the
+     *  team, 2026-12-13). */
+    public static double LIGHT_PARK_BLINK_STEP_S = 1.0;
+    // Five colours (the team): purple, green, blue, red (2026-12-12), and yellow only in the park
+    // blink (2026-12-13). No white. Brightness cannot be set: the PWM signal picks the colour only.
     /** How long the light holds blue after an X reset, seconds. SET BY HAND (the team, 2026-12-12:
      *  "blue for 5 seconds"; was 0.9 s). The light only: the turret's own reset hold is
      *  V2TeleOp.RESET_TURRET_HOLD_S. */

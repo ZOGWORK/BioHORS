@@ -116,7 +116,7 @@ import java.util.Locale;
  * shot; steady GREEN when READY (green means only ready to shoot), PURPLE otherwise, also in INIT
  * when the pre-match check passes (RED when it fails). A short rumble on both pads marks READY
  * (at most once every READY_CUE_COOLDOWN_S); BLUE
- * holds for 5 s on an X reset, over red too. Only those four colours: the endgame is rumbles only.
+ * holds for 5 s on an X reset, over red too. The last 10 s blink purple / yellow, 1 s each, over everything (park!).
  * Four aboard (a rumble, never a colour) comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  */
@@ -556,14 +556,14 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- Match cues and the battery -----
             EndgameAlerts.Cue cue = alerts.update(sincePlay.seconds());
-            if (cue == EndgameAlerts.Cue.ENDGAME) {   // rumbles only: the endgame has no light colour
+            if (cue == EndgameAlerts.Cue.ENDGAME) {   // rumbles only; the lights blink in the last 10 s
                 gamepad1.rumbleBlips(3);
                 gamepad2.rumbleBlips(3);
             } else if (cue == EndgameAlerts.Cue.FINAL_WARNING) {
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }
-            robot.lights.updateTeleop(ready, shooterFault, !poseOk);
+            robot.lights.updateTeleop(ready, shooterFault, !poseOk, EndgameAlerts.remainingS(sincePlay.seconds()));
             battery.update(robot.batteryVolts(), dt);
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 

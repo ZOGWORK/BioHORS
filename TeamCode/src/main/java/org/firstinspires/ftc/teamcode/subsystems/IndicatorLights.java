@@ -8,14 +8,17 @@ import java.util.function.Supplier;
 /**
  * The V2 robot's daisy-chained goBILDA RGB indicator lights. The chain shares one PWM signal
  * and one plain Servo named light in the hardware map. Every light shows the same colour.
- * Four colours only (the team, 2026-12-12), the first of these that applies:
+ * The first of these that applies:
+ *   PURPLE / YELLOW  the last LIGHT_PARK_BLINK_S of teleop, LIGHT_PARK_BLINK_STEP_S each, purple first:
+ *                    time to park (the team, 2026-12-13); nothing else shows then
  *   BLUE steady .... LIGHT_RESET_HOLD_S after an X reset ({@link #showResetBlue()}); wins over red
  *   RED ............ something is badly wrong: a shooter fault or an invalid pose ({@link #setFault},
  *                    or updateTeleop's flags)
  *   GREEN .......... ready to shoot, and nothing else (the caller decides: teleop's READY, the
  *                    auto's volley ready or firing)
  *   PURPLE ......... otherwise, also at the start (INIT with the pre-match check passing)
- * The hopper being full and the endgame never change the light (teleop rumbles for both).
+ * The hopper being full and the start of the endgame never change the light (teleop rumbles for
+ * both). The lights' brightness cannot be set (goBILDA: the PWM signal only picks the colour).
  */
 public class IndicatorLights {
 
@@ -64,6 +67,22 @@ public class IndicatorLights {
 
     /** Teleop, every loop: blue reset (wins over a fault), then red fault, then green if ready, else purple. */
     public void updateTeleop(boolean ready, boolean shooterFault, boolean poseFault) {
+        updateTeleop(ready, shooterFault, poseFault, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * Teleop, every loop, with the seconds left: in the last LIGHT_PARK_BLINK_S the park blink, purple
+     * then yellow, LIGHT_PARK_BLINK_STEP_S each, over everything else (a reset's blue still ends on
+     * time underneath); before it, as {@link #updateTeleop(boolean, boolean, boolean)}.
+     */
+    public void updateTeleop(boolean ready, boolean shooterFault, boolean poseFault, double secondsLeft) {
+        if (secondsLeft > 0 && secondsLeft <= V2Constants.LIGHT_PARK_BLINK_S) {
+            if (resetting && resetTimer.seconds() >= V2Constants.LIGHT_RESET_HOLD_S) resetting = false;
+            double into = V2Constants.LIGHT_PARK_BLINK_S - secondsLeft;
+            long step = (long) Math.floor(into / Math.max(1e-3, V2Constants.LIGHT_PARK_BLINK_STEP_S));
+            show(step % 2 == 0 ? V2Constants.LIGHT_PURPLE : V2Constants.LIGHT_YELLOW);
+            return;
+        }
         if (showingResetBlue()) return;
         if (shooterFault || poseFault) {
             show(V2Constants.LIGHT_RED);
