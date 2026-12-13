@@ -201,7 +201,11 @@ public final class MechanismConstants {
     public static double FLOWER_BAR_START = 0.80;    // = STOWED (the team, 2026-11-05)
     public static double FLOWER_BAR_STOWED = 0.80;   // SET BY HAND (the team, on the robot): folded back, so the bar and its
                                                      // side plates sit inside the frame and clear of the wall
-    public static double FLOWER_BAR_DOWN = 0.0;      // SET BY HAND (the team, on the robot, 2026-11-05)
+    // SET BY HAND (the team, 2026-12-12): 0.1, raised from 0.0, which slammed the bar into
+    // the bottom. NOTE: this is the V1 robot's number. The V2 robot reads
+    // V2Constants.FLOWER_BAR_DOWN (also 0.1) -- editing this one in Panels does not move
+    // the V2 bar, which is why Panels edits here looked like they did nothing.
+    public static double FLOWER_BAR_DOWN = 0.1;
     public static double FLOWER_BAR_SHOOTING = 0.15; // PLACEHOLDER (autos only): DOWN raised 0.15
     // ===== Pollen count from the intake's speed (IntakeLoadSensor) =====
     // Both intake motors have encoders. Pollen aboard press on the rollers, so the intake slows.
@@ -278,7 +282,7 @@ public final class MechanismConstants {
     public static double FLOWER_BAR_SETTLE_S = 0.25;
 
     /** Time for the bar to swing from STOWED to DOWN before the robot drives into a flower, seconds.
-     *  PLACEHOLDER: the sim's servo takes 0.38 s; film the real one. The Zenith auto's waitBarDown
-     *  step must say the same (BarDropWaitTest). */
-    public static double FLOWER_BAR_DROP_S = 0.5;
+     *  SET BY HAND (the team, 2026-12-12): 0 -- drop as soon as possible, no wait (was 0.5,
+     *  PLACEHOLDER). The Zenith auto's waitBarDown step must say the same (BarDropWaitTest). */
+    public static double FLOWER_BAR_DROP_S = 0.0;
 }
