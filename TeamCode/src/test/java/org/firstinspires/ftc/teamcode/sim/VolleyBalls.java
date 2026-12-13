@@ -13,9 +13,11 @@ import java.util.List;
  * the wheel is its launch speed, kept in {@link #launchRpm}.
  *
  * Numbers APPROX from the robot's logs (2026-12-12): a 4-pollen volley at full feed went into the
- * wheel in about 0.25 s, so about 0.06 s apart; one pollen alone dips the flywheel about 80-100 rpm.
- * LOAD is CALIBRATED FROM SIM against both: one pollen dips the V2 sim flywheel about 90 rpm, and
- * 4 at full feed about 300-450 with the motor at full power (VolleyGatingSimTest's first two tests).
+ * wheel in about 0.25 s, so about 0.06 s apart, and the flywheel fell 300-450 rpm with the motor at
+ * full power. LOAD is CALIBRATED FROM SIM to that: the old timed window spreads the 4 by about 356
+ * rpm (VolleyGatingSimTest.ungatedTheLastPollenLeavesFarSlower). One pollen alone then dips the sim
+ * flywheel about 225 rpm, sharp and short; the robot's "80-100 rpm" for one pollen was read
+ * through the hub's 50 ms velocity window, which smooths a short dip, so the two are not compared.
  */
 final class VolleyBalls {
 

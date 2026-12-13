@@ -54,13 +54,27 @@ class GatedFeederTest {
         assertEquals(GatedFeeder.BALLS - 1, feeder.timeouts(), "each wait ran out");
     }
 
+    /** At speed the whole time: the next push comes only after MIN_WAIT_S and then SETTLE_S, not
+     *  after SETTLE_S alone (without MIN_WAIT_S it would come SETTLE_S after the push). */
     @Test
     void aSpeedAlreadyBackStillWaitsMinWaitSoThePollensDipShowsFirst() {
         feeder.start(3150.0);
-        run(GatedFeeder.GATE_OPEN_S + GatedFeeder.FEED_PULSE_S + TICK, 3150.0);
+        run(GatedFeeder.GATE_OPEN_S + TICK, 3150.0);
+        assertTrue(feeder.feeding(), "first push");
+        int loops = 0;
+        while (feeder.feeding()) {
+            run(TICK, 3150.0);
+            loops++;
+        }
         assertTrue(feeder.waitingForSpeed());
-        run(GatedFeeder.MIN_WAIT_S - 2 * TICK, 3150.0);
-        assertTrue(feeder.waitingForSpeed(), "not before MIN_WAIT_S even at speed");
+        double waited = 0.0;
+        while (feeder.waitingForSpeed() && waited < 1.0) {
+            run(TICK, 3150.0);
+            waited += TICK;
+        }
+        assertTrue(feeder.feeding(), "pushed again");
+        assertTrue(waited >= GatedFeeder.MIN_WAIT_S + GatedFeeder.SETTLE_S - 1e-9,
+                "waited MIN_WAIT_S then SETTLE_S at speed, not SETTLE_S alone: " + waited + " s");
     }
 
     @Test
