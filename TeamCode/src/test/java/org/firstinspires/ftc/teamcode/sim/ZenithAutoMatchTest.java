@@ -198,7 +198,7 @@ class ZenithAutoMatchTest {
     static final double WHAT_IF_GRIP = 0.8;
     /**
      * The flywheel rpm that seats a pollen from the scoring spots, 48 in out, under this what-if shot.
-     * SET FROM SIM: the middle of ShotSweepTest's 1650-1800. The robot's own AUTO_POLLEN_RPM is the
+     * SET FROM SIM: the middle of ShotSweepTest's 1650-1800. The robot's own POLLEN_SHOOTER.targetRpm is the
      * team's real-field speed (3100); with a guessed ball speed that overshoots, so the physics tests
      * fire at this ball speed instead. Measure one real shot's speed and the two can be reconciled.
      */
@@ -210,11 +210,11 @@ class ZenithAutoMatchTest {
     void theAutoWithRealBallsInPhysics() throws IOException {
         double savedPitch = ShotModel.POLLEN_PITCH_DEG, savedGrip = ShotModel.GRIP_EFFICIENCY;
         ShotModel.POLLEN_PITCH_DEG = SHOT_PITCH_DEG;
-        // The robot's code runs in the sim's own classloader at its real AUTO_POLLEN_RPM, so the ball
+        // The robot's code runs in the sim's own classloader at its real POLLEN_SHOOTER.targetRpm, so the ball
         // speed is matched instead: exit speed is rpm x grip, and this grip gives the speed the
         // what-if shot has at SIM_SEATING_RPM.
         ShotModel.GRIP_EFFICIENCY = WHAT_IF_GRIP * SIM_SEATING_RPM
-                / org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.AUTO_POLLEN_RPM;
+                / org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.POLLEN_SHOOTER.targetRpm;
         try {
             String auto = System.getProperty("zenith.auto", AUTO_NAME);
             Result a = runMatch(auto, "RED", "physics1", true);
