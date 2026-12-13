@@ -212,6 +212,10 @@ public final class V2Constants {
      *  the Y volley still feeds nothing on a fault). Set it back to false to keep B's gate shut on
      *  a fault. */
     public static boolean GATE_TOGGLE_IGNORES_SHOOTER_FAULT = true;
+    /** B (gamepad1 or gamepad2) toggles the gate open and shut in V2 TeleOp. SET BY HAND (the team,
+     *  2026-12-13: "disable the B toggle for gate on gamepad 2 and 1"): off, so only the Y volley
+     *  opens the gate. On again brings B back. */
+    public static boolean GATE_TOGGLE_ON_B = false;
 
     // ===== Indicator lights (goBILDA RGB Indicator Light, PWM) =====
     // SPEC (goBILDA Product Insight #4 for 3118-0808-0002): servo positions for the SDK's DEFAULT
