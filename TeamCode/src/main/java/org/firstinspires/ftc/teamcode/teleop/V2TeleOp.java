@@ -50,7 +50,8 @@ import java.util.Locale;
  *                           the turret on target.
  *   Y ..................... VOLLEY (VolleySequence, as V1): shooter at full speed, and once it is
  *                           there (or after VolleySequence.SPINUP_TIMEOUT_S) the gate opens and the
- *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S, then it
+ *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S (the target
+ *                           up VolleySequence.BOOST_RPM_PER_SHOT a pollen, so the last is not short), then it
  *                           closes. Y again cancels.
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
@@ -511,7 +512,9 @@ public class V2TeleOp extends LinearOpMode {
             // else with pollen aboard or a volley -----
             boolean fullSpeed = V2Constants.SHOOTER_ALWAYS_FULL || firing || volley.running()
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
-            robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
+            // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
+            // pollen), so the 4th of a rapid fire is not short.
+            robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm() : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
@@ -524,8 +527,12 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- READY cue: a short rumble as the shot becomes ready -----
             // In MANUAL the turret is locked forward, so ready is the shooter's alone (the driver aims).
+            // A volley that started at speed stays READY through its fire window: its shots pull the
+            // speed down and the boost steps the target up, and that is the volley working. One that
+            // fired on the spin-up timeout, below speed, is not READY.
+            boolean atSpeed = robot.shooter.isAtTarget() || volley.firedAtSpeed();
             boolean ready = fullSpeed && !shooterFault && (manual || (poseOk && reachable))
-                    && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
+                    && atSpeed && robot.turret.isOnTarget();
             if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
                 gamepad1.rumble(200);
                 gamepad2.rumble(200);
@@ -632,6 +639,7 @@ public class V2TeleOp extends LinearOpMode {
             RlogTelemetry.record("Turret/nudgeDeg", nudgeDeg);
             RlogTelemetry.record("Teleop/manual", manual);
             RlogTelemetry.record("Shooter/fullSpeed", fullSpeed);
+            RlogTelemetry.record("Shooter/volleyBoostRpm", volley.boostRpm());
             RlogTelemetry.record("Shot/ready", ready);
             RlogTelemetry.record("Shot/cell", alliance + " " + cell);
             RlogTelemetry.record("Robot/loopMs", dt * 1000.0);

@@ -58,4 +58,45 @@ class VolleySequenceTest {
         volley.press();
         assertEquals(VolleySequence.Phase.SPIN_UP, volley.phase(), "a fresh press starts over from spin-up");
     }
+
+    /** The target boost: 0 while spinning up, climbing through the fire window, capped, 0 after. */
+    @Test
+    void theTargetClimbsThroughTheFireWindowSoTheLastPollenIsNotShort() {
+        volley.press();
+        run(0.3, false);
+        assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost while spinning up");
+        run(TICK, true);                                    // at speed: the window starts
+        double first = volley.boostRpm();
+        run(1.2, true);                                     // the 4th pollen: 1.2 s into the window
+        double fourth = volley.boostRpm();
+        assertTrue(first < 10.0, "the first pollen leaves at about the plain speed: +" + first);
+        assertEquals(Math.min(VolleySequence.BOOST_MAX_RPM, 3 * VolleySequence.BOOST_RPM_PER_SHOT), fourth, 1e-9,
+                "the 4th gets three steps: +" + fourth);
+        // Steps, not a ramp: the target changes once a pollen (a change resets the shooter's I and D).
+        double before = volley.boostRpm();
+        run(TICK, true);
+        assertEquals(before, volley.boostRpm(), 1e-9, "no change loop to loop between pollen");
+        assertTrue(fourth >= 100.0, "a real boost by the 4th: +" + fourth);
+        run(3.0, true);
+        assertFalse(volley.running());
+        assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost after the volley");
+    }
+
+    /** firedAtSpeed: true through the window of a volley that started at speed, false for one that
+     *  fired on the spin-up timeout, false outside the window. */
+    @Test
+    void firedAtSpeedTellsAnAtSpeedVolleyFromATimedOutOne() {
+        volley.press();
+        assertFalse(volley.firedAtSpeed(), "not while spinning up");
+        run(0.1, true);
+        assertTrue(volley.firedAtSpeed(), "started at speed");
+        run(0.5, false);
+        assertTrue(volley.firedAtSpeed(), "still, while the shots pull the speed down");
+        run(3.0, false);
+        assertFalse(volley.firedAtSpeed(), "not after the window");
+        volley.press();
+        run(VolleySequence.SPINUP_TIMEOUT_S + 0.1, false);
+        assertTrue(volley.requestsGates(), "fired on the timeout");
+        assertFalse(volley.firedAtSpeed(), "a timed-out volley is not at speed");
+    }
 }
