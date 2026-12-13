@@ -335,10 +335,6 @@ public final class BiobuzzMatch {
         return out;
     }
 
-    /**
-     * Launches become real balls in SimLoop's physics (see the class comment). Call before the
-     * first step.
-     */
     private int forcedMissFirst = Integer.MAX_VALUE, forcedMissLast = Integer.MIN_VALUE;
 
     /** Rule mode only: launches number first..last (1 = the first of the match) miss, whatever their
@@ -350,6 +346,10 @@ public final class BiobuzzMatch {
         return this;
     }
 
+    /**
+     * Launches become real balls in SimLoop's physics (see the class comment). Call before the
+     * first step.
+     */
     public BiobuzzMatch usePhysics() {
         // Capacity: the hopper's 4, or more for a demo that starts with more aboard.
         world = new GamePieceTracker(Math.max(HOPPER_CAPACITY, held), BiobuzzPhysicsWorld.world(field));
