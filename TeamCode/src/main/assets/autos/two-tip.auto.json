@@ -187,7 +187,7 @@
     {
       "id": "waitBarDown",
       "kind": "wait",
-      "seconds": 0.5,
+      "seconds": 0,
       "notes": "The team: drop the flower bar, THEN drive in to intake. Waits for the bar to swing all the way down before the robot moves toward the flower (PLACEHOLDER 0.5 s = MechanismConstants.FLOWER_BAR_DROP_S; the sim's servo takes 0.38 s)."
     },
     {
