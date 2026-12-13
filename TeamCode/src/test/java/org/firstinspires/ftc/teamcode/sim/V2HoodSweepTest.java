@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.auto.V2AutoPoses;
+import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.horizon36596.simloop.field.GamePieceTracker;
 import org.junit.jupiter.api.Test;
@@ -121,7 +122,7 @@ class V2HoodSweepTest {
                 }
                 double speed = (w[0] + w[1]) / 2.0;
                 V2Constants.HOOD_MIN_DEG = hood;
-                ShotModel.GRIP_EFFICIENCY = savedGrip * speed / ShotModel.exitSpeed(V2Constants.AUTO_SHOOTER_RPM);
+                ShotModel.GRIP_EFFICIENCY = savedGrip * speed / ShotModel.exitSpeed(MechanismConstants.V2_SHOOTER.targetRpm);
                 V2AutoMatchTest.Run r = V2AutoMatchTest.run(Alliance.RED, "hood" + (int) hood, true);
                 System.out.printf(Locale.ROOT, "AUTO HOOD %.0f deg at %.0f in/s: scored %d, missed %d, tips %d at %s%n",
                         hood, speed, r.match.scored(), r.match.missed(), r.match.tips(), r.match.tipTimes());
@@ -139,12 +140,12 @@ class V2HoodSweepTest {
      * Where on RED's south shooting quarter (outboard of the cell face, own half) a ball scores:
      * a printed map, one cell per 6 in, robot facing north, turret aimed. Each cell shows the
      * seating speeds (in/s) at the built hood (V2Constants.HOOD_MIN_DEG); '*' marks spots the auto's
-     * own shot (ShotModel.v2ExitSpeed(V2Constants.AUTO_SHOOTER_RPM)) scores from.
+     * own shot (ShotModel.v2ExitSpeed(MechanismConstants.V2_SHOOTER.targetRpm)) scores from.
      * The north quarter is its mirror.
      */
     @Test
     void whereTheShotScoresFromIsPrinted() {
-        double hood = V2Constants.HOOD_MIN_DEG, autoSpeed = ShotModel.v2ExitSpeed(V2Constants.AUTO_SHOOTER_RPM);
+        double hood = V2Constants.HOOD_MIN_DEG, autoSpeed = ShotModel.v2ExitSpeed(MechanismConstants.V2_SHOOTER.targetRpm);
         for (double y = -64; y <= -24; y += 6) {
             StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "MAP y %4.0f:", y));
             for (double x = -64; x <= -4; x += 6) {
@@ -167,13 +168,13 @@ class V2HoodSweepTest {
     }
 
     /**
-     * The auto's own shot at the built hood: the ball leaving at AUTO_SHOOTER_RPM's speed seats from
+     * The auto's own shot at the built hood: the ball leaving at the TeleOp/auto shooting speed (V2_SHOOTER.targetRpm) seats from
      * every one of the auto's three spots. Fails if the hood angle changes without the rpm (at 16
      * deg the auto's 210 in/s shot is under the 212-216 window).
      */
     @Test
     void theAutosShotScoresFromEverySpotAtTheBuiltHood() {
-        double speed = ShotModel.v2ExitSpeed(V2Constants.AUTO_SHOOTER_RPM);
+        double speed = ShotModel.v2ExitSpeed(MechanismConstants.V2_SHOOTER.targetRpm);
         for (Object[] s : SPOTS) {
             assertTrue(seats((Pose) s[1], (Boolean) s[2], V2Constants.HOOD_MIN_DEG, speed),
                     String.format(Locale.ROOT, "%.0f in/s at %.0f deg misses from the %s spot", speed, V2Constants.HOOD_MIN_DEG, s[0]));
@@ -187,7 +188,7 @@ class V2HoodSweepTest {
      */
     @Test
     void theAutosShotIsNearTheMiddleOfTheBuiltHoodsWindow() {
-        double speed = ShotModel.v2ExitSpeed(V2Constants.AUTO_SHOOTER_RPM);
+        double speed = ShotModel.v2ExitSpeed(MechanismConstants.V2_SHOOTER.targetRpm);
         int[] w = sharedWindow(V2Constants.HOOD_MIN_DEG);
         assertTrue(w != null, "no shared window at the built hood");
         double margin = (w[1] - w[0]) / 4.0;
