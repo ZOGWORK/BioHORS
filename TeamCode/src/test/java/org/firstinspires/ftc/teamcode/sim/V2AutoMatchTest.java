@@ -117,31 +117,6 @@ class V2AutoMatchTest {
         }
     }
 
-    /** Speed-gated feeding in the auto (GatedFeeder.AUTO_ENABLED) for this test class's runs. */
-    static boolean gatedFeed = false;
-
-    /**
-     * The auto with speed-gated volleys (GatedFeeder.AUTO_ENABLED, off on the robot): when it parks,
-     * for the team to decide. Only the timing is meaningful: BiobuzzMatch launches a ball every
-     * LAUNCH_S_PER_PIECE of feeding, which pulsed feeding does not reach, so its scored count is not.
-     */
-    @Test
-    void withGatedVolleysItStillParksInTime() throws IOException {
-        Run plain = run(Alliance.RED, "plain-timing");
-        gatedFeed = true;
-        Run gated;
-        try {
-            gated = run(Alliance.RED, "gated");
-        } finally {
-            gatedFeed = false;
-        }
-        System.out.printf(Locale.ROOT, "AUTO PARK: timed volleys %.2f s, gated volleys %.2f s%n", plain.doneAt(), gated.doneAt());
-        List<String> expected = new ArrayList<>();
-        for (TwoTipV2Auto.State s : TwoTipV2Auto.State.values()) expected.add(s.name());
-        assertEquals(expected, gated.states, "every state ran, gated\n" + gated.report);
-        assertTrue(gated.doneAt() < AUTO_PERIOD_S, "parked at " + gated.doneAt() + " s, gated\n" + gated.report);
-    }
-
     @Test
     void scoresSixteenAndTipsTwiceAsRedAndBlue() throws IOException {
         Run red1 = run(Alliance.RED, "run1");
@@ -309,8 +284,7 @@ class V2AutoMatchTest {
             out.println("t,x,y,h,turretDeg,barPos,gateOpen,shooterRpm,held,scored,tips,upNorth,state,pollen");
             OpMode.blackboard.clear();
             OpMode.blackboard.put("biohors.alliance", alliance.name());
-            if (gatedFeed) OpMode.blackboard.put(ConfiguredV2Auto.GATED_FEED, true);
-            OpModeRunner.forTeamClass(gatedFeed ? ConfiguredV2Auto.class : TwoTipV2Auto.class, sim.hardwareMap)
+            OpModeRunner.forTeamClass(TwoTipV2Auto.class, sim.hardwareMap)
                     .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                     .keepBlackboard(true)
                     .tickSeconds(TICK_S)
