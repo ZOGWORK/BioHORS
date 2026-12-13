@@ -93,7 +93,7 @@ public final class MechanismConstants {
 
         V2_SHOOTER.label = "V2";
         applySharedPlaceholders(V2_SHOOTER);
-        V2_SHOOTER.targetRpm = 3130.0;   // SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: pollen 1 flew a little high at 3150; was 3200 on 2026-12-11): normal V2 TeleOp shooting.
+        V2_SHOOTER.targetRpm = 3140.0;   // SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these); was 3130, 3150 before, 3200 on 2026-12-11): normal V2 TeleOp shooting.
         // CALIBRATED FROM ROBOT by FtcAutoTune v1.4.3 ("V2 AutoTune Shooter", the team, 2026-12-11, Photo 2 paste-ready block),
         // PD (classic ZN) candidate, Ku 0.029103 Tu 0.4430 s, kF sweep at 12.15 V; kS not measured.
         V2_SHOOTER.ffReferenceVoltage = 12.0;
@@ -111,7 +111,7 @@ public final class MechanismConstants {
         V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
         // Gain schedule by target rpm (ShooterController.Config.gainScheduleRpm): soft feedback at the
         // 500 idle, the gains above from 2500 rpm up (NaN = the plain kP / kI / kD, so Panels edits of
-        // those still apply there; the auto's 3000 and teleop's 3130 are unchanged), linear between. The team (2026-12-12): the shooter "tweaks out" when slow.
+        // those still apply there; the auto's 3000 and teleop's 3140 are unchanged), linear between. The team (2026-12-12): the shooter "tweaks out" when slow.
         // With the hub's 43 rpm velocity steps, kP 0.02 x 43 rpm is 0.86 power a step against an idle
         // feedforward of about 0.12: in the sim (hub-like encoder) the idle's power jumped 0..0.65
         // and the wheel swung 434-708 rpm. At kP 0.006, kD 0 it holds 487-509 at power 0.07-0.18.
