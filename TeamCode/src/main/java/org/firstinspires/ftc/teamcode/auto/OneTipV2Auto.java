@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import org.firstinspires.ftc.teamcode.teleop.VolleySequence;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -238,6 +239,10 @@ public class OneTipV2Auto extends LinearOpMode {
             robot.turret.setAngleDeg(shooting ? TwoTipV2Auto.clampTurret(liveTurretDeg(pose)) : 0.0);
         }
         if (shooting && !volleyDone) volley(pose);
+        // Teleop's volley boost: each pollen after the first leaves with more flywheel behind it, so the
+        // last one is not short (the team, 2026-12-13).
+        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM
+                + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(volleyTimer.seconds()) : 0.0));
         if (robot.flowerBar != null) robot.flowerBar.update();
         if (firing) {
             robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);

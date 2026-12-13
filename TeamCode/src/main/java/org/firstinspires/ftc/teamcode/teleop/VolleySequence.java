@@ -112,8 +112,16 @@ public class VolleySequence {
 
     /** Rpm to add to the shooter's target now: one step a pollen through the fire window, 0 otherwise. */
     public double boostRpm() {
-        if (phase != Phase.FIRE || !(BOOST_SHOT_SPACING_S > 0)) return 0.0;
-        double shotsBefore = Math.floor(timer.seconds() / BOOST_SHOT_SPACING_S + 1e-6);
+        if (phase != Phase.FIRE) return 0.0;
+        return boostRpmAt(timer.seconds());
+    }
+
+    /** The boost this many seconds into a fire window: one BOOST_RPM_PER_SHOT step a pollen after the
+     *  first, up to BOOST_MAX_RPM. The autos' volleys use it too (the team, 2026-12-13: the auto's
+     *  last pollen fell short with no boost). */
+    public static double boostRpmAt(double fireSeconds) {
+        if (!(BOOST_SHOT_SPACING_S > 0) || !(fireSeconds >= 0)) return 0.0;
+        double shotsBefore = Math.floor(fireSeconds / BOOST_SHOT_SPACING_S + 1e-6);
         return Math.max(0.0, Math.min(BOOST_MAX_RPM, BOOST_RPM_PER_SHOT * shotsBefore));
     }
 

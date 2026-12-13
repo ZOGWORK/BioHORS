@@ -248,7 +248,7 @@ the wrong reason costs the team more than a plain stop does.
   log with the V2 robot model `advantagescope/Robot_BioHORS_V2` (built from the STEP by
   `advantagescope/tools/step_to_glb_v2.py`, copied to `%APPDATA%/AdvantageScope/userAssets`; turret,
   flywheel and flower bar move, logged by `BioHorsV2Sim.robotComponents`), not the GIFs. Hood: fixed 18 deg
-  (`V2HoodSweepTest`, physics), auto flywheel `V2Constants.AUTO_SHOOTER_RPM` 3120 for the whole auto, the same as teleop (SET BY HAND, the team 2026-12-13 in Panels; 3000 from 2026-12-12, on the
+  (`V2HoodSweepTest`, physics), auto flywheel `V2Constants.AUTO_SHOOTER_RPM` 3150 for the whole auto, both V2 autos, with teleop's volley boost on every volley (SET BY HAND, the team 2026-12-13 in Panels; 3120 before that; 3000 from 2026-12-12, on the
   robot; was 2830 SET FROM SIM; the V2 sim's grip `ShotModel.V2_GRIP_EFFICIENCY` is calibrated from it). The V1 classes below stay for the V1 sim tests.
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):
   - Drive: `frontLeft`, `backLeft`, `frontRight`, `backRight` (`frontLeft` and `backLeft` REVERSE in software, set by driving the V2 robot)
