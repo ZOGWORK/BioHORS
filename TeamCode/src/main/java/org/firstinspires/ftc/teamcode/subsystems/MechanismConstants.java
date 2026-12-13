@@ -53,13 +53,8 @@ public final class MechanismConstants {
     // Not final, so Panels lists it (see V2_SHOOTER). Never reassign it; edit its values.
     public static ShooterController.Config POLLEN_SHOOTER = new ShooterController.Config();
 
-    /**
-     * The pollen flywheel's speed in AUTO, from the scoring spots 48 in from the hive axle. SET BY HAND
-     * (the team, 2026-11-05): the teleop's 3100 (was 1750, SET FROM SIM at a WHAT-IF ball speed of 0.8
-     * of the rim speed; at the physics placeholder 0.5 it would be about 2700). Check it scores from
-     * the auto's spots; if not, film a shot, re-run ShotSweepTest and set this from it.
-     */
-    public static double AUTO_POLLEN_RPM = 3100.0;
+    // No AUTO_POLLEN_RPM anymore: auto fires at TeleOp's pollen speed, POLLEN_SHOOTER.targetRpm
+    // (3050 rpm today; auto had its own 3100 until 2026-12-12). One speed, one place to change it.
 
     /** Nectar shooter. Teleop / endgame only. Runs at its own (different) speed. */
     // Not final, so Panels lists it (see V2_SHOOTER). Never reassign it; edit its values.
@@ -111,7 +106,7 @@ public final class MechanismConstants {
         V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
         // Gain schedule by target rpm (ShooterController.Config.gainScheduleRpm): soft feedback at the
         // 500 idle, the gains above from 2500 rpm up (NaN = the plain kP / kI / kD, so Panels edits of
-        // those still apply there; the auto's 3000 and teleop's 3150 are unchanged), linear between. The team (2026-12-12): the shooter "tweaks out" when slow.
+        // those still apply there; auto and teleop both shoot at 3150), linear between. The team (2026-12-12): the shooter "tweaks out" when slow.
         // With the hub's 43 rpm velocity steps, kP 0.02 x 43 rpm is 0.86 power a step against an idle
         // feedforward of about 0.12: in the sim (hub-like encoder) the idle's power jumped 0..0.65
         // and the wheel swung 434-708 rpm. At kP 0.006, kD 0 it holds 487-509 at power 0.07-0.18.
