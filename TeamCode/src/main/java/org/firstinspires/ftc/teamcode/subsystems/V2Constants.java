@@ -126,6 +126,8 @@ public final class V2Constants {
     public static double BALL_GROUND_SPEED_IN_PER_S = 0.0;
 
     // ===== Flower bar (the V2 robot has one: flowerLeft + flowerRight, the V1 names) =====
+    // THE V2 ROBOT READS THESE NUMBERS. MechanismConstants has same-named V1 values;
+    // editing those in Panels does not move this robot's bar (2026-12-12 confusion).
     // Optional in the config: without the two servos the robot runs without a flower bar.
     // Positions are the left servo's number; the right one gets the same number and is REVERSE.
     // A higher number folds the bar back toward the turret, a lower one swings it down in front.
