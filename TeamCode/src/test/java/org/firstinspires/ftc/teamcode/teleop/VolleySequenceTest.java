@@ -67,11 +67,15 @@ class VolleySequenceTest {
         assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost while spinning up");
         run(TICK, true);                                    // at speed: the window starts
         double first = volley.boostRpm();
-        run(1.2 - TICK, true);                              // the 4th pollen, at the 0.4 s cadence
+        run(1.2, true);                                     // the 4th pollen: 1.2 s into the window
         double fourth = volley.boostRpm();
         assertTrue(first < 10.0, "the first pollen leaves at about the plain speed: +" + first);
-        assertEquals(Math.min(VolleySequence.BOOST_MAX_RPM, VolleySequence.BOOST_RPM_PER_S * 1.2), fourth, 5.0,
-                "the 4th gets the climb: +" + fourth);
+        assertEquals(Math.min(VolleySequence.BOOST_MAX_RPM, 3 * VolleySequence.BOOST_RPM_PER_SHOT), fourth, 1e-9,
+                "the 4th gets three steps: +" + fourth);
+        // Steps, not a ramp: the target changes once a pollen (a change resets the shooter's I and D).
+        double before = volley.boostRpm();
+        run(TICK, true);
+        assertEquals(before, volley.boostRpm(), 1e-9, "no change loop to loop between pollen");
         assertTrue(fourth >= 100.0, "a real boost by the 4th: +" + fourth);
         run(3.0, true);
         assertFalse(volley.running());

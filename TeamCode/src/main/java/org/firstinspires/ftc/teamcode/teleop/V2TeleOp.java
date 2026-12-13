@@ -51,7 +51,7 @@ import java.util.Locale;
  *   Y ..................... VOLLEY (VolleySequence, as V1): shooter at full speed, and once it is
  *                           there (or after VolleySequence.SPINUP_TIMEOUT_S) the gate opens and the
  *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S (the target
- *                           climbing by VolleySequence.BOOST_RPM_PER_S, so the last is not short), then it
+ *                           up VolleySequence.BOOST_RPM_PER_SHOT a pollen, so the last is not short), then it
  *                           closes. Y again cancels.
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
@@ -512,8 +512,8 @@ public class V2TeleOp extends LinearOpMode {
             // else with pollen aboard or a volley -----
             boolean fullSpeed = V2Constants.SHOOTER_ALWAYS_FULL || firing || volley.running()
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
-            // A volley's later pollen get a little more speed (VolleySequence.boostRpm), so the 4th
-            // of a rapid fire is not short.
+            // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
+            // pollen), so the 4th of a rapid fire is not short.
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm() : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!shooterOff);
 
@@ -527,8 +527,10 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- READY cue: a short rumble as the shot becomes ready -----
             // In MANUAL the turret is locked forward, so ready is the shooter's alone (the driver aims).
+            // Through a volley's fire window it stays READY: the boost steps the target up a pollen
+            // at a time, and the speed briefly trailing it is the volley working, not a lost shot.
             boolean ready = fullSpeed && !shooterFault && (manual || (poseOk && reachable))
-                    && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
+                    && (robot.shooter.isAtTarget() || volley.requestsGates()) && robot.turret.isOnTarget();
             if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
                 gamepad1.rumble(200);
                 gamepad2.rumble(200);
