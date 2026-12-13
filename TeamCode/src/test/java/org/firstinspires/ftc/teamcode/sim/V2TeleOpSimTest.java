@@ -375,8 +375,6 @@ class V2TeleOpSimTest {
     void yVolleyOpensTheGateOnceAtSpeedForItsWindowThenCloses() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // The old timed window (gated feeding off; VolleyGatingSimTest covers the gated volley).
-        OpMode.blackboard.put(ConfiguredV2TeleOp.GATED_FEED, false);
         // The shooter starts off; Y tapped at tick 10.
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.y = tick >= 10 && tick < 13;
