@@ -487,7 +487,8 @@ public class V2TeleOp extends LinearOpMode {
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
             } else {
-                robot.intake.setPower(intaking || firing || probing ? IntakeController.INTAKE_POWER : 0.0);
+                robot.intake.setPower(firing ? V2Constants.INTAKE_FEED_POWER
+                        : intaking || probing ? IntakeController.INTAKE_POWER : 0.0);
                 if (firing) robot.transfer.feed();
                 else robot.transfer.setPower(intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
