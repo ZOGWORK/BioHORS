@@ -96,8 +96,8 @@ class V2ShooterTunerSimTest {
         // (0.5 % before the read jitter; the feedback takes up the rest).
         assertEquals(1889.1, maxTps, 1889.1 * 0.01, "the feedforward finds the sim's top speed");
         assertTrue(number(report, "V2_SHOOTER[.]kS = ([0-9.]+);") < 0.01, "kS is about 0 on a frictionless flywheel");
-        assertTrue(report.contains("V2_SHOOTER.gainScheduleRpm = new double[] {50.0, 100.0, 500.0, 3100.0};"),
-                "the gain schedule has the four speeds");
+        assertTrue(report.contains("V2_SHOOTER.gainScheduleRpm = new double[] {500.0, 3120.0};"),
+                "the gain schedule has the idle and the shooting speed");
         assertTrue(report.contains("APPLIED LIVE"), "on PASS it is applied live");
         // The X hold with the tuned settings, on the sim's true speed: 2 s to arrive, then 5 s.
         int from = passTick[0] + 150, to = from + 250;
@@ -108,11 +108,11 @@ class V2ShooterTunerSimTest {
             sum += r;
             lo = Math.min(lo, r);
             hi = Math.max(hi, r);
-            if (Math.abs(r - 3100.0) <= 50.0) in++;
+            if (Math.abs(r - TunerSettings.TUNE_TARGET_RPM) <= 50.0) in++;
         }
         double mean = sum / (to - from);
-        System.out.printf("X hold at 3100 (true speed): mean %.1f, %.0f..%.0f, %.0f %% in +-50%n", mean, lo, hi, 100.0 * in / (to - from));
-        assertEquals(3100.0, mean, 15.0, "the tuned settings hold 3100 on average (true speed)");
+        System.out.printf("X hold at the shooting speed (true speed): mean %.1f, %.0f..%.0f, %.0f %% in +-50%n", mean, lo, hi, 100.0 * in / (to - from));
+        assertEquals(TunerSettings.TUNE_TARGET_RPM, mean, 15.0, "the tuned settings hold the shooting speed on average (true speed)");
         assertTrue(in >= 0.95 * (to - from), "95 % of the hold within +-50 rpm (true speed): " + 100.0 * in / (to - from));
     }
 
