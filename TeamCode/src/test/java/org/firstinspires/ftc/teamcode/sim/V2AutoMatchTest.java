@@ -43,6 +43,15 @@ class V2AutoMatchTest {
     static final double AUTO_PERIOD_S = 30.0;
     static final double TICK_S = OpModeRunner.DEFAULT_TICK_SECONDS;
     static final int ACTIVE_TICKS = (int) Math.round(AUTO_PERIOD_S / TICK_S);
+    /** INIT loops before PLAY; the run's times (stateStart, doneAt) count from INIT, so PLAY is at
+     *  INIT_TICKS * TICK_S. */
+    static final int INIT_TICKS = 25;
+    static final double PLAY_AT_S = INIT_TICKS * TICK_S;
+    /** The park's reserve: the park leg starts by AUTO_PERIOD_S minus this, match time. SET BY HAND
+     *  (the team, 2026-12-13: "save the last 4 seconds for park"), written out here on purpose. */
+    static final double PARK_RESERVE_S = 4.0;
+    /** TwoTipV2Auto.LAST_FLOWER_TIME_NEEDED_S for a run (through ConfiguredV2Auto), or NaN for the built value. */
+    static double lastFlowerTimeNeededS = Double.NaN;
     static final double PARKED_WITHIN_IN = 2.0;   // SET BY HAND: the follower's end tolerance, with margin
     /** A chained leg is entered at least this fast, in/s. SET BY HAND: well above a stop (2-3 in/s). */
     static final double MIN_CHAIN_SPEED_IN_PER_S = 10.0;
@@ -50,6 +59,85 @@ class V2AutoMatchTest {
      *  2026-12-13: the servos travel about 180 deg in all). Held over the whole auto, not only in the
      *  volleys: a command past it would park the real turret on its stop and swing it at the volley. */
     static final double MAX_VOLLEY_TURRET_DEG = 90.0;
+    /**
+     * The guaranteed park (the team, 2026-12-13): the park leg started by 30 - PARK_RESERVE_S (match
+     * time), the robot got there before the end, it overlaps the loading zone's tape (a frame corner
+     * in the zone) and its frame is clear of the alliance wall at the end.
+     */
+    static void assertGuaranteedPark(Run run, String label) {
+        double parkLeg = run.stateStart("TO_PARK") - PLAY_AT_S;
+        assertTrue(parkLeg <= AUTO_PERIOD_S - PARK_RESERVE_S + 1e-9,
+                String.format(Locale.ROOT, "%s: the park leg started at %.2f s, after the reserve%n%s", label, parkLeg, run.report));
+        assertTrue(run.doneAt() - PLAY_AT_S < AUTO_PERIOD_S, label + ": parked after the end\n" + run.report);
+        double sgn = run.end[0] < 0 ? 1 : -1, c = Math.cos(run.end[2]), s = Math.sin(run.end[2]);
+        int cornersIn = 0;
+        double nearestWall = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY;
+        for (double[] k : new double[][] {{V2AutoPoses.FRONT_IN, 1}, {V2AutoPoses.FRONT_IN, -1},
+                {-V2AutoPoses.BACK_IN, 1}, {-V2AutoPoses.BACK_IN, -1}}) {
+            double l = k[1] * V2AutoPoses.HALF_WIDTH_IN;
+            double cx = sgn * (run.end[0] + k[0] * c - l * s), cy = sgn * (run.end[1] + k[0] * s + l * c);
+            if (inLoadingZone(cx, cy)) cornersIn++;
+            nearestWall = Math.min(nearestWall, cx - V2AutoPoses.LOADING_ZONE_MIN_X);
+            minY = Math.min(minY, cy);
+            maxY = Math.max(maxY, cy);
+        }
+        // Across the zone's south tape line (RED; the right one for a RED human player on the wall),
+        // the team's sketch: part of the robot over the line, the rest outside the zone to the south.
+        assertTrue(minY < V2AutoPoses.LOADING_ZONE_MIN_Y && maxY > V2AutoPoses.LOADING_ZONE_MIN_Y,
+                String.format(Locale.ROOT, "%s: not across the zone's south tape line (y %.1f..%.1f)", label, minY, maxY));
+        assertTrue(cornersIn >= 1, label + ": not on the loading zone's tape, ended at " + java.util.Arrays.toString(run.end));
+        assertTrue(nearestWall >= 0.5, String.format(Locale.ROOT, "%s: %.2f in from the wall at the end (touching loses the point)", label, nearestWall));
+    }
+
+    /** The stuck fail-safe: the robot is held where it is (a defender, a pollen under a wheel) for 3 s
+     *  on its way to flower 0. It gives up the leg within STUCK_S and the margin, skips flower 0, and
+     *  still parks, in time, on the tape. RED and BLUE. */
+    @Test
+    void aStuckRobotGivesUpTheLegAndStillParks() throws IOException {
+        for (Alliance a : Alliance.values()) {
+            // Held through the sim's blocker (after each physics step, before the Pinpoint reads the
+            // chassis): the wheels turn, the robot and its odometry pods do not move.
+            double[][] held = {null};
+            boolean[] holding = {false};
+            Run r = run(a, "stuck", false, (sim, seconds) -> {
+                holding[0] = seconds >= 17.0 && seconds < 20.0;
+                if (holding[0] && held[0] == null) {
+                    held[0] = new double[] {sim.drivePlant.getX(), sim.drivePlant.getY(), sim.drivePlant.getHeading()};
+                    java.util.function.UnaryOperator<double[]> walls = sim.blocker;
+                    sim.blocker = at -> holding[0] ? held[0].clone() : walls == null ? at : walls.apply(at);
+                }
+            });
+            System.out.print("STUCK" + r.report);
+            assertEquals("TO_WEST_FLOWER", r.stateAt(17.0), a + ": held on the way to flower 0\n" + r.report);
+            assertTrue(r.stateStart("TO_PARK") <= 17.0 + 1.6, a + ": gave up the stuck leg within about STUCK_S\n" + r.report);
+            assertTrue(!r.states.contains("BAR_DOWN_WEST"), a + ": went to park, not on to flower 0\n" + r.report);
+            assertGuaranteedPark(r, a + " stuck");
+            com.pedropathing.math.Pose park = AutoPoses.of(a, V2AutoPoses.PARK);
+            assertTrue(Math.hypot(r.end[0] - park.x(), r.end[1] - park.y()) < PARKED_WITHIN_IN, a + ": ended off the park spot\n" + r.report);
+        }
+    }
+
+    /** No time for flower 0 (it needs more than is left before the park's reserve; here because the
+     *  trip is set to need 11 s, with 10.6 s left after tip 2): the robot parks straight after the tip-2
+     *  volley, in time, on the tape. RED and BLUE. */
+    @Test
+    void withNoTimeForTheLastFlowerItParksStraightAfterTip2() throws IOException {
+        lastFlowerTimeNeededS = 11.0;
+        try {
+            for (Alliance a : Alliance.values()) {
+                Run r = run(a, "no-time");
+                System.out.print("NO TIME" + r.report);
+                assertTrue(!r.states.contains("TO_WEST_FLOWER"), a + ": no flower 0\n" + r.report);
+                int shot = r.states.indexOf("SHOOT_FLOWER");
+                assertTrue(shot >= 0 && "TO_PARK".equals(r.states.get(shot + 1)), a + ": parks straight after tip 2\n" + r.report);
+                assertEquals(2, r.match.tips(), a + ": still 2 tips\n" + r.report);
+                assertGuaranteedPark(r, a + " no time");
+            }
+        } finally {
+            lastFlowerTimeNeededS = Double.NaN;
+        }
+    }
+
     /** Launches (first, last; 1 = the match's first) a run forces to miss, or null. */
     static int[] forcedMisses = null;
 
@@ -205,6 +293,7 @@ class V2AutoMatchTest {
                 if (inLoadingZone(sgn * (run.end[0] + k[0] * c - l * s), sgn * (run.end[1] + k[0] * s + l * c))) cornersIn++;
             }
             assertTrue(cornersIn >= 1, "no part of the robot in the loading zone, ended at " + java.util.Arrays.toString(run.end));
+            assertGuaranteedPark(run, run == red ? "RED" : "BLUE");
             assertTrue(!inLoadingZone(sgn * run.end[0], sgn * run.end[1]), "parked too far in: the centre is in the loading zone");
             // Facing across toward the hive (east for RED, west for BLUE), within 10 deg.
             double toHiveSide = run == red ? 0.0 : Math.PI;
@@ -345,11 +434,12 @@ class V2AutoMatchTest {
             out.println("t,x,y,h,turretDeg,barPos,gateOpen,shooterRpm,held,scored,tips,upNorth,state,pollen");
             OpMode.blackboard.clear();
             OpMode.blackboard.put("biohors.alliance", alliance.name());
-            OpModeRunner.forTeamClass(TwoTipV2Auto.class, sim.hardwareMap)
+            if (!Double.isNaN(lastFlowerTimeNeededS)) OpMode.blackboard.put(ConfiguredV2Auto.LAST_FLOWER_TIME_NEEDED, lastFlowerTimeNeededS);
+            OpModeRunner.forTeamClass(Double.isNaN(lastFlowerTimeNeededS) ? TwoTipV2Auto.class : ConfiguredV2Auto.class, sim.hardwareMap)
                     .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                     .keepBlackboard(true)
                     .tickSeconds(TICK_S)
-                    .initLoopTicks(25)
+                    .initLoopTicks(INIT_TICKS)
                     .activeTicks(ACTIVE_TICKS)
                     .eachTick(dt -> {
                         perturb.accept(sim, time[0]);
