@@ -190,8 +190,9 @@ public final class ZenithSubsystems {
 
         public void spinUp() {
             if (halted.getAsBoolean()) return;
-            // The auto's speed for its scoring spots (MechanismConstants.AUTO_POLLEN_RPM), not teleop's.
-            robot.pollenShooter.setTargetRpm(org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.AUTO_POLLEN_RPM);
+            // Auto fires at the SAME speed as TeleOp: POLLEN_SHOOTER.targetRpm is the one place
+            // that speed lives (3050 rpm today; auto had its own 3100 until 2026-12-12).
+            robot.pollenShooter.setTargetRpm(org.firstinspires.ftc.teamcode.subsystems.MechanismConstants.POLLEN_SHOOTER.targetRpm);
             robot.pollenShooter.setShooterOn(true);
         }
 
