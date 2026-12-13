@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import org.firstinspires.ftc.teamcode.teleop.VolleySequence;
 import com.bylazar.configurables.annotations.Configurable;
 
 import com.pedropathing.algorithm.ForesightConfig;
@@ -479,6 +480,10 @@ public class TwoTipV2Auto extends LinearOpMode {
         boolean shooting = state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
                 || state == State.SHOOT_ASSURANCE;
         if (shooting && !volleyDone) volley(pose);
+        // Teleop's volley boost: each pollen after the first leaves with more flywheel behind it, so the
+        // last one is not short (the team, 2026-12-13).
+        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM
+                + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(volleyTimer.seconds()) : 0.0));
         if (robot.flowerBar != null) robot.flowerBar.update();   // Panels edits apply within a loop
         if (state != State.DONE) {
             if (firing) {

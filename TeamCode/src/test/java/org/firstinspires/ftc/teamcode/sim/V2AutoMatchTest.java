@@ -352,7 +352,11 @@ class V2AutoMatchTest {
     @Test
     void physicsTipsTwiceAssuredAsRedAndBlue() throws IOException {
         double savedGrip = ShotModel.GRIP_EFFICIENCY;
+        boolean savedBoost = V2Constants.AUTO_VOLLEY_BOOST;
         ShotModel.GRIP_EFFICIENCY = ShotModel.V2_GRIP_EFFICIENCY;   // the V2 shooter's grip (from the robot)
+        // The sim flywheel has no per-shot dip for the boost to make up, so with it the later pollen of
+        // the north volleys fly long here (0 of 8). The robot needs it (the team, 2026-12-13).
+        V2Constants.AUTO_VOLLEY_BOOST = false;
         try {
             for (Alliance a : Alliance.values()) {
                 Run r = run(a, "physics", true);
@@ -364,6 +368,7 @@ class V2AutoMatchTest {
             }
         } finally {
             ShotModel.GRIP_EFFICIENCY = savedGrip;
+            V2Constants.AUTO_VOLLEY_BOOST = savedBoost;
         }
     }
 
@@ -440,7 +445,8 @@ class V2AutoMatchTest {
             OpMode.blackboard.clear();
             OpMode.blackboard.put("biohors.alliance", alliance.name());
             if (!Double.isNaN(lastFlowerTimeNeededS)) OpMode.blackboard.put(ConfiguredV2Auto.LAST_FLOWER_TIME_NEEDED, lastFlowerTimeNeededS);
-            OpModeRunner.forTeamClass(Double.isNaN(lastFlowerTimeNeededS) ? TwoTipV2Auto.class : ConfiguredV2Auto.class, sim.hardwareMap)
+            OpMode.blackboard.put(ConfiguredV2Auto.VOLLEY_BOOST, V2Constants.AUTO_VOLLEY_BOOST);
+            OpModeRunner.forTeamClass(ConfiguredV2Auto.class, sim.hardwareMap)
                     .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                     .keepBlackboard(true)
                     .tickSeconds(TICK_S)

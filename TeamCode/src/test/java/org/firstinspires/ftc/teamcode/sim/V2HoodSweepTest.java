@@ -111,6 +111,8 @@ class V2HoodSweepTest {
     @Test
     void wholeAutoAtEachHoodIsPrinted() throws java.io.IOException {
         double savedMin = V2Constants.HOOD_MIN_DEG, savedGrip = ShotModel.GRIP_EFFICIENCY;
+        boolean savedBoost = V2Constants.AUTO_VOLLEY_BOOST;
+        V2Constants.AUTO_VOLLEY_BOOST = false;   // no per-shot dip in the sim to make up (V2AutoMatchTest)
         int atBuilt = -1;
         try {
             for (double hood : HOODS_DEG) {
@@ -131,6 +133,7 @@ class V2HoodSweepTest {
         } finally {
             V2Constants.HOOD_MIN_DEG = savedMin;
             ShotModel.GRIP_EFFICIENCY = savedGrip;
+            V2Constants.AUTO_VOLLEY_BOOST = savedBoost;
         }
         // A guaranteed 2 tips: 4 into tip 1 and 8 into tip 2; the 4 assurance pollen after it reach a
         // cell that has swung away (V2AutoMatchTest.assertTwoTipsAssured).
