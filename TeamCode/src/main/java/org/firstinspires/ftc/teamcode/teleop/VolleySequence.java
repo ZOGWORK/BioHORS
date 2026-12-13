@@ -24,7 +24,10 @@ import java.util.function.Supplier;
  *   <li>SPIN_UP: shooters on, waiting for every healthy shooter to reach its target. Not ready
  *       within SPINUP_TIMEOUT_S: it fires anyway (an untuned shooter may never sit inside its
  *       tolerance, and a press that silently did nothing looked broken).</li>
- *   <li>FIRE: gates requested for FIRE_WINDOW_S, then back to IDLE.</li>
+ *   <li>FIRE: gates requested for FIRE_WINDOW_S, then back to IDLE. With speed-gated feeding
+ *       (the three-argument update, GatedFeeder.TELEOP_ENABLED: V2 TeleOp) the gate is open
+ *       instead until GatedFeeder has fed its pollen one at a time, each once the flywheel is back
+ *       near its target; requestsFeed() says when the transfer may push.</li>
  * </ul>
  */
 @Configurable
@@ -55,6 +58,8 @@ public class VolleySequence {
     public static double BOOST_MAX_RPM = 200.0;
 
     private final ElapsedTime timer;
+    private final GatedFeeder feeder;
+    private boolean gated = false;
     private Phase phase = Phase.IDLE;
     private boolean firedAtSpeed = false;
 
@@ -65,12 +70,40 @@ public class VolleySequence {
     /** With a timer factory (tests pass a simulated clock). */
     public VolleySequence(Supplier<ElapsedTime> timers) {
         this.timer = timers.get();
+        this.feeder = new GatedFeeder(timers);
     }
 
     /** A Y press: starts the volley when idle, cancels it when running. */
     public void press() {
         phase = phase == Phase.IDLE ? Phase.SPIN_UP : Phase.IDLE;
         timer.reset();
+        feeder.cancel();
+    }
+
+    /**
+     * Once per loop, after the shooter loops have run, with speed-gated feeding when
+     * GatedFeeder.TELEOP_ENABLED (V2 TeleOp): the fire window lasts until the feeder is done.
+     *
+     * @param shootersReady the shooter is at its target
+     * @param measuredRpm   the shooter's measured speed
+     * @param targetRpm     its target (without boostRpm, which is 0 while gated)
+     */
+    public void update(boolean shootersReady, double measuredRpm, double targetRpm) {
+        if (phase == Phase.SPIN_UP) {
+            gated = GatedFeeder.TELEOP_ENABLED;
+            update(shootersReady);
+            if (phase == Phase.FIRE && gated) feeder.start(measuredRpm);
+            return;
+        }
+        if (phase == Phase.FIRE && gated) {
+            feeder.update(measuredRpm, targetRpm);
+            if (feeder.done()) {
+                phase = Phase.IDLE;
+                feeder.cancel();
+            }
+            return;
+        }
+        update(shootersReady);
     }
 
     /**
@@ -103,6 +136,27 @@ public class VolleySequence {
         return running();
     }
 
+    /** The transfer (and intake) may push now: the whole fire window, or with gated feeding only
+     *  its pushes. */
+    public boolean requestsFeed() {
+        return phase == Phase.FIRE && (!gated || feeder.feeding());
+    }
+
+    /** True while gated feeding is holding the transfer for the flywheel's speed. */
+    public boolean waitingForSpeed() {
+        return phase == Phase.FIRE && gated && feeder.waitingForSpeed();
+    }
+
+    /** The gated feeder (for its log: ball index, feed rpm, timeouts). */
+    public GatedFeeder feeder() {
+        return feeder;
+    }
+
+    /** True if the running (or last) volley feeds gated. */
+    public boolean gated() {
+        return gated;
+    }
+
     /** In the fire window of a volley that started with the shooters at speed (not on the spin-up
      *  timeout): its shots pull the speed down and the boost steps the target up, and it is still
      *  the volley working, so the teleop keeps READY for it. */
@@ -112,7 +166,9 @@ public class VolleySequence {
 
     /** Rpm to add to the shooter's target now: one step a pollen through the fire window, 0 otherwise. */
     public double boostRpm() {
-        if (phase != Phase.FIRE || !(BOOST_SHOT_SPACING_S > 0)) return 0.0;
+        // Not with gated feeding: each pollen then waits for the plain target and leaves at it, so
+        // a boost would only make the later ones faster than the first, and wait longer for it.
+        if (phase != Phase.FIRE || gated || !(BOOST_SHOT_SPACING_S > 0)) return 0.0;
         double shotsBefore = Math.floor(timer.seconds() / BOOST_SHOT_SPACING_S + 1e-6);
         return Math.max(0.0, Math.min(BOOST_MAX_RPM, BOOST_RPM_PER_SHOT * shotsBefore));
     }
