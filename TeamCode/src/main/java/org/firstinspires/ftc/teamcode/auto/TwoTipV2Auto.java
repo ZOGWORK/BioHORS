@@ -355,7 +355,7 @@ public class TwoTipV2Auto extends LinearOpMode {
         if (shooting && !volleyDone) volley(pose);
         if (state != State.DONE) {
             if (firing) {
-                robot.intake.setPower(IntakeController.INTAKE_POWER);
+                robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);
                 robot.transfer.feed();
             } else {
                 // The intake runs all AUTO: pollen come in at every pickup and stack against the gate.
