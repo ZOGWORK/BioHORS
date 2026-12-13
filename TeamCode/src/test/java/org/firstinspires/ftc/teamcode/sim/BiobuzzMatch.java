@@ -339,6 +339,17 @@ public final class BiobuzzMatch {
      * Launches become real balls in SimLoop's physics (see the class comment). Call before the
      * first step.
      */
+    private int forcedMissFirst = Integer.MAX_VALUE, forcedMissLast = Integer.MIN_VALUE;
+
+    /** Rule mode only: launches number first..last (1 = the first of the match) miss, whatever their
+     *  aim, as shots that fall short on the real field. For testing what a route does when some
+     *  pollen do not land. */
+    public BiobuzzMatch missLaunches(int first, int last) {
+        forcedMissFirst = first;
+        forcedMissLast = last;
+        return this;
+    }
+
     public BiobuzzMatch usePhysics() {
         // Capacity: the hopper's 4, or more for a demo that starts with more aboard.
         world = new GamePieceTracker(Math.max(HOPPER_CAPACITY, held), BiobuzzPhysicsWorld.world(field));
@@ -509,6 +520,12 @@ public final class BiobuzzMatch {
                     int id = world.nextHeldPieceId();
                     world.launch(id, "shot", l[0], l[1], l[2], l[3], l[4], l[5]);
                     shots.add(new double[] {id, time, 0});
+                } else if (launched >= forcedMissFirst && launched <= forcedMissLast) {
+                    // A test's forced miss (missLaunches): a shot that would have scored falls short.
+                    missed++;
+                    balls.add(Ball.loose(x, y, LAUNCH_HEIGHT_IN, MISS_SPEED_IN_PER_S * Math.cos(h),
+                            MISS_SPEED_IN_PER_S * Math.sin(h), MISS_RISE_IN_PER_S));
+                    missLog.add(String.format(java.util.Locale.ROOT, "t=%.2f launch %d forced to miss", time, launched));
                 } else if (launchIsLegal(x, y, sim.aimHeading(h))) {
                     // On its way to the up cell; it counts when it lands (landed(), FLIGHT_S later).
                     int up = upIsNorth ? 1 : 0;

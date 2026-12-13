@@ -46,9 +46,51 @@ class V2AutoMatchTest {
     static final double PARKED_WITHIN_IN = 2.0;   // SET BY HAND: the follower's end tolerance, with margin
     /** A chained leg is entered at least this fast, in/s. SET BY HAND: well above a stop (2-3 in/s). */
     static final double MIN_CHAIN_SPEED_IN_PER_S = 10.0;
-    /** The turret's reach on the robot, either way from forward, degrees, with 5 deg spare. SET BY
-     *  HAND (the team, 2026-12-12: it does not get much past 90 deg right). */
-    static final double MAX_VOLLEY_TURRET_DEG = 95.0;
+    /** The turret's reach on the robot, either way from forward, degrees. MEASURED (the team,
+     *  2026-12-13: the servos travel about 180 deg in all). Held over the whole auto, not only in the
+     *  volleys: a command past it would park the real turret on its stop and swing it at the volley. */
+    static final double MAX_VOLLEY_TURRET_DEG = 90.0;
+    /** Launches (first, last; 1 = the match's first) a run forces to miss, or null. */
+    static int[] forcedMisses = null;
+
+    /**
+     * A guaranteed 2 tips (the team, 2026-12-13): the 4 preloads tip the first cell (it needs 3), and
+     * the 12 after them all go at the second (it needs 8), the last 4 as the assurance shot. When all 8
+     * land, tip 2 comes at the 8th and the 4 assurance pollen arrive at a cell that has swung away: the
+     * sim counts them missed, all at or after the assurance volley.
+     */
+    static void assertTwoTipsAssured(Run run, String label) {
+        assertEquals(2, run.match.tips(), label + " tips\n" + run.report);
+        assertEquals(16, run.match.launched(), label + " launched\n" + run.report);
+        assertEquals(12, run.match.scored(), label + ": 4 into tip 1, 8 into tip 2\n" + run.report);
+        assertEquals(4, run.match.missed(), label + ": only the 4 assurance pollen, after tip 2\n" + run.report);
+        double assuranceAt = run.stateStart("SHOOT_ASSURANCE");
+        for (String miss : run.match.missLog()) {
+            double t = Double.parseDouble(miss.substring(2, miss.indexOf(' ')));
+            assertTrue(t >= assuranceAt, label + ": a miss before the assurance volley: " + miss + "\n" + run.report);
+        }
+        assertTrue(run.match.tipTimes().get(1) < assuranceAt, label + ": tip 2 before the assurance\n" + run.report);
+        assertTrue(run.maxTurretDeg <= MAX_VOLLEY_TURRET_DEG,
+                String.format(Locale.ROOT, "%s: turret at %.1f deg%n%s", label, run.maxTurretDeg, run.report));
+    }
+
+    /** The assurance shot doing its job: two of the flower volley's pollen fall short (launches 11
+     *  and 12), so tip 2 is still 2 short after it, and the assurance volley tips it. RED and BLUE. */
+    @Test
+    void theAssuranceShotTipsTheSecondCellWhenTwoOfItsEightMiss() throws IOException {
+        forcedMisses = new int[] {11, 12};
+        try {
+            for (Alliance a : Alliance.values()) {
+                Run r = run(a, "two-short");
+                System.out.print("TWO SHORT" + r.report);
+                assertEquals(2, r.match.tips(), a + " tips with 2 of the 8 short\n" + r.report);
+                assertTrue(r.match.tipTimes().get(1) >= r.stateStart("SHOOT_ASSURANCE"),
+                        a + ": tip 2 came from the assurance volley\n" + r.report);
+            }
+        } finally {
+            forcedMisses = null;
+        }
+    }
     /** After the park leg ends the robot settles within this, inches. SET BY HAND: without the park braking it was 9.1. */
     static final double MAX_MOVE_AFTER_PARK_IN = 2.5;
     /** V2's flower mech is V1's (its servos sit where V1's did, CAD): frame front, bar tip, inches. */
@@ -77,6 +119,8 @@ class V2AutoMatchTest {
         /** The turret's largest angle, either way, while the gate was commanded open, degrees (a
          *  volley opens the gate only once the turret is on its command). */
         double maxVolleyTurretDeg;
+        /** The turret's largest angle, either way, over the whole auto, degrees. */
+        double maxTurretDeg;
         /** How far west (RED; mirrored for BLUE) the drive centre got in the garden sweep, inches. */
         double minSweepX = Double.NaN;
         /** The first few green ticks outside a SHOOT_* state, for the failure message. */
@@ -87,6 +131,12 @@ class V2AutoMatchTest {
         double speedEntering(String state) {
             int i = states.indexOf(state);
             return i < 0 ? Double.NaN : stateStartSpeeds.get(i);
+        }
+
+        /** When a state was first entered, seconds; NaN if it never ran. */
+        double stateStart(String state) {
+            int k = states.indexOf(state);
+            return k < 0 ? Double.NaN : stateStarts.get(k);
         }
 
         double doneAt() {
@@ -126,14 +176,14 @@ class V2AutoMatchTest {
     }
 
     @Test
-    void scoresSixteenAndTipsTwiceAsRedAndBlue() throws IOException {
+    void tipsTwiceAssuredAsRedAndBlue() throws IOException {
         Run red1 = run(Alliance.RED, "run1");
         Run red = run(Alliance.RED, "");
         Run blue = run(Alliance.BLUE, "");
         System.out.print(red.report + blue.report);
 
-        assertEquals(16, red.match.scored(), "RED pollen scored\n" + red.report);
-        assertEquals(2, red.match.tips(), "RED tips\n" + red.report);
+        assertTwoTipsAssured(red, "RED");
+        assertTwoTipsAssured(blue, "BLUE");
         for (double t : red.match.tipTimes()) {
             assertTrue(t + 4.0 <= 38.0, "tip at " + t + " s completes after TELEOP starts");
         }
@@ -170,7 +220,7 @@ class V2AutoMatchTest {
                     + run.match.barUpIntoFlower());
             assertTrue(run.unintendedContacts().isEmpty(), "contact: " + run.unintendedContacts() + "\n" + run.report);
             assertTrue(run.gardenWallContacts() > 0, "the garden sweep rides the south wall (pressed flat)\n" + run.report);
-            assertEquals(0, run.match.missed(), "missed shots: " + run.match.missLog() + "\n" + run.report);
+
             // Smooth driving: the chained legs flow into each other instead of stopping (unchained,
             // the robot was down to 2-3 in/s at each), and the park leg stops on the spot instead
             // of overshooting and backing up (without the park braking it moved 9.1 in after arriving).
@@ -206,7 +256,7 @@ class V2AutoMatchTest {
      * for AdvantageScope (Robot_BioHORS_V2 model). At V1's 3100 rpm every shot overshoots (0 of 16).
      */
     @Test
-    void physicsScoresSixteenAndTipsTwiceAsRedAndBlue() throws IOException {
+    void physicsTipsTwiceAssuredAsRedAndBlue() throws IOException {
         double savedGrip = ShotModel.GRIP_EFFICIENCY;
         ShotModel.GRIP_EFFICIENCY = ShotModel.V2_GRIP_EFFICIENCY;   // the V2 shooter's grip (from the robot)
         try {
@@ -215,9 +265,7 @@ class V2AutoMatchTest {
                 System.out.print("PHYSICS" + r.report);
                 assertTrue(r.match.physics());
                 assertEquals(0, r.whiteFlashes, a + " physics: no white shooting flashes");
-                assertEquals(16, r.match.scored(), a + " physics: scored" + r.report);
-                assertEquals(0, r.match.missed(), a + " physics: missed " + r.match.missLog());
-                assertEquals(2, r.match.tips(), a + " physics: tips" + r.report);
+                assertTwoTipsAssured(r, a + " physics");
                 assertTrue(r.unintendedContacts().isEmpty(), a + " physics contact: " + r.unintendedContacts());
             }
         } finally {
@@ -278,6 +326,7 @@ class V2AutoMatchTest {
                 .scoringSpot(pose -> V2ShootingZone.inAnyZone(alliance, pose))
                 .flowerPickups(pickups);
         if (physics) match.usePhysics();
+        if (forcedMisses != null) match.missLaunches(forcedMisses[0], forcedMisses[1]);
         com.pedropathing.math.Pose start = AutoPoses.of(alliance, V2AutoPoses.START);
         sim.placeAt(start.x(), start.y(), start.heading());
 
@@ -330,6 +379,7 @@ class V2AutoMatchTest {
                             double wx = alliance == Alliance.RED ? sim.drivePlant.getX() : -sim.drivePlant.getX();
                             r.minSweepX = Double.isNaN(r.minSweepX) ? wx : Math.min(r.minSweepX, wx);
                         }
+                        r.maxTurretDeg = Math.max(r.maxTurretDeg, Math.abs(sim.turretDeg()));
                         if (sim.gateCommandedOpen()) r.maxVolleyTurretDeg = Math.max(r.maxVolleyTurretDeg, Math.abs(sim.turretDeg()));
                         if (s != null && (r.states.isEmpty() || !r.states.get(r.states.size() - 1).equals(s))) {
                             r.states.add((String) s);
@@ -363,7 +413,8 @@ class V2AutoMatchTest {
                 "  scored %d (missed %d, launched %d, collected %d), tips %d at %s, held at end %d%n",
                 match.scored(), match.missed(), match.launched(), match.collected(), match.tips(), match.tipTimes(),
                 match.held()));
-        rep.append(String.format(Locale.ROOT, "  turret at most %.1f deg in a volley; garden sweep reached x %.1f%n", r.maxVolleyTurretDeg, r.minSweepX));
+        rep.append(String.format(Locale.ROOT, "  turret at most %.1f deg in a volley, %.1f deg over the whole auto; garden sweep reached x %.1f%n",
+                r.maxVolleyTurretDeg, r.maxTurretDeg, r.minSweepX));
         rep.append(String.format(Locale.ROOT, "  strafe %.0f %% of %.0f in driven; ended at (%.1f, %.1f, %.0f deg)%n",
                 100 * match.strafeFraction(), match.drivenIn(), r.end[0], r.end[1], Math.toDegrees(r.end[2])));
         rep.append("  contacts: ").append(match.contacts()).append('\n');
