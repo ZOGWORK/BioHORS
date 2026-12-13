@@ -50,7 +50,8 @@ import java.util.Locale;
  *                           the turret on target.
  *   Y ..................... VOLLEY (VolleySequence, as V1): shooter at full speed, and once it is
  *                           there (or after VolleySequence.SPINUP_TIMEOUT_S) the gate opens and the
- *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S, then it
+ *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S (the target
+ *                           climbing by VolleySequence.BOOST_RPM_PER_S, so the last is not short), then it
  *                           closes. Y again cancels.
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
@@ -511,7 +512,9 @@ public class V2TeleOp extends LinearOpMode {
             // else with pollen aboard or a volley -----
             boolean fullSpeed = V2Constants.SHOOTER_ALWAYS_FULL || firing || volley.running()
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
-            robot.shooter.setTargetRpm(fullSpeed ? fullRpm : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
+            // A volley's later pollen get a little more speed (VolleySequence.boostRpm), so the 4th
+            // of a rapid fire is not short.
+            robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm() : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
@@ -632,6 +635,7 @@ public class V2TeleOp extends LinearOpMode {
             RlogTelemetry.record("Turret/nudgeDeg", nudgeDeg);
             RlogTelemetry.record("Teleop/manual", manual);
             RlogTelemetry.record("Shooter/fullSpeed", fullSpeed);
+            RlogTelemetry.record("Shooter/volleyBoostRpm", volley.boostRpm());
             RlogTelemetry.record("Shot/ready", ready);
             RlogTelemetry.record("Shot/cell", alliance + " " + cell);
             RlogTelemetry.record("Robot/loopMs", dt * 1000.0);

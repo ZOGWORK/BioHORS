@@ -40,6 +40,16 @@ public class VolleySequence {
      *  sequence was 1050 ms, from a flywheel that was already spinning). */
     public static double FIRE_WINDOW_S = 1.8;
 
+    /** During the fire window the shooter's target climbs this many rpm a second, so the later
+     *  pollen of a rapid-fire 4 leave as fast as the first: each shot takes speed out of the
+     *  flywheel and it has not all come back by the 4th. SET BY HAND (the team, 2026-12-12: "it'll
+     *  do 3 of them, but the last ball needs a little bit more power", it hits the bottom of the
+     *  rim). The size is PLACEHOLDER: +150 rpm by the 4th pollen (1.2 s in at the auto's 0.4 s
+     *  cadence); tune it live in Panels. 0 turns it off. */
+    public static double BOOST_RPM_PER_S = 125.0;
+    /** The climb stops here, rpm. PLACEHOLDER. */
+    public static double BOOST_MAX_RPM = 200.0;
+
     private final ElapsedTime timer;
     private Phase phase = Phase.IDLE;
 
@@ -85,6 +95,12 @@ public class VolleySequence {
     /** The shooters are on for the volley (on top of whatever else has them on). */
     public boolean wantsShooters() {
         return running();
+    }
+
+    /** Rpm to add to the shooter's target now: climbs through the fire window, 0 otherwise. */
+    public double boostRpm() {
+        if (phase != Phase.FIRE) return 0.0;
+        return Math.max(0.0, Math.min(BOOST_MAX_RPM, BOOST_RPM_PER_S * timer.seconds()));
     }
 
     /** The volley's own gate request, ORed with the driver's B request. */
