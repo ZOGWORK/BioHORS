@@ -162,7 +162,10 @@ public class TwoTipV2Auto extends LinearOpMode {
         RlogTelemetry.start("TwoTipV2Auto", matchTimer::seconds);
         com.qualcomm.robotcore.util.ElapsedTime logLoop = new com.qualcomm.robotcore.util.ElapsedTime();
         double flywheelSpinRad = 0.0;
-        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM);
+        // Auto fires at the SAME speed as TeleOp shooting: MechanismConstants.V2_SHOOTER.targetRpm
+        // (3150 rpm today) is the one place that speed lives, so changing TeleOp's speed in
+        // Panels/constants changes auto's too. There is no separate auto rpm anymore.
+        robot.shooter.setTargetRpm(MechanismConstants.V2_SHOOTER.targetRpm);
         robot.shooter.setShooterOn(true);
         enter(State.SHOOT_PRELOADS);
         while (opModeIsActive()) {
