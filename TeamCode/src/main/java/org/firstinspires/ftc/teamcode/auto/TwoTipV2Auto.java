@@ -50,6 +50,8 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     /** Where the current state is published for the sim tests and telemetry. */
     public static final String STATE_KEY = "biohors.v2auto.state";
+    /** Where the reason for an early park is published ("" on the planned route). */
+    public static final String PARK_REASON_KEY = "biohors.v2auto.parkReason";
 
     public static double DRIVE_SPEED = 1.0;          // SET FROM SIM: the long legs at full speed
     public static double LANE_SPEED = 0.85;          // SET FROM SIM: up the lane west of the hive
@@ -296,7 +298,10 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case SHOOT_FLOWER:
                 // Flower 0 only with time to collect it and still park in the reserve; else park now.
-                if (volleyDone) enter(untilPark() >= LAST_FLOWER_TIME_NEEDED_S ? State.TO_WEST_FLOWER : State.TO_PARK);
+                if (volleyDone) {
+                    if (untilPark() >= LAST_FLOWER_TIME_NEEDED_S) enter(State.TO_WEST_FLOWER);
+                    else abandonToPark("no time for flower 0");
+                }
                 break;
             case SHOOT_ASSURANCE:
                 if (volleyDone) enter(State.TO_PARK);
@@ -321,14 +326,15 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case WAIT_FLOWER:
                 if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
-                    if (untilPark() < FLOWER_VOLLEY_TIME_NEEDED_S) enter(State.TO_PARK);
+                    if (untilPark() < FLOWER_VOLLEY_TIME_NEEDED_S) abandonToPark("no time for tip 2's volley");
                     else next();
                 }
                 break;
             case WAIT_WEST:
                 // The assurance volley only with time for it before the reserve; else park with them aboard.
                 if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
-                    enter(untilPark() >= ASSURANCE_TIME_NEEDED_S ? State.TO_ASSURANCE : State.TO_PARK);
+                    if (untilPark() >= ASSURANCE_TIME_NEEDED_S) enter(State.TO_ASSURANCE);
+                    else abandonToPark("no time for the assurance volley");
                 }
                 break;
             case SWEEP_GARDEN:
@@ -631,6 +637,7 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     private void publish() {
         blackboard.put(STATE_KEY, state.name());
+        blackboard.put(PARK_REASON_KEY, parkReason);
     }
 
     // ------------------------------------------------------------------ for tests

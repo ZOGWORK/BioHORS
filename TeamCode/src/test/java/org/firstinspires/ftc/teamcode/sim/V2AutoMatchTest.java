@@ -112,6 +112,8 @@ class V2AutoMatchTest {
             assertTrue(r.stateStart("TO_PARK") <= 17.0 + 1.6, a + ": gave up the stuck leg within about STUCK_S\n" + r.report);
             assertTrue(!r.states.contains("BAR_DOWN_WEST"), a + ": went to park, not on to flower 0\n" + r.report);
             assertGuaranteedPark(r, a + " stuck");
+            Object reason = OpMode.blackboard.get(TwoTipV2Auto.PARK_REASON_KEY);
+            assertTrue(reason instanceof String && ((String) reason).startsWith("stuck"), a + ": the park reason is published: " + reason);
             com.pedropathing.math.Pose park = AutoPoses.of(a, V2AutoPoses.PARK);
             assertTrue(Math.hypot(r.end[0] - park.x(), r.end[1] - park.y()) < PARKED_WITHIN_IN, a + ": ended off the park spot\n" + r.report);
         }
@@ -132,6 +134,9 @@ class V2AutoMatchTest {
                 assertTrue(shot >= 0 && "TO_PARK".equals(r.states.get(shot + 1)), a + ": parks straight after tip 2\n" + r.report);
                 assertEquals(2, r.match.tips(), a + ": still 2 tips\n" + r.report);
                 assertGuaranteedPark(r, a + " no time");
+                Object reason = OpMode.blackboard.get(TwoTipV2Auto.PARK_REASON_KEY);
+                assertTrue(reason instanceof String && ((String) reason).startsWith("no time for flower 0"),
+                        a + ": the park reason is published: " + reason);
             }
         } finally {
             lastFlowerTimeNeededS = Double.NaN;
