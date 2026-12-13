@@ -46,6 +46,9 @@ class V2AutoMatchTest {
     static final double PARKED_WITHIN_IN = 2.0;   // SET BY HAND: the follower's end tolerance, with margin
     /** A chained leg is entered at least this fast, in/s. SET BY HAND: well above a stop (2-3 in/s). */
     static final double MIN_CHAIN_SPEED_IN_PER_S = 10.0;
+    /** The turret's reach on the robot, either way from forward, degrees, with 5 deg spare. SET BY
+     *  HAND (the team, 2026-12-12: it does not get much past 90 deg right). */
+    static final double MAX_VOLLEY_TURRET_DEG = 95.0;
     /** After the park leg ends the robot settles within this, inches. SET BY HAND: without the park braking it was 9.1. */
     static final double MAX_MOVE_AFTER_PARK_IN = 2.5;
     /** V2's flower mech is V1's (its servos sit where V1's did, CAD): frame front, bar tip, inches. */
@@ -71,6 +74,11 @@ class V2AutoMatchTest {
          *  spots, collecting, parked), ticks the gate was open (a volley firing) without green, and
          *  ticks green at all. */
         int greenOutsideShooting, firingNotGreen, greenTicks;
+        /** The turret's largest angle, either way, while the gate was commanded open, degrees (a
+         *  volley opens the gate only once the turret is on its command). */
+        double maxVolleyTurretDeg;
+        /** How far west (RED; mirrored for BLUE) the drive centre got in the garden sweep, inches. */
+        double minSweepX = Double.NaN;
         /** The first few green ticks outside a SHOOT_* state, for the failure message. */
         StringBuilder greenOutsideLog = new StringBuilder();
         double[] end;
@@ -177,6 +185,10 @@ class V2AutoMatchTest {
             // and seen at all. (The old full-hopper green was on for most of the drives.)
             assertEquals(0, run.greenOutsideShooting, "green outside a SHOOT_ state:" + run.greenOutsideLog + "\n" + run.report);
             assertEquals(0, run.firingNotGreen, "the gate open (firing) without green\n" + run.report);
+            // The team, 2026-12-12: on the robot the turret does not get much past 90 deg either way,
+            // so every auto volley is fired with the turret within 95 deg of forward.
+            assertTrue(run.maxVolleyTurretDeg <= MAX_VOLLEY_TURRET_DEG,
+                    String.format(Locale.ROOT, "turret at %.1f deg in a volley%n%s", run.maxVolleyTurretDeg, run.report));
             assertTrue(run.greenTicks > 0, "never green: no volley was ready\n" + run.report);
         }
 
@@ -314,6 +326,11 @@ class V2AutoMatchTest {
                             r.greenOutsideLog.append(String.format(Locale.ROOT, " %s@%.2fs", s, time[0]));
                         }
                         if (sim.gateCommandedOpen() && !green) r.firingNotGreen++;
+                        if ("SWEEP_GARDEN".equals(s) || "TURN_OUT".equals(s)) {
+                            double wx = alliance == Alliance.RED ? sim.drivePlant.getX() : -sim.drivePlant.getX();
+                            r.minSweepX = Double.isNaN(r.minSweepX) ? wx : Math.min(r.minSweepX, wx);
+                        }
+                        if (sim.gateCommandedOpen()) r.maxVolleyTurretDeg = Math.max(r.maxVolleyTurretDeg, Math.abs(sim.turretDeg()));
                         if (s != null && (r.states.isEmpty() || !r.states.get(r.states.size() - 1).equals(s))) {
                             r.states.add((String) s);
                             r.stateStarts.add(time[0]);
@@ -346,6 +363,7 @@ class V2AutoMatchTest {
                 "  scored %d (missed %d, launched %d, collected %d), tips %d at %s, held at end %d%n",
                 match.scored(), match.missed(), match.launched(), match.collected(), match.tips(), match.tipTimes(),
                 match.held()));
+        rep.append(String.format(Locale.ROOT, "  turret at most %.1f deg in a volley; garden sweep reached x %.1f%n", r.maxVolleyTurretDeg, r.minSweepX));
         rep.append(String.format(Locale.ROOT, "  strafe %.0f %% of %.0f in driven; ended at (%.1f, %.1f, %.0f deg)%n",
                 100 * match.strafeFraction(), match.drivenIn(), r.end[0], r.end[1], Math.toDegrees(r.end[2])));
         rep.append("  contacts: ").append(match.contacts()).append('\n');

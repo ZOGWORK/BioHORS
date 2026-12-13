@@ -67,6 +67,10 @@ public class TwoTipV2Auto extends LinearOpMode {
     /** ... or after this long in the sweep, whichever comes first. SET BY HAND (2026-12-12): the
      *  sweep takes about 1.1 s in sim; a stuck ride must not eat the match. */
     public static double SWEEP_TIMEOUT_S = 3.0;
+    /** The turn in place at the north spot is done within this, degrees. SET FROM SIM. */
+    public static double TURN_DONE_DEG = 3.0;
+    /** ... or after this long, seconds. SET FROM SIM: a turn that will not settle must not eat the match. */
+    public static double TURN_TIMEOUT_S = 1.5;
     public static double VOLLEY_WAIT_S = 2.0;        // PLACEHOLDER: a volley not ready this long is skipped
     public static double BAR_DROP_S = MechanismConstants.FLOWER_BAR_DROP_S;
     /** Running late: reaching the second north volley after this (s from PLAY) skips it and parks. SET FROM SIM. */
@@ -87,12 +91,12 @@ public class TwoTipV2Auto extends LinearOpMode {
         TO_GARDEN,          // curve west off the start onto the garden lane
         SWEEP_GARDEN,       // west along the row, side on the wall, intake on: 4 pollen
         TURN_OUT,           // up off the corner, turning from west to north
-        TO_NORTH,           // head on up the lane, arriving lined up square in front of flower 1
-        SHOOT_GARDEN,       // 4 into the north cell, the turret turned back to the cell behind
-        TO_FLOWER,          // bar down where it stands
+        TO_NORTH,           // head on up the lane, arriving in front of flower 1 facing east (90 right of it)
+        SHOOT_GARDEN,       // 4 into the north cell, the turret about 75 deg right
+        TO_FLOWER,          // turn left 90 to face the flower, bar down, where it stands
         COLLECT_FLOWER,     // straight in, slowly, intake on
         WAIT_FLOWER,        // at the pickup until full or the wait ends
-        BACK_TO_NORTH,      // straight back out to the line-up spot, still facing the flower
+        BACK_TO_NORTH,      // straight back out to the same spot, turning right 90 to face east again
         SHOOT_FLOWER,       // 4 more into the north cell from the same spot: tip 2 (the south cell comes up)
         TO_WEST_FLOWER,     // down the lane toward flower 0, bar stowed, turning to face it
         BAR_DOWN_WEST,      // lined up square to flower 0: bar down where it stands
@@ -209,6 +213,10 @@ public class TwoTipV2Auto extends LinearOpMode {
                 if (volleyDone) enter(matchTimer.seconds() <= PARK_IF_BEFORE_S ? State.TO_PARK : State.DONE);
                 break;
             case TO_FLOWER:
+                // Facing the flower and the bar down before the drive in.
+                if (stateTimer.seconds() >= BAR_DROP_S && (facing(FLOWER_APPROACH.heading())
+                        || stateTimer.seconds() >= TURN_TIMEOUT_S)) next();
+                break;
             case BAR_DOWN_WEST:
                 // The bar must be down before the drive in.
                 if (stateTimer.seconds() >= BAR_DROP_S) next();
@@ -281,30 +289,39 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;   // the second half of TO_GARDEN's chain
             case TURN_OUT:
                 // Chained too: the turn out of the corner arrives heading north, and TO_NORTH carries
-                // on up the lane from there, forward along its tangent, bending at the top so the
-                // robot arrives facing flower 1. The turret reaches the north cell behind it.
+                // on up the lane from there, forward along its tangent, bending at the top to head
+                // north at flower 1; its last few inches turn right 90 deg, so the robot arrives at
+                // the north spot facing east: the turret turns about 75 deg right to the north cell,
+                // inside what it reaches on the robot. (Turning over the whole leg swung a corner
+                // into the hive frame as it crossed above it.)
                 followChain(
                         capped(curve(here(), V2AutoPoses.TURN_OUT, TURN_OUT_END)
                                 .heading(turn(here().heading(), h(TURN_OUT_END.heading()))), LANE_SPEED),
-                        capped(curve(p(TURN_OUT_END), TO_NORTH, SCORE_NORTH).heading(Interpolator.tangent),
-                                DRIVE_SPEED));
+                        capped(curve(p(TURN_OUT_END), TO_NORTH, NORTH_TURN_START).heading(Interpolator.tangent),
+                                DRIVE_SPEED),
+                        capped(Paths.line(p(NORTH_TURN_START), p(SCORE_NORTH))
+                                .heading(turn(h(NORTH_TURN_START.heading()), h(SCORE_NORTH.heading()))), LANE_SPEED));
                 break;
             case TO_NORTH:
                 break;   // the second half of TURN_OUT's chain
-            case TO_FLOWER:
-                // Already lined up: the bar drops where the robot stands.
+            case TO_FLOWER: {
+                // Turn left 90 deg where it stands to face flower 1; the bar drops meanwhile (its tip
+                // swings on an arc no nearer the flower than once facing it).
                 if (robot.flowerBar != null) robot.flowerBar.setDown(true);
-                follower.hold(here());
+                Pose at = here();
+                follower.hold(new Pose(at.x(), at.y(), h(FLOWER_APPROACH.heading())));
                 break;
+            }
             case COLLECT_FLOWER:
                 go(Paths.line(here(), p(FLOWER_PICKUP)).constant(h(FLOWER_PICKUP.heading())), PICKUP_SPEED);
                 break;
             case WAIT_FLOWER:
                 break;
             case BACK_TO_NORTH:
-                // Straight back to the spot the garden volley was fired from, no turn: tip 2 goes from
-                // the same point, so the flywheel speed and the hood stay as they are.
-                go(Paths.line(here(), p(SCORE_NORTH)).constant(h(SCORE_NORTH.heading())), LANE_SPEED);
+                // Straight back to the spot the garden volley was fired from, turning right 90 deg on
+                // the way to face east again: tip 2 goes from the same point and heading, so the
+                // flywheel speed, the hood and the turret's 75 deg stay as they are.
+                go(Paths.line(here(), p(SCORE_NORTH)).heading(turn(here().heading(), h(SCORE_NORTH.heading()))), LANE_SPEED);
                 break;
             case TO_WEST_FLOWER:
                 // One smooth turn over the whole leg, from facing flower 1 (north) to facing flower 0
@@ -468,6 +485,12 @@ public class TwoTipV2Auto extends LinearOpMode {
     /** One linear turn from one heading to another, the short way round. */
     static Interpolator turn(double from, double to) {
         return Interpolator.linear(from, from + Math.atan2(Math.sin(to - from), Math.cos(to - from)));
+    }
+
+    /** Within TURN_DONE_DEG of a RED heading (this alliance's). */
+    private boolean facing(double redHeading) {
+        double e = here().heading() - h(redHeading);
+        return Math.abs(Math.toDegrees(Math.atan2(Math.sin(e), Math.cos(e)))) <= TURN_DONE_DEG;
     }
 
     private Pose here() {
