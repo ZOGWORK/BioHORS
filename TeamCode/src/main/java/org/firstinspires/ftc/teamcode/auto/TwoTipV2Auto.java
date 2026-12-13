@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.firstinspires.ftc.teamcode.teleop.GatedFeeder;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 import org.firstinspires.ftc.teamcode.zenith.ScoreCommand;
 
@@ -112,6 +113,9 @@ public class TwoTipV2Auto extends LinearOpMode {
     private final ElapsedTime stateTimer = new ElapsedTime();
     private final ElapsedTime matchTimer = new ElapsedTime();
     private final ElapsedTime volleyTimer = new ElapsedTime();
+    /** Speed-gated feeding (GatedFeeder.AUTO_ENABLED, off by default): one pollen at a time. */
+    private final GatedFeeder feeder = new GatedFeeder();
+    private boolean volleyGated = false;
     private boolean firing;
     private boolean volleyDone;
     private FieldTargets.Cell upCell;
@@ -187,6 +191,11 @@ public class TwoTipV2Auto extends LinearOpMode {
             RlogTelemetry.recordV2(robot, flywheelSpinRad);
             RlogTelemetry.record("Auto/state", state.name());
             RlogTelemetry.record("Auto/stateS", stateTimer.seconds());
+            RlogTelemetry.record("Volley/gated", volleyGated);
+            RlogTelemetry.record("Volley/ballIndex", feeder.ballIndex());
+            RlogTelemetry.record("Volley/waitingForSpeed", firing && volleyGated && feeder.waitingForSpeed());
+            RlogTelemetry.record("Volley/feedRpm", feeder.feedRpm());
+            RlogTelemetry.record("Volley/timeouts", feeder.timeouts());
             RlogTelemetry.record("Robot/loopMs", dt * 1000.0);
             RlogTelemetry.record("Match/timeS", matchTimer.seconds());
             RlogTelemetry.endLoop();
@@ -264,6 +273,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             case SHOOT_WEST:
                 volleyDone = false;
                 firing = false;
+                feeder.cancel();
                 volleyTimer.reset();
                 break;
             case TO_GARDEN:
@@ -354,9 +364,13 @@ public class TwoTipV2Auto extends LinearOpMode {
                 || state == State.SHOOT_WEST;
         if (shooting && !volleyDone) volley(pose);
         if (state != State.DONE) {
-            if (firing) {
+            if (firing && (!volleyGated || feeder.feeding())) {
                 robot.intake.setPower(IntakeController.INTAKE_POWER);
                 robot.transfer.feed();
+            } else if (firing) {
+                // Gated: hold both stages until the flywheel is back near its speed.
+                robot.intake.setPower(0.0);
+                robot.transfer.setPower(0.0);
             } else {
                 // The intake runs all AUTO: pollen come in at every pickup and stack against the gate.
                 robot.intake.setPower(IntakeController.INTAKE_POWER);
@@ -384,13 +398,23 @@ public class TwoTipV2Auto extends LinearOpMode {
             if (readyToShoot(pose)) {
                 firing = true;
                 volleyTimer.reset();
+                volleyGated = GatedFeeder.AUTO_ENABLED;
+                if (volleyGated) feeder.start(robot.shooter.getCurrentRpm());
             } else if (volleyTimer.seconds() >= VOLLEY_WAIT_S + ScoreCommand.SPINUP_TIMEOUT_S) {
                 volleysSkipped++;
                 volleyDone = true;
             }
             return;
         }
-        if (volleyTimer.seconds() >= VOLLEY * ScoreCommand.FEED_S_PER_PIECE + ScoreCommand.FEED_EXTRA_S) {
+        boolean fed;
+        if (volleyGated) {
+            feeder.update(robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
+            fed = feeder.done();
+        } else {
+            fed = volleyTimer.seconds() >= VOLLEY * ScoreCommand.FEED_S_PER_PIECE + ScoreCommand.FEED_EXTRA_S;
+        }
+        if (fed) {
+            feeder.cancel();
             firing = false;
             volleyDone = true;
             robot.intakeFull.emptied();

@@ -50,9 +50,12 @@ import java.util.Locale;
  *                           the turret on target.
  *   Y ..................... VOLLEY (VolleySequence, as V1): shooter at full speed, and once it is
  *                           there (or after VolleySequence.SPINUP_TIMEOUT_S) the gate opens and the
- *                           intake and transfer feed for VolleySequence.FIRE_WINDOW_S (the target
- *                           up VolleySequence.BOOST_RPM_PER_SHOT a pollen, so the last is not short), then it
- *                           closes. Y again cancels.
+ *                           intake and transfer push the pollen ONE AT A TIME, each once the
+ *                           flywheel is back near its speed (GatedFeeder, so every pollen leaves
+ *                           at about the same speed; at most GatedFeeder.MAX_WAIT_S a pollen), then
+ *                           it closes. With GatedFeeder.TELEOP_ENABLED off: the old timed window,
+ *                           VolleySequence.FIRE_WINDOW_S, with the target up
+ *                           VolleySequence.BOOST_RPM_PER_SHOT a pollen. Y again cancels.
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
@@ -475,7 +478,10 @@ public class V2TeleOp extends LinearOpMode {
             if (bNow && !bLast) gateToggledOpen = !gateToggledOpen;
             bLast = bNow;
             // The volley feeds (intake and transfer) while its gate is open; B moves the gate alone.
+            // With speed-gated feeding (GatedFeeder) the gate stays open through the volley and the
+            // intake and transfer push one pollen at a time, holding between for the flywheel.
             boolean firing = volley.requestsGates() && !shooterFault;
+            boolean feeding = volley.requestsFeed() && !shooterFault;
             // B's gate stays shut on a shooter fault, unless the TEMPORARY override is on.
             boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
             // In MANUAL gamepad1's left trigger aims the chassis instead; gamepad2's A still outtakes.
@@ -487,9 +493,10 @@ public class V2TeleOp extends LinearOpMode {
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
             } else {
-                robot.intake.setPower(intaking || firing || probing ? IntakeController.INTAKE_POWER : 0.0);
-                if (firing) robot.transfer.feed();
-                else robot.transfer.setPower(intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
+                boolean holding = firing && !feeding;   // gated: waiting for the flywheel's speed
+                robot.intake.setPower(!holding && (intaking || feeding || probing) ? IntakeController.INTAKE_POWER : 0.0);
+                if (feeding) robot.transfer.feed();
+                else robot.transfer.setPower(!holding && (intaking || probing) ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
             robot.gate.setClosed(!(firing || bGateOpen));
             // Pollen leave through an open gate when the volley feeds or the driver runs the intake.
@@ -523,7 +530,7 @@ public class V2TeleOp extends LinearOpMode {
             robot.updateMechanisms(false);
             double mechanismsMs = stageTimer.seconds() * 1000.0;
             stageTimer.reset();
-            volley.update(!shooterFault && robot.shooter.isAtTarget());
+            volley.update(!shooterFault && robot.shooter.isAtTarget(), robot.shooter.getCurrentRpm(), fullRpm);
 
             // ----- READY cue: a short rumble as the shot becomes ready -----
             // In MANUAL the turret is locked forward, so ready is the shooter's alone (the driver aims).
@@ -640,6 +647,13 @@ public class V2TeleOp extends LinearOpMode {
             RlogTelemetry.record("Teleop/manual", manual);
             RlogTelemetry.record("Shooter/fullSpeed", fullSpeed);
             RlogTelemetry.record("Shooter/volleyBoostRpm", volley.boostRpm());
+            // Gated feeding: which pollen, waiting for speed, and the rpm as each was pushed.
+            RlogTelemetry.record("Volley/gated", volley.gated());
+            RlogTelemetry.record("Volley/ballIndex", volley.feeder().ballIndex());
+            RlogTelemetry.record("Volley/waitingForSpeed", volley.waitingForSpeed());
+            RlogTelemetry.record("Volley/feedRpm", volley.feeder().feedRpm());
+            RlogTelemetry.record("Volley/timeouts", volley.feeder().timeouts());
+            RlogTelemetry.record("Volley/feeding", volley.requestsFeed());
             RlogTelemetry.record("Shot/ready", ready);
             RlogTelemetry.record("Shot/cell", alliance + " " + cell);
             RlogTelemetry.record("Robot/loopMs", dt * 1000.0);
