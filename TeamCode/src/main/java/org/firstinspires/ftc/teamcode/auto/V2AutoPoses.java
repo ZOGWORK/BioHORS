@@ -114,6 +114,18 @@ public final class V2AutoPoses {
      *  that parking zone ... just touching the tape"): the centre 1 in south of the line, so about
      *  5.6 in of the 13.2 in width is in the zone. Was the zone's middle, back 3 in in from its east line. */
     public static final Pose PARK = new Pose(-WALL_IN + PARK_WALL_GAP_IN + BACK_IN, LOADING_ZONE_MIN_Y - 1.0, 0.0);
+    // ---- CornerParkV2Auto, the park-only auto (RED; BLUE is the point mirror) ----
+    /** Its start: facing east (the field), square in the corner LEFT of the loading zone as the RED
+     *  human player on the wall sees it (the north-west corner), its back and its left side each
+     *  0.25 in off the walls (touching, G-rule: start touching a wall, on its own half, not in the
+     *  loading zone, not touching a flower). SET FROM SIM; the team should check it on the real field
+     *  (the corner's white tape). */
+    public static final Pose CORNER_START = new Pose(-WALL_IN + 0.25 + BACK_IN, WALL_IN - HALF_WIDTH_IN - 0.25, 0.0);
+    /** Its park: the mirror of PARK on the zone's LEFT (north) tape line: facing east, the centre 1 in
+     *  north of the line, so about 5.6 in of the robot's width is in the zone, the back
+     *  PARK_WALL_GAP_IN off the wall. Reached by strafing right (south) from CORNER_START. SET BY
+     *  HAND (the team, 2026-12-13: "the left side part of the parking zone"). */
+    public static final Pose CORNER_PARK = new Pose(-WALL_IN + PARK_WALL_GAP_IN + BACK_IN, LOADING_ZONE_MAX_Y + 1.0, 0.0);
     /** The lane west of the hive every park leg runs along before turning in, x inches. SET FROM SIM
      *  (the route's lane, clear of the hive and of flower 0 on the west wall). */
     public static final double PARK_LANE_X = -50.0;
