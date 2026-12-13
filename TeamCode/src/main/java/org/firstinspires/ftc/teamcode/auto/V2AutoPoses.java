@@ -21,9 +21,11 @@ import com.pedropathing.math.Pose;
  *      back out to the same spot, turning right 90 deg again, and volley them from there: tip 2 (one
  *      spot for both, so one flywheel speed and hood)
  *   -> down the lane to flower 0 (west wall), centred, collect 4
- *   -> back out and reverse into the start spot: volley 4 into the south cell, straight ahead
- *   -> up the lane west of the hive, bar stowed, turning to face east (toward the hive), to park
- *      with the back just inside the south end of the loading zone (west wall)
+ *   -> back out and up the lane to the north spot again, facing east: volley 4 more into the
+ *      tip-2 cell, the assurance shot (the team, 2026-12-13: a guaranteed 2 tips, not a third
+ *      cell half filled), so tip 2 does not need all 8 before it to land
+ *   -> straight back west, still facing east (toward the hive), to park with the back just inside
+ *      the south end of the loading zone (west wall)
  *
  * The flower bar is down only from each flower's line-up spot to the volley there; every crossing
  * of the field is made with it stowed.
@@ -96,7 +98,7 @@ public final class V2AutoPoses {
      *  1.7 in past the west wall face: the robot presses in until the bar or frame meets the wall,
      *  and COLLECT_FLOWER_TIMEOUT_S ends the leg. */
     public static final Pose WEST_FLOWER_PICKUP = new Pose(-62.5, FLOWER_0_Y, Math.PI);
-    /** The south spot: the preload spot, 1.25 in off the wall, facing north, the south cell straight
+    /** The south spot (no longer on the route; kept for the zone and hood tests): the preload spot, 1.25 in off the wall, facing north, the south cell straight
      *  ahead (the turret near 0) and 53 in out, a shallow shot. SET FROM SIM. */
     public static final Pose SCORE_SOUTH = new Pose(START.x(), -WALL_IN + BACK_IN + 1.25, Math.PI / 2);
     /** The alliance's loading zone, the field file's loadingZoneRed (MEASURED FROM CAD). */
@@ -128,6 +130,7 @@ public final class V2AutoPoses {
      *  flower 0 on the west wall) and up it, turning once, smoothly, from north to facing the hive. SET FROM SIM. */
     public static final Pose[] TO_PARK = {new Pose(-13.0, -48.0), new Pose(-52.0, -44.0), new Pose(-52.0, 4.0),
             new Pose(-54.0, 20.0)};
-    /** Flower 0 -> the south spot, backing out: east off the wall, then down onto the spot. SET FROM SIM. */
-    public static final Pose[] TO_SOUTH_SPOT = {new Pose(-40.0, FLOWER_0_Y), new Pose(START.x(), -46.0)};
+    /** Flower 0 -> the north spot for the assurance volley: east off the west wall, up the lane west
+     *  of the hive, and across above it to the spot, turning from west to east. SET FROM SIM. */
+    public static final Pose[] TO_ASSURANCE = {new Pose(-40.0, FLOWER_0_Y), new Pose(-56.0, 4.0), new Pose(-50.0, 46.0)};
 }

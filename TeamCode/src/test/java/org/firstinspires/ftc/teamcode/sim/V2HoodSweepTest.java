@@ -132,7 +132,9 @@ class V2HoodSweepTest {
             V2Constants.HOOD_MIN_DEG = savedMin;
             ShotModel.GRIP_EFFICIENCY = savedGrip;
         }
-        assertTrue(atBuilt == 16, "the whole auto at the built hood (" + savedMin + " deg) scored " + atBuilt);
+        // A guaranteed 2 tips: 4 into tip 1 and 8 into tip 2; the 4 assurance pollen after it reach a
+        // cell that has swung away (V2AutoMatchTest.assertTwoTipsAssured).
+        assertTrue(atBuilt == 12, "the whole auto at the built hood (" + savedMin + " deg) scored " + atBuilt);
     }
 
     /**

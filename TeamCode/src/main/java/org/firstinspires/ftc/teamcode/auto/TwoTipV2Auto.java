@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 import org.firstinspires.ftc.teamcode.zenith.ScoreCommand;
@@ -77,14 +78,19 @@ public class TwoTipV2Auto extends LinearOpMode {
     public static double SKIP_LAST_VOLLEY_AFTER_S = 26.0;
     /** Flower 0 is only worth going for if tip 2 is done by this (s from PLAY). SET FROM SIM. */
     public static double LEAVE_FOR_WEST_FLOWER_BY_S = 19.0;
-    /** The west volley is only fired if reached by this; otherwise the robot holds its pollen. SET FROM SIM. */
-    public static double SKIP_WEST_VOLLEY_AFTER_S = 27.5;
+    /** The assurance volley is only fired if reached by this; otherwise the robot holds its pollen. SET FROM SIM. */
+    public static double SKIP_ASSURANCE_VOLLEY_AFTER_S = 27.5;
+    /** Every auto turret command stays within this either way, degrees: on the robot the turret
+     *  travels only about +-90 (the servos about 180 deg in all). MEASURED (the team, 2026-12-13).
+     *  The chassis turns for the rest. */
+    public static double AUTO_TURRET_MAX_DEG = 90.0;
     /** Park after the last volley only if there is this much time left of the 30 s. SET FROM SIM. */
     public static double PARK_IF_BEFORE_S = 26.5;
     public static final int PRELOAD = 4;             // SET BY HAND (the team, 2026-12-03)
     public static final int VOLLEY = 4;
-    /** Pollen into a cell that tip it: the first with 3 nectar staged, then an empty cell (season table). */
-    static final int FIRST_TIP_POLLEN = 3, EMPTY_TIP_POLLEN = 8;
+    /** Pollen that tip the kick-off cell, with its 3 nectar staged (season table). The second cell, empty,
+     *  needs 8: the auto aims all 12 after the preloads at it, 4 of them as the assurance shot. */
+    static final int FIRST_TIP_POLLEN = 3;
 
     public enum State {
         SHOOT_PRELOADS,     // at the start: tip 1 into the south cell
@@ -102,9 +108,9 @@ public class TwoTipV2Auto extends LinearOpMode {
         BAR_DOWN_WEST,      // lined up square to flower 0: bar down where it stands
         COLLECT_WEST,       // slowly in, bar down, intake on
         WAIT_WEST,
-        TO_SOUTH_SPOT,      // back out and reverse into the start spot, bar stowed
-        SHOOT_WEST,         // 4 into the south cell, straight ahead
-        TO_PARK,            // up the lane, bar stowed, turning to face east, the back just in the loading zone
+        TO_ASSURANCE,       // back out and up the lane to the north spot, bar stowed, turning to face east
+        SHOOT_ASSURANCE,    // 4 more into the tip-2 cell: the assurance shot, so tip 2 does not hang on all 8 landing
+        TO_PARK,            // back west to the loading zone, still facing east, the back just in it
         DONE
     }
 
@@ -149,7 +155,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             // Aimed before PLAY: the first volley fires as soon as the flywheel is up.
             double[] firstCell = FieldTargets.cellAimPoint(alliance, upCell);
             Pose start = p(START);
-            robot.turret.aimAt(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1]);
+            robot.turret.setAngleDeg(clampTurret(TurretController.angleToTargetDeg(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1])));
             robot.turret.update();
             // Refresh the cached device status during INIT, before choosing the fault colour.
             if (robot.pinpoint != null) robot.pinpoint.update();
@@ -209,7 +215,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             case SHOOT_FLOWER:
                 if (volleyDone) enter(matchTimer.seconds() <= LEAVE_FOR_WEST_FLOWER_BY_S ? State.TO_WEST_FLOWER : State.TO_PARK);
                 break;
-            case SHOOT_WEST:
+            case SHOOT_ASSURANCE:
                 if (volleyDone) enter(matchTimer.seconds() <= PARK_IF_BEFORE_S ? State.TO_PARK : State.DONE);
                 break;
             case TO_FLOWER:
@@ -239,9 +245,9 @@ public class TwoTipV2Auto extends LinearOpMode {
             case WAIT_WEST:
                 if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) next();
                 break;
-            case TO_SOUTH_SPOT:
+            case TO_ASSURANCE:
                 if (!follower.isBusy()) {
-                    if (matchTimer.seconds() >= SKIP_WEST_VOLLEY_AFTER_S) enter(State.DONE);
+                    if (matchTimer.seconds() >= SKIP_ASSURANCE_VOLLEY_AFTER_S) enter(State.DONE);
                     else next();
                 }
                 break;
@@ -269,7 +275,7 @@ public class TwoTipV2Auto extends LinearOpMode {
             case SHOOT_PRELOADS:
             case SHOOT_GARDEN:
             case SHOOT_FLOWER:
-            case SHOOT_WEST:
+            case SHOOT_ASSURANCE:
                 volleyDone = false;
                 firing = false;
                 volleyTimer.reset();
@@ -338,15 +344,22 @@ public class TwoTipV2Auto extends LinearOpMode {
                 break;
             case WAIT_WEST:
                 break;
-            case TO_SOUTH_SPOT:
-                // Reversed tangent: backs east off the wall, then reverses south onto the spot,
-                // arriving facing north, the south cell straight ahead. Bar stowed for the crossing.
+            case TO_ASSURANCE: {
+                // Back east off the west wall and up the lane west of the hive to the north spot, turning
+                // right the whole way from facing west to facing east (through north: facing up the lane
+                // midway), so it arrives as for the north volleys. Bar stowed for the crossing.
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                go(curve(V2AutoPoses.TO_SOUTH_SPOT, SCORE_SOUTH).heading(Interpolator.tangent.reverse()), DRIVE_SPEED);
+                double from = here().heading();
+                double to = h(SCORE_NORTH.heading());
+                double cw = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+                if (cw > 0) cw -= 2.0 * Math.PI;   // RED and BLUE alike: clockwise, through facing north (RED)
+                go(curve(V2AutoPoses.TO_ASSURANCE, SCORE_NORTH).heading(Interpolator.linear(from, from + cw)), LANE_SPEED);
                 break;
+            }
             case TO_PARK:
+                // From the north spot straight back west to the park, facing east the whole way.
                 if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                goSmooth(curve(V2AutoPoses.TO_PARK, PARK).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
+                goSmooth(Paths.line(here(), p(PARK)).heading(turn(here().heading(), h(PARK.heading()))), DRIVE_SPEED);
                 break;
             case DONE:
                 stopMechanisms();
@@ -363,12 +376,16 @@ public class TwoTipV2Auto extends LinearOpMode {
 
     private void mechanisms() {
         Pose pose = follower.pose();
+        boolean shooting0 = state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
+                || state == State.SHOOT_ASSURANCE;
         if (state != State.DONE) {
-            double[] cell = FieldTargets.cellAimPoint(alliance, upCell);
-            robot.turret.aimAt(pose.x(), pose.y(), pose.heading(), cell[0], cell[1]);
+            // Shooting: aim at the cell from where the robot stands. Driving: hold the turret at the
+            // angle it will need at the next volley's spot, so it is there on arrival and never
+            // swings past what it reaches on the robot. Either way within AUTO_TURRET_MAX_DEG.
+            robot.turret.setAngleDeg(clampTurret(shooting0 ? liveTurretDeg(pose) : nextVolleyTurretDeg()));
         }
         boolean shooting = state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
-                || state == State.SHOOT_WEST;
+                || state == State.SHOOT_ASSURANCE;
         if (shooting && !volleyDone) volley(pose);
         if (state != State.DONE) {
             if (firing) {
@@ -392,7 +409,25 @@ public class TwoTipV2Auto extends LinearOpMode {
     /** What a volley waits for: stopped, in a legal zone for the up cell, flywheel and turret on target. */
     private boolean readyToShoot(Pose pose) {
         return !follower.isBusy() && V2ShootingZone.inZone(alliance, upCell, pose)
+                && Math.abs(liveTurretDeg(pose)) <= AUTO_TURRET_MAX_DEG
                 && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
+    }
+
+    /** The turret angle that points at the target cell from a pose, degrees. */
+    private double liveTurretDeg(Pose pose) {
+        double[] cell = FieldTargets.cellAimPoint(alliance, upCell);
+        return TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), cell[0], cell[1]);
+    }
+
+    /** Between volleys: the angle for the next one. Every volley after the preloads is fired from
+     *  SCORE_NORTH at the tip-2 cell; after the last, the turret faces forward. */
+    private double nextVolleyTurretDeg() {
+        if (state.ordinal() >= State.TO_PARK.ordinal()) return 0.0;
+        return liveTurretDeg(p(SCORE_NORTH));
+    }
+
+    static double clampTurret(double deg) {
+        return Math.max(-AUTO_TURRET_MAX_DEG, Math.min(AUTO_TURRET_MAX_DEG, deg));
     }
 
     /** One volley: wait until ready (or give up), then feed for VOLLEY pieces' time. */
@@ -412,8 +447,10 @@ public class TwoTipV2Auto extends LinearOpMode {
             volleyDone = true;
             robot.intakeFull.emptied();
             intoUpCell += VOLLEY;
-            int tipAt = upCellNectar > 0 ? FIRST_TIP_POLLEN : EMPTY_TIP_POLLEN;
-            if (intoUpCell >= tipAt) {
+            // Only the first tip moves the aim: the preloads tip the kick-off cell and the other comes
+            // up. Every later volley goes into that second cell, its 8 and then 4 more as assurance,
+            // so tip 2 does not depend on all 8 landing (the team, 2026-12-13: a guaranteed 2 tips).
+            if (upCellNectar > 0 && intoUpCell >= FIRST_TIP_POLLEN) {
                 upCell = upCell.other();   // the hive tips: the other cell comes up, with no nectar
                 intoUpCell = 0;
                 upCellNectar = 0;
