@@ -26,6 +26,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String AIM_THROUGH_FAULT = "sim.v2.turretAimThroughPoseFault";
     /** V2Constants.POSE_CHECK_OFF_FIELD for this run (off on the robot). */
     static final String CHECK_OFF_FIELD = "sim.v2.poseCheckOffField";
+    /** V2Constants.GATE_TOGGLE_ON_B for this run (off on the robot). */
+    static final String GATE_ON_B = "sim.v2.gateToggleOnB";
     /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
     static final String LOG_DIR = "sim.v2.logDir";
     static final String LOG_FILE = "sim.v2.logFile";
@@ -45,9 +47,11 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
         boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
+        boolean savedGateOnB = V2Constants.GATE_TOGGLE_ON_B;
         double savedBarDown = V2Constants.FLOWER_BAR_DOWN;
         blackboard.put(SET_BAR_DOWN, (java.util.function.DoubleConsumer) v -> V2Constants.FLOWER_BAR_DOWN = v);
         try {
+            if (blackboard.containsKey(GATE_ON_B)) V2Constants.GATE_TOGGLE_ON_B = (Boolean) blackboard.get(GATE_ON_B);
             if (blackboard.containsKey(CHECK_OFF_FIELD)) V2Constants.POSE_CHECK_OFF_FIELD = (Boolean) blackboard.get(CHECK_OFF_FIELD);
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
             if (blackboard.containsKey(ALWAYS_FULL)) V2Constants.SHOOTER_ALWAYS_FULL = (Boolean) blackboard.get(ALWAYS_FULL);
@@ -70,6 +74,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             V2Constants.SHOOTER_ALWAYS_FULL = savedAlwaysFull;
             V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = savedAimThrough;
             V2Constants.POSE_CHECK_OFF_FIELD = savedCheckOffField;
+            V2Constants.GATE_TOGGLE_ON_B = savedGateOnB;
             V2Constants.INTAKE_EMPTY_AMPS = savedEmpty;
             V2Constants.INTAKE_FULL_AMPS = savedFull;
             V2Constants.BALL_GROUND_SPEED_IN_PER_S = savedBall;

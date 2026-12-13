@@ -142,6 +142,7 @@ class V2TeleOpSimTest {
         startAt(sim, -40.0, -40.0, 0.0);
         OpMode.blackboard.put(ConfiguredV2TeleOp.EMPTY_AMPS, BioHorsV2Sim.steadyIntakeAmps(0.0));
         OpMode.blackboard.put(ConfiguredV2TeleOp.FULL_AMPS, BioHorsV2Sim.steadyIntakeAmps(FULL_LOAD));
+        OpMode.blackboard.put(ConfiguredV2TeleOp.GATE_ON_B, true);   // B's toggle (off on the robot) fires them
 
         // Intake the whole time. Ticks 90-179: four pollen stacked (the intake is loaded).
         // Tick 180: B opens the gate and the held intake fires them, so the load goes; tick 200: B closes it.
@@ -353,9 +354,25 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void bDoesNothingToTheGateOnTheRobot() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The built setting (V2Constants.GATE_TOGGLE_ON_B off, the team 2026-12-13): B on either gamepad.
+        List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.b = tick >= 20 && tick < 23;
+            g2.b = tick >= 60 && tick < 63;
+        }, null);
+        for (int i = 0; i < 120; i++) {
+            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "B leaves the gate shut, tick " + i);
+        }
+    }
+
+    @Test
     void bTogglesTheGateOpenAndClosed() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.GATE_ON_B, true);   // with the toggle switched back on
         // B tapped at tick 20 and again at tick 80, 0.06 s each.
         List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.b = (tick >= 20 && tick < 23) || (tick >= 80 && tick < 83);
@@ -720,6 +737,7 @@ class V2TeleOpSimTest {
     void gamepad2RunsTheMechanismsLikeV1() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.GATE_ON_B, true);   // B's toggle, off on the robot
         // Gamepad2 only: left trigger held 30-59 (bar down), A held 70-79 (outtake), B tapped at 100.
         List<Sample> s = run(sim, 140, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
@@ -779,6 +797,7 @@ class V2TeleOpSimTest {
     void aShooterEncoderFaultFeedsNothingButBStillTogglesTheGate() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.GATE_ON_B, true);   // B's toggle, off on the robot
         // The shooter's encoder reads zero however fast it turns (as unplugged); B tapped at tick 10
         // to open the gate, and again at tick 160 to shut it.
         sim.shooter.setMeasuredShaftSpeedFraction(0.0);

@@ -471,9 +471,12 @@ public class V2TeleOp extends LinearOpMode {
             }
             faultLast = shooterFault;
 
-            // ----- Intake / transfer / gate: B toggles the gate only; the Y volley fires for its window -----
+            // ----- Intake / transfer / gate: B toggles the gate only (when GATE_TOGGLE_ON_B); the Y volley fires for its window -----
+            // B's toggle is off unless V2Constants.GATE_TOGGLE_ON_B (the team, 2026-12-13); turning it
+            // off in Panels also shuts a gate B had left open.
             boolean bNow = gamepad1.b || gamepad2.b;
-            if (bNow && !bLast) gateToggledOpen = !gateToggledOpen;
+            if (V2Constants.GATE_TOGGLE_ON_B && bNow && !bLast) gateToggledOpen = !gateToggledOpen;
+            if (!V2Constants.GATE_TOGGLE_ON_B) gateToggledOpen = false;
             bLast = bNow;
             // The volley feeds (intake and transfer) while its gate is open; B moves the gate alone.
             boolean firing = volley.requestsGates() && !shooterFault;
