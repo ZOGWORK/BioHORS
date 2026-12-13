@@ -399,32 +399,48 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
 
-    /** READY (the green light) holds through the whole fire window even when the boost steps the
-     *  target up faster than the flywheel follows (a big step forced here, so the speed trails it
-     *  by more than rpmTolerance): green means ready to shoot, and the volley is shooting. */
+    /** A volley that fires on the spin-up timeout because the shooter cannot reach its speed (dpad
+     *  right trims the target to 4400 rpm, above the sim flywheel's top of about 4050) is not
+     *  READY: never green in the window. */
+    @Test
+    void aVolleyFiredOnTheTimeoutFarBelowSpeedIsNotReady() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3150 -> 4400
+            g1.y = tick >= 60 && tick < 63;
+        }, null);
+        int open = 0;
+        for (int i = 0; i < s.size(); i++) {
+            if (s.get(i).gate() != V2Constants.GATE_OPEN) continue;
+            open++;
+            assertTrue(s.get(i).light != V2Constants.LIGHT_GREEN, "not green below speed, tick " + i
+                    + " (" + Math.round(s.get(i).shooterRpm) + " rpm)");
+        }
+        assertTrue(open > 0, "the volley fired on the timeout");
+    }
+
+    /** READY (the green light) holds through the whole fire window of a volley that started at
+     *  speed, though its shots pull the speed below rpmTolerance and the boost steps the target up:
+     *  green means ready to shoot, and the volley is shooting. */
     @Test
     void readyHoldsThroughTheFireWindowWhileTheBoostStepsTheTargetUp() {
-        double was = VolleySequence.BOOST_RPM_PER_SHOT;
-        VolleySequence.BOOST_RPM_PER_SHOT = 400.0;
-        try {
-            BioHorsV2Sim sim = new BioHorsV2Sim();
-            startAt(sim, -40.0, -40.0, 0.0);
-            List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
-                if (phase == OpModePhase.ACTIVE) g1.y = tick >= 10 && tick < 13;
-            }, null);
-            int firstOpen = -1, lastOpen = -1;
-            for (int i = 0; i < s.size(); i++) {
-                if (s.get(i).gate() == V2Constants.GATE_OPEN) {
-                    if (firstOpen < 0) firstOpen = i;
-                    lastOpen = i;
-                }
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g1.y = tick >= 10 && tick < 13;
+        }, null);
+        int firstOpen = -1, lastOpen = -1;
+        for (int i = 0; i < s.size(); i++) {
+            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
+                if (firstOpen < 0) firstOpen = i;
+                lastOpen = i;
             }
-            assertTrue(firstOpen > 0, "the volley fired");
-            for (int i = firstOpen + 1; i <= lastOpen; i++) {
-                assertEquals(V2Constants.LIGHT_GREEN, s.get(i).light, 1e-9, "green through the fire window, tick " + i);
-            }
-        } finally {
-            VolleySequence.BOOST_RPM_PER_SHOT = was;
+        }
+        assertTrue(firstOpen > 0, "the volley fired");
+        for (int i = firstOpen + 1; i <= lastOpen; i++) {
+            assertEquals(V2Constants.LIGHT_GREEN, s.get(i).light, 1e-9, "green through the fire window, tick " + i);
         }
     }
 

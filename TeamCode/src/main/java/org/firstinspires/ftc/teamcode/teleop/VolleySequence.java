@@ -56,6 +56,7 @@ public class VolleySequence {
 
     private final ElapsedTime timer;
     private Phase phase = Phase.IDLE;
+    private boolean firedAtSpeed = false;
 
     public VolleySequence() {
         this(ElapsedTime::new);
@@ -80,6 +81,7 @@ public class VolleySequence {
     public void update(boolean shootersReady) {
         if (phase == Phase.SPIN_UP) {
             if (shootersReady || timer.seconds() >= SPINUP_TIMEOUT_S) {
+                firedAtSpeed = shootersReady;
                 phase = Phase.FIRE;
                 timer.reset();
             }
@@ -99,6 +101,13 @@ public class VolleySequence {
     /** The shooters are on for the volley (on top of whatever else has them on). */
     public boolean wantsShooters() {
         return running();
+    }
+
+    /** In the fire window of a volley that started with the shooters at speed (not on the spin-up
+     *  timeout): its shots pull the speed down and the boost steps the target up, and it is still
+     *  the volley working, so the teleop keeps READY for it. */
+    public boolean firedAtSpeed() {
+        return phase == Phase.FIRE && firedAtSpeed;
     }
 
     /** Rpm to add to the shooter's target now: one step a pollen through the fire window, 0 otherwise. */

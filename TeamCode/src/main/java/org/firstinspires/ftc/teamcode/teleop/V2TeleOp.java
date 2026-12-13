@@ -527,10 +527,12 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- READY cue: a short rumble as the shot becomes ready -----
             // In MANUAL the turret is locked forward, so ready is the shooter's alone (the driver aims).
-            // Through a volley's fire window it stays READY: the boost steps the target up a pollen
-            // at a time, and the speed briefly trailing it is the volley working, not a lost shot.
+            // A volley that started at speed stays READY through its fire window: its shots pull the
+            // speed down and the boost steps the target up, and that is the volley working. One that
+            // fired on the spin-up timeout, below speed, is not READY.
+            boolean atSpeed = robot.shooter.isAtTarget() || volley.firedAtSpeed();
             boolean ready = fullSpeed && !shooterFault && (manual || (poseOk && reachable))
-                    && (robot.shooter.isAtTarget() || volley.requestsGates()) && robot.turret.isOnTarget();
+                    && atSpeed && robot.turret.isOnTarget();
             if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
                 gamepad1.rumble(200);
                 gamepad2.rumble(200);
