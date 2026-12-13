@@ -226,13 +226,12 @@ the wrong reason costs the team more than a plain stop does.
   back 7.02 in from the drive centre, turret pivot 0.21 in behind it, Pinpoint pods MEASURED by the Pedro Pinpoint Tuner
   (2026-12-06): xPodOffset -4.683, yPodOffset +0.589 in, Y pod REVERSED (`pedro/Constants`; the CAD had guessed the pods the other way round).
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
-  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 28.0 s (sim, with the 2026-12-12 Foresight numbers); the start turn runs on into the garden sweep,
+  spots in `auto/V2ShootingZone`. 16 pollen, 2 tips, parked by about 28.4 s (sim, with the 2026-12-12 Foresight numbers); the start turn runs on into the garden sweep,
   and the corner turn-out on up to flower 1, as two chained paths with no stop between (the test
   checks it), and the park leg brakes early so it stops on the spot (`PARK_DECEL_CONSTRAINT`); one Pedro Bezier per leg,
   each with ONE heading interpolation. The turret is aimed in INIT; the robot never turns just to shoot:
-  it lines up square to flower 1 and fires both north volleys from that one spot (turret about
-  -164 deg: its travel is the servo's full -190..+110, `V2Constants`), backing straight out of the flower for tip 2;
-  shoots from the start spot (cell straight ahead); sweeps the garden riding the south wall (aimed `V2AutoPoses.GARDEN_WALL_PRESS_IN` 0.75 in into it so it presses flat, the team 2026-12-12; the sim walls are solid and wall contact is allowed only in the collect legs); takes
+  it fires both north volleys from one spot in front of flower 1 facing EAST, 90 deg right of the flower (the team, 2026-12-12: on the robot the turret does not get much past 90 deg right), so the turret is about 75 deg right (`V2AutoMatchTest` keeps every auto volley within 95 deg); it turns left to face the flower, collects, and backs straight out turning right again for tip 2;
+  shoots from the start spot (cell straight ahead); sweeps the garden riding the south wall (aimed `V2AutoPoses.GARDEN_WALL_PRESS_IN` 0.75 in into it so it presses flat, the team 2026-12-12; and 2 in deeper into the corner, `GARDEN_SWEEP_END` x -61; the sim walls are solid and wall contact is allowed only in the collect legs); takes
   each flower square and centred; keeps the flower bar stowed on every crossing; and parks facing
   east with its back just (about 3 in) inside the south end of its loading zone (the red box on the
   west wall). `sim/V2AutoMatchTest` runs it as a match (RED twice, BLUE) and

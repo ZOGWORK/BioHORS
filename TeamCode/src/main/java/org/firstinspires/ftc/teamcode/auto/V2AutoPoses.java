@@ -15,10 +15,11 @@ import com.pedropathing.math.Pose;
  *                                       south cell, straight ahead: tip 1
  *   -> west along the south wall, the robot's side on the wall, sweeping the garden's 4 pollen
  *   -> turn out of the corner to face north, then head on up the lane west of the hive
- *   -> lined up square in front of flower 1: volley 4 into the north cell (now up), the turret
- *      turned about 165 deg to the cell behind
- *   -> bar down, straight in to flower 1, collect 4, straight back out to the same spot and
- *      volley them from there: tip 2 (one spot for both, so one flywheel speed and hood)
+ *   -> in front of flower 1, turning on the way to face east (90 deg right of the flower): volley
+ *      4 into the north cell (now up), the turret about 75 deg right
+ *   -> turn left 90 deg to face the flower, bar down, straight in to flower 1, collect 4, straight
+ *      back out to the same spot, turning right 90 deg again, and volley them from there: tip 2 (one
+ *      spot for both, so one flywheel speed and hood)
  *   -> down the lane to flower 0 (west wall), centred, collect 4
  *   -> back out and reverse into the start spot: volley 4 into the south cell, straight ahead
  *   -> up the lane west of the hive, bar stowed, turning to face east (toward the hive), to park
@@ -62,21 +63,28 @@ public final class V2AutoPoses {
      *  wall squares it up and takes out the sideways error. SET BY HAND (the team, 2026-12-12: "make
      *  it hit the wall to move in and then go"; 2 in closer than the old lane's 1.25 in gap). */
     public static final double GARDEN_WALL_PRESS_IN = 0.75;
-    /** Where it ends: the mouth past the last pollen (x -69.27), 1.7 in off the west wall (SET FROM SIM),
-     *  aimed GARDEN_WALL_PRESS_IN into the south wall; the sweep ends on progress, not on arrival. */
-    public static final Pose GARDEN_SWEEP_END = new Pose(-59.0, -WALL_IN + HALF_WIDTH_IN - GARDEN_WALL_PRESS_IN, Math.PI);
+    /** Where it ends: 2 in deeper into the corner than the old x -59 (SET BY HAND, the team,
+     *  2026-12-12: "move 2 more inches inward" for the garden collect; the side wall ride stays), so
+     *  the frame front reaches x -70.89, about 0.2 in past the west wall face: it ends pressed to the
+     *  corner. Aimed GARDEN_WALL_PRESS_IN into the south wall; the sweep ends on progress (or time). */
+    public static final Pose GARDEN_SWEEP_END = new Pose(-61.0, -WALL_IN + HALF_WIDTH_IN - GARDEN_WALL_PRESS_IN, Math.PI);
     /** Out of the garden corner: up off the wall while turning from west to north. SET FROM SIM. */
     public static final Pose TURN_OUT_END = new Pose(-52.0, -50.0, Math.PI / 2);
 
     /** Flower 1 (north wall, x -24) and flower 0 (west wall, y -24): MEASURED FROM CAD (field file). */
     public static final double FLOWER_1_X = -24.0, FLOWER_0_Y = -24.0;
-    /** The north spot: lined up square in front of flower 1 and centred on it, 41 in from the north
-     *  cell, which is behind the robot: the turret turns about -165 deg (its travel reaches -190,
-     *  V2Constants). 9 in short of the pickup, so the robot arrives with the bar still up and drops
-     *  it here before driving in; the bar tip, once down, stops 4 in short of the flower. SET FROM SIM. */
-    public static final Pose SCORE_NORTH = new Pose(FLOWER_1_X, 49.0, Math.PI / 2);
-    /** The bar goes down here, then the robot drives straight in. */
-    public static final Pose FLOWER_APPROACH = SCORE_NORTH;
+    /** The north spot: in front of flower 1 and centred on it, 41 in from the north cell, 9 in short
+     *  of the pickup (SET FROM SIM). Both north volleys are fired facing EAST, 90 deg right of the
+     *  flower (for RED the intake points at the BLUE side), so the turret turns only about 75 deg
+     *  right to the cell: SET BY HAND (the team, 2026-12-12: on the robot the turret does not get much
+     *  past 90 deg right, so facing the flower it could not reach the cell at -165 deg). */
+    public static final Pose SCORE_NORTH = new Pose(FLOWER_1_X, 49.0, 0.0);
+    /** Where the drive up the lane, heading north, starts its turn right into SCORE_NORTH: 8 in
+     *  short of it, well above the hive frame. SET FROM SIM. */
+    public static final Pose NORTH_TURN_START = new Pose(FLOWER_1_X, 41.0, Math.PI / 2);
+    /** The same spot facing the flower: the robot turns left 90 deg here, the bar goes down, then it
+     *  drives straight in. */
+    public static final Pose FLOWER_APPROACH = new Pose(SCORE_NORTH.x(), SCORE_NORTH.y(), Math.PI / 2);
     /** In the flower: V1's distance from it (11.46 in), the same flower mech. Back at y 58 (the team,
      *  2026-12-12: only the second flower collect moves closer; #125 had it at 60.5). No volley from
      *  here: the robot backs out to SCORE_NORTH to fire tip 2. */
