@@ -74,6 +74,13 @@ public class FlowerBarController {
         apply();
     }
 
+    /** Re-command the current position. Call every loop: apply() otherwise runs only on a
+     *  toggle/state change, so a Panels edit made while the bar is already down (or stowed)
+     *  would not move the servos until the next toggle (the team, 2026-12-12). */
+    public void update() {
+        apply();
+    }
+
     public boolean isDown() {
         return down;
     }
