@@ -387,6 +387,7 @@ public class TwoTipV2Auto extends LinearOpMode {
         boolean shooting = state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
                 || state == State.SHOOT_ASSURANCE;
         if (shooting && !volleyDone) volley(pose);
+        if (robot.flowerBar != null) robot.flowerBar.update();   // Panels edits apply within a loop
         if (state != State.DONE) {
             if (firing) {
                 robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);

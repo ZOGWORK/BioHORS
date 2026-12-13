@@ -29,6 +29,9 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
     static final String LOG_DIR = "sim.v2.logDir";
     static final String LOG_FILE = "sim.v2.logFile";
+    /** Put here at the start: a setter for this OpMode's own V2Constants.FLOWER_BAR_DOWN, so a test
+     *  can change it mid-run the way Panels does on the robot. */
+    static final String SET_BAR_DOWN = "sim.v2.setFlowerBarDown";
 
     @Override
     public void runOpMode() {
@@ -42,6 +45,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
         boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
+        double savedBarDown = V2Constants.FLOWER_BAR_DOWN;
+        blackboard.put(SET_BAR_DOWN, (java.util.function.DoubleConsumer) v -> V2Constants.FLOWER_BAR_DOWN = v);
         try {
             if (blackboard.containsKey(CHECK_OFF_FIELD)) V2Constants.POSE_CHECK_OFF_FIELD = (Boolean) blackboard.get(CHECK_OFF_FIELD);
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
@@ -58,6 +63,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             }
             super.runOpMode();
         } finally {
+            blackboard.remove(SET_BAR_DOWN);
+            V2Constants.FLOWER_BAR_DOWN = savedBarDown;
             V2Constants.HOOD_ENABLED = savedHood;
             V2Constants.BALL_PROBE_AT_PLAY = savedProbe;
             V2Constants.SHOOTER_ALWAYS_FULL = savedAlwaysFull;
