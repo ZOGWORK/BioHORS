@@ -395,9 +395,9 @@ class V2TeleOpSimTest {
         assertTrue(openLoops >= 89 && openLoops <= 91, "open for the 1.8 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
-            // The team, 2026-12-13: the volley feeds at 0.95 on both, written out here on purpose.
-            assertEquals(0.95, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.95 in the volley, tick " + i);
-            assertEquals(0.95, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.95 in the volley, tick " + i);
+            // The team, 2026-12-13: the volley feeds at full power on both, written out here on purpose.
+            assertEquals(1.0, Math.abs(s.get(i).intakePower), 1e-9, "intake at 1.0 in the volley, tick " + i);
+            assertEquals(1.0, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 1.0 in the volley, tick " + i);
         }
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
@@ -411,7 +411,7 @@ class V2TeleOpSimTest {
         startAt(sim, -40.0, -40.0, 0.0);
         List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3130 -> 4380
+            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3140 -> 4390
             g1.y = tick >= 60 && tick < 63;
         }, null);
         int open = 0;
@@ -498,10 +498,10 @@ class V2TeleOpSimTest {
     }
 
     // Written out here on purpose, not read from the code: V2's idle (500 rpm, SET BY HAND: the team, 2026-12-12) and the pollen
-    // shooter's full target (3130 rpm, SET BY HAND: the team, 2026-12-13). A pollen against the gate is modelled as half the
+    // shooter's full target (3140 rpm, SET BY HAND: the team, 2026-12-13). A pollen against the gate is modelled as half the
     // transfer's torque (a clear value: what a real one does is not measured).
     static final double IDLE_RPM = 500.0;
-    static final double FULL_RPM = 3130.0;
+    static final double FULL_RPM = 3140.0;
     static final double POLLEN_AGAINST_GATE = 0.5;
 
     @Test

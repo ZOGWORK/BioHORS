@@ -229,13 +229,11 @@ public final class V2Constants {
     public static double LIGHT_RESET_HOLD_S = 5.0;
 
     // ===== Transfer =====
-    /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY
-     *  HAND (the team, 2026-12-13, on the robot: "0.95 instead of 0.9", a little slower than 1.0 so
-     *  the flywheel and the volley boost catch up between pollen, still a rapid fire). */
-    public static double TRANSFER_FEED_POWER = 0.95;
-    /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-13, on the robot:
-     *  the same as TRANSFER_FEED_POWER). Intaking stays at IntakeController.INTAKE_POWER. */
-    public static double INTAKE_FEED_POWER = 0.95;
+    /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);
+     *  0.9 and 0.95 were tried). */
+    public static double TRANSFER_FEED_POWER = 1.0;
+    /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these)). Intaking stays at IntakeController.INTAKE_POWER. */
+    public static double INTAKE_FEED_POWER = 1.0;
     /** Transfer power while intaking but not firing, [0, 1]: pulls pollen up the stages so four
      *  stack against the closed gate. PLACEHOLDER: lower it if the pollen jam against the gate. */
     public static double TRANSFER_INTAKE_POWER = 1.0;

@@ -44,14 +44,13 @@ public class VolleySequence {
      *  first, so the later pollen of a rapid-fire 4 leave as fast as the first: each shot takes
      *  speed out of the flywheel and it has not all come back by the 4th. SET BY HAND (the team,
      *  2026-12-12: "it'll do 3 of them, but the last ball needs a little bit more power", it hits
-     *  the bottom of the rim). SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels:
-     *  the volley clusters well at 55 a pollen; was 50): +165 rpm by the 4th. 0 turns it off. Steps, not a ramp: a target change resets the shooter's integral
+     *  the bottom of the rim). SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these); was 55, and 50 before): +180 rpm by the 4th. 0 turns it off. Steps, not a ramp: a target change resets the shooter's integral
      *  and derivative, so it changes once a pollen, not every loop. */
-    public static double BOOST_RPM_PER_SHOT = 55.0;
+    public static double BOOST_RPM_PER_SHOT = 60.0;
     /** One pollen every this many seconds in the window: the auto's cadence (ScoreCommand
-     *  FEED_S_PER_PIECE). SET BY HAND (the team, 2026-12-13, confirmed on the robot in Panels). */
+     *  FEED_S_PER_PIECE). SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these). */
     public static double BOOST_SHOT_SPACING_S = 0.4;
-    /** The boost stops here, rpm. SET BY HAND (the team, 2026-12-13, confirmed on the robot in Panels). */
+    /** The boost stops here, rpm. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these). */
     public static double BOOST_MAX_RPM = 200.0;
 
     private final ElapsedTime timer;
