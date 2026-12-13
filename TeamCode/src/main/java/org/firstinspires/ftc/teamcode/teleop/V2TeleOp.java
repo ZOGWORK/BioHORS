@@ -503,6 +503,7 @@ public class V2TeleOp extends LinearOpMode {
             if (robot.flowerBar != null) {
                 if (aNow && !aLast) robot.flowerBar.toggle();
                 if (gp2BarNow != gp2BarLast) robot.flowerBar.setDown(gp2BarNow);
+                robot.flowerBar.update();  // every loop, so a Panels edit moves the bar at once
             }
             aLast = aNow;
             gp2BarLast = gp2BarNow;
