@@ -824,7 +824,7 @@ class V2TeleOpSimTest {
         List<Sample> endgameSamples = run(sim, 4750, (phase, tick, g1, g2) -> { }, tick -> {
             if (tick == 500) sim.battery.setVoltage(11.0);
         });
-        // Four colours only (the team, 2026-12-12): the endgame rumbles but never turns yellow (0.388).
+        // The endgame's start only rumbles: no yellow before the park blink of the last 10 s.
         assertTrue(endgameSamples.subList(4400, 4750).stream().noneMatch(t -> t.light() == 0.388),
                 "no yellow endgame light");
         // Counted in loops after PLAY: the first transmission with a teleop-only line is loop 0.
@@ -835,6 +835,28 @@ class V2TeleOpSimTest {
         assertTrue(low < 600, "within about a second of the sag, at loop " + low);
         // The endgame is the last 30 s of a 120 s teleop: from 90 s = 4500 loops after PLAY.
         assertTrue(endgame >= 4490 && endgame <= 4510, "ENDGAME from 90 s, at loop " + endgame);
+    }
+
+    /** The park cue (the team, 2026-12-13): the last 10 s of the 120 s teleop blink purple 1 s, yellow
+     *  1 s, and so on, purple first, and nothing else shows; here with the shooter at speed and an X
+     *  reset's blue held into it, which both give way. */
+    @Test
+    void theLastTenSecondsBlinkPurpleAndYellowOnly() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 6000, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.y = tick >= 5300 && tick < 5303;          // a volley: green would show when ready
+            g1.x = tick >= 5400 && tick < 5460;          // an X reset at 108 s: blue held 5 s, past 110 s
+        }, null);
+        // Written out on purpose: goBILDA purple 0.722, yellow 0.388 (SPEC); 110 s = loop 5500.
+        for (int i = 5505; i < 5995; i++) {
+            int second = (i - 5500) / 50;
+            if ((i - 5500) % 50 < 3 || (i - 5500) % 50 > 47) continue;   // a loop either side of a change
+            double want = second % 2 == 0 ? 0.722 : 0.388;
+            assertEquals(want, s.get(i).light(), 1e-9, "the park blink at loop " + i + " (second " + second + ")");
+        }
+        assertTrue(s.subList(5300, 5490).stream().noneMatch(t -> t.light() == 0.388), "no yellow before the last 10 s");
     }
 
     @Test
