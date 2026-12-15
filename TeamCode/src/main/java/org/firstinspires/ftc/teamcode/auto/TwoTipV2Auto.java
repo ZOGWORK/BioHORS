@@ -1,11 +1,15 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import org.firstinspires.ftc.teamcode.teleop.VolleySequence;
 import com.bylazar.configurables.annotations.Configurable;
 
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.ivy.behaviors.EndCondition;
+import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.ivy.groups.Groups;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
@@ -17,25 +21,39 @@ import org.firstinspires.ftc.teamcode.aim.AimController;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
+import org.firstinspires.ftc.teamcode.commands.AutoVolley;
+import org.firstinspires.ftc.teamcode.commands.DriveLeg;
+import org.firstinspires.ftc.teamcode.commands.V2Commands;
+import org.firstinspires.ftc.teamcode.commands.V2Paths;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
-import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
-import org.firstinspires.ftc.teamcode.zenith.ScoreCommand;
+
+import java.util.function.BooleanSupplier;
 
 import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.*;
 
 /**
- * The V2 two-tip auto: 16 pollen, two tips, with Pedro paths and one state machine. The
- * route is in {@link V2AutoPoses}. The turret aims at the alliance's up cell every loop, so the
- * chassis drives the route and never turns to face the hive.
+ * The V2 two-tip auto: 16 pollen, two tips, with Pedro paths on Ivy (Pedro Pathing's command
+ * library, the shared layer in {@code commands/}). The route is in {@link V2AutoPoses}. The turret
+ * aims at the alliance's up cell, so the chassis drives the route and never turns to face the hive.
  *
- * Each {@link State} starts one thing when it is entered (a path, a volley, a wait) and ends when
- * that thing is done or its timeout passes. Every leg is ONE Pedro path with ONE heading rule
- * (tangent, constant, or one linear turn), so the heading changes smoothly or not at all.
+ * The route is one Ivy sequence of {@link State} steps: each step names its state when it starts
+ * (for the log, telemetry and the sim tests), starts one thing (a {@link DriveLeg}, an
+ * {@link AutoVolley}, a wait) and ends when that thing is done. Every leg is ONE Pedro path with ONE
+ * heading rule (tangent, constant, or one linear turn), so the heading changes smoothly or not at
+ * all. Two pairs of legs are chained (one Pedro path, no stop between): the step for the first half
+ * ends at the join, and the step for the second half waits for the follower.
+ *
+ * The time checks are {@code Commands.conditional}s on the route: flower 1's volley, flower 0 and
+ * the assurance volley each run only with the time they need before the park's reserve; otherwise
+ * the route goes straight to the park. The guaranteed park: every loop, before the scheduler runs,
+ * the fail-safes (the park's reserve, a drive leg past LEG_TIMEOUT_S or stuck for STUCK_S) are
+ * checked, and when one fires a park command is scheduled; it needs the follower, so Ivy interrupts
+ * whatever the route is doing (a volley shuts its gate, a leg lets go of the follower).
  *
  * A volley opens the gate only when the robot is standing in a shooting zone for the up cell
  * ({@link V2ShootingZone}), the flywheel is at speed and the turret is on target, and feeds for
@@ -143,16 +161,17 @@ public class TwoTipV2Auto extends LinearOpMode {
     private State state = State.SHOOT_PRELOADS;
     private final ElapsedTime stateTimer = new ElapsedTime();
     private final ElapsedTime matchTimer = new ElapsedTime();
-    private final ElapsedTime volleyTimer = new ElapsedTime();
-    private boolean firing;
-    private boolean volleyDone;
     private FieldTargets.Cell upCell;
     private int intoUpCell;     // pollen fed into the up cell since it came up
     private int upCellNectar;   // nectar staged in it
     private int volleysSkipped;
+    /** The four volleys, for the lights (green while one is ready or firing). */
+    private AutoVolley[] volleys = new AutoVolley[0];
 
     @Override
     public void runOpMode() {
+        // Ivy's Scheduler is static: clear whatever an earlier OpMode left in it.
+        Scheduler.reset();
         Alliance saved = PoseHandoff.savedAlliance();
         alliance = saved == null ? Alliance.RED : saved;
         robot = new BioHorsV2Robot(hardwareMap, telemetry);
@@ -175,9 +194,7 @@ public class TwoTipV2Auto extends LinearOpMode {
         publish();
         while (opModeInInit()) {
             // Aimed before PLAY: the first volley fires as soon as the flywheel is up.
-            double[] firstCell = FieldTargets.cellAimPoint(alliance, upCell);
-            Pose start = p(START);
-            robot.turret.setAngleDeg(clampTurret(TurretController.angleToTargetDeg(start.x(), start.y(), start.heading(), firstCell[0], firstCell[1])));
+            robot.turret.setAngleDeg(clampTurret(V2Commands.turretDegToCell(alliance, upCell, p(START))));
             robot.turret.update();
             // Refresh the cached device status during INIT, before choosing the fault colour.
             if (robot.pinpoint != null) robot.pinpoint.update();
@@ -193,15 +210,24 @@ public class TwoTipV2Auto extends LinearOpMode {
         matchTimer.reset();
         // The match log (SolversScope / AdvantageScope), time base the match clock.
         RlogTelemetry.start("TwoTipV2Auto", matchTimer::seconds);
-        com.qualcomm.robotcore.util.ElapsedTime logLoop = new com.qualcomm.robotcore.util.ElapsedTime();
+        ElapsedTime logLoop = new ElapsedTime();
         double flywheelSpinRad = 0.0;
+        // The flywheel runs the whole auto (the volleys only add their boost to the target).
         robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM);
         robot.shooter.setShooterOn(true);
-        enter(State.SHOOT_PRELOADS);
+        // The turret first, so each loop it is aimed before a volley checks it is on target (a new
+        // step re-aims it as it starts: see enter()). Then the route.
+        Scheduler.schedule(V2Commands.turretAim(robot, this::turretDeg));
+        Scheduler.schedule(route());
         while (opModeIsActive()) {
             RlogTelemetry.beginLoop();
             follower.update();
-            run();
+            // The guaranteed park, checked before the route moves on, as a trigger.
+            if (state != State.TO_PARK && state != State.DONE) {
+                String why = failSafe();
+                if (why != null) abandonToPark(why);
+            }
+            Scheduler.execute();
             mechanisms();
             publish();
             telemetry.addData("State", "%s (%.1f s in, %.1f s total)", state, stateTimer.seconds(), matchTimer.seconds());
@@ -225,14 +251,226 @@ public class TwoTipV2Auto extends LinearOpMode {
             RlogTelemetry.record("Match/timeS", matchTimer.seconds());
             RlogTelemetry.endLoop();
         }
-
     }
 
-    // ------------------------------------------------------------------ the state machine
+    // ------------------------------------------------------------------ the route
+
+    /** The whole auto as one Ivy sequence, from the preload volley to DONE. */
+    private Command route() {
+        volleys = new AutoVolley[] {volley(), volley(), volley(), volley()};
+        return Groups.sequential(
+                shoot(State.SHOOT_PRELOADS, volleys[0]),
+                // One chained path, no stop between: the turn off the start runs straight on into
+                // the sweep (the sweep starts where the turn ends, heading the same way). In the sim
+                // it crosses the pollen at about 26 in/s, as the unchained sweep did (25.6), and
+                // collects all 4. TO_GARDEN ends as the sweep begins.
+                step(State.TO_GARDEN, DriveLeg.follow(follower, () -> Paths.path(
+                        capped(curve(here(), V2AutoPoses.TO_GARDEN, GARDEN_SWEEP_START)
+                                .heading(turn(h(START.heading()), h(Math.PI))), DRIVE_SPEED),
+                        capped(Paths.line(p(GARDEN_SWEEP_START), p(GARDEN_SWEEP_END)).constant(h(Math.PI)),
+                                SWEEP_SPEED)))
+                        .arriveWhen(() -> follower.pathIndex() >= 1)),
+                // The second half of TO_GARDEN's chain, the wall ride: the end is aimed into the
+                // wall, so end on progress (or time).
+                step(State.SWEEP_GARDEN, Commands.waitUntil(() -> !follower.isBusy()
+                        || Math.abs(follower.pose().x() - p(GARDEN_SWEEP_END).x()) <= SWEEP_END_PROGRESS_IN
+                        || stateTimer.seconds() >= SWEEP_TIMEOUT_S)),
+                // Chained too: the turn out of the corner arrives heading north, and TO_NORTH carries
+                // on up the lane from there, forward along its tangent, bending at the top to head
+                // north at flower 1; its last few inches turn right 90 deg, so the robot arrives at
+                // the north spot facing east: the turret turns about 75 deg right to the north cell,
+                // inside what it reaches on the robot. (Turning over the whole leg swung a corner
+                // into the hive frame as it crossed above it.)
+                step(State.TURN_OUT, DriveLeg.follow(follower, () -> Paths.path(
+                        capped(curve(here(), V2AutoPoses.TURN_OUT, TURN_OUT_END)
+                                .heading(turn(here().heading(), h(TURN_OUT_END.heading()))), LANE_SPEED),
+                        capped(curve(p(TURN_OUT_END), V2AutoPoses.TO_NORTH, NORTH_TURN_START).heading(Interpolator.tangent),
+                                DRIVE_SPEED),
+                        capped(Paths.line(p(NORTH_TURN_START), p(SCORE_NORTH))
+                                .heading(turn(h(NORTH_TURN_START.heading()), h(SCORE_NORTH.heading()))), LANE_SPEED)))
+                        .arriveWhen(() -> follower.pathIndex() >= 1)),
+                step(State.TO_NORTH, Commands.waitUntil(() -> !follower.isBusy())),   // TURN_OUT's chain
+                shoot(State.SHOOT_GARDEN, volleys[1]),
+                // Turn left 90 deg where it stands to face flower 1; the bar drops meanwhile (its tip
+                // swings on an arc no nearer the flower than once facing it). Facing the flower and
+                // the bar down before the drive in.
+                step(State.TO_FLOWER, Command.build()
+                        .setStart(() -> {
+                            flowerBarDown(true);
+                            Pose at = here();
+                            follower.hold(new Pose(at.x(), at.y(), h(FLOWER_APPROACH.heading())));
+                        })
+                        .setDone(() -> stateTimer.seconds() >= BAR_DROP_S && (facing(FLOWER_APPROACH.heading())
+                                || stateTimer.seconds() >= TURN_TIMEOUT_S))
+                        .requiring(follower)),
+                step(State.COLLECT_FLOWER, collect(FLOWER_PICKUP)),
+                step(State.WAIT_FLOWER, waitFull()),
+                orPark(() -> untilPark() >= FLOWER_VOLLEY_TIME_NEEDED_S, "no time for tip 2's volley", Groups.sequential(
+                        // Straight back to the spot the garden volley was fired from, turning right 90
+                        // deg on the way to face east again: tip 2 goes from the same point and
+                        // heading, so the flywheel speed, the hood and the turret's 75 deg stay as they are.
+                        step(State.BACK_TO_NORTH, DriveLeg.follow(follower, () -> capped(Paths.line(here(), p(SCORE_NORTH))
+                                .heading(turn(here().heading(), h(SCORE_NORTH.heading()))), LANE_SPEED))),
+                        shoot(State.SHOOT_FLOWER, volleys[2]),
+                        // Flower 0 only with time to collect it and still park in the reserve; else park now.
+                        orPark(() -> untilPark() >= LAST_FLOWER_TIME_NEEDED_S, "no time for flower 0", Groups.sequential(
+                                // One smooth turn over the whole leg, from facing flower 1 (north) to
+                                // facing flower 0 (west). The bar is stowed for the crossing and drops
+                                // at the line-up spot.
+                                step(State.TO_WEST_FLOWER, DriveLeg.follow(follower, () -> {
+                                    flowerBarDown(false);
+                                    return capped(curve(here(), V2AutoPoses.TO_WEST_FLOWER, WEST_FLOWER_APPROACH)
+                                            .heading(turn(here().heading(), h(Math.PI))), LANE_SPEED);
+                                })),
+                                // The bar must be down before the drive in.
+                                step(State.BAR_DOWN_WEST, Command.build()
+                                        .setStart(() -> {
+                                            flowerBarDown(true);
+                                            follower.hold(here());
+                                        })
+                                        .setDone(() -> stateTimer.seconds() >= BAR_DROP_S)
+                                        .requiring(follower)),
+                                step(State.COLLECT_WEST, collect(WEST_FLOWER_PICKUP)),
+                                step(State.WAIT_WEST, waitFull()),
+                                // The assurance volley only with time for it before the reserve; else
+                                // park with them aboard.
+                                orPark(() -> untilPark() >= ASSURANCE_TIME_NEEDED_S, "no time for the assurance volley",
+                                        Groups.sequential(
+                                                step(State.TO_ASSURANCE, DriveLeg.follow(follower, this::assurancePath)),
+                                                shoot(State.SHOOT_ASSURANCE, volleys[3]),
+                                                park(null))))))));
+    }
+
+    /** One route step: names the state (and restarts its timer) as it starts, then runs the body. */
+    private Command step(State s, Command body) {
+        return Command.build()
+                .setStart(() -> {
+                    enter(s);
+                    body.start();
+                })
+                .setExecute(body::execute)
+                .setDone(body::done)
+                .setEnd(body::end)
+                .requiring(body.requirements());
+    }
+
+    /** A volley step. The volley runs once as it starts too, as the state machine did, so it is
+     *  checked for ready in the loop its state starts. Counts the volleys skipped. */
+    private Command shoot(State s, AutoVolley v) {
+        return Command.build()
+                .setStart(() -> {
+                    enter(s);
+                    v.start();
+                    v.execute();
+                })
+                .setExecute(v::execute)
+                .setDone(v::done)
+                .setEnd(c -> {
+                    v.end(c);
+                    if (c == EndCondition.NATURALLY && v.skipped()) volleysSkipped++;
+                })
+                .requiring(v.requirements());
+    }
+
+    /** One volley of {@link #VOLLEY} into the up cell. */
+    private AutoVolley volley() {
+        return new AutoVolley(robot, V2Commands.autoReadyToShoot(robot, follower, alliance, () -> upCell),
+                VOLLEY, this::fed);
+    }
+
+    /** A volley's pollen are in: count them toward the up cell. Only the first tip moves the aim:
+     *  the preloads tip the kick-off cell and the other comes up. Every later volley goes into that
+     *  second cell, its 8 and then 4 more as assurance, so tip 2 does not depend on all 8 landing
+     *  (the team, 2026-12-13: a guaranteed 2 tips). */
+    private void fed() {
+        intoUpCell += VOLLEY;
+        if (upCellNectar > 0 && intoUpCell >= FIRST_TIP_POLLEN) {
+            upCell = upCell.other();   // the hive tips: the other cell comes up, with no nectar
+            intoUpCell = 0;
+            upCellNectar = 0;
+        }
+    }
+
+    /** Slowly straight in to a flower's pickup, intake on; the flower stops the bar short of the
+     *  pickup point, so after COLLECT_FLOWER_TIMEOUT_S stop pushing (hold where it is) and move on. */
+    private DriveLeg collect(Pose redPickup) {
+        return DriveLeg.follow(follower, () -> capped(Paths.line(here(), p(redPickup))
+                        .constant(h(redPickup.heading())), PICKUP_SPEED))
+                .timeoutS(() -> COLLECT_FLOWER_TIMEOUT_S)
+                .holdOnGiveUp();
+    }
+
+    /** At a pickup until the hopper is full or the wait ends. */
+    private Command waitFull() {
+        return Commands.waitUntil(() -> robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S);
+    }
+
+    /** Back east off the west wall and up the lane west of the hive to the north spot, turning right
+     *  the whole way from facing west to facing east (through north: facing up the lane midway), so
+     *  it arrives as for the north volleys. Bar stowed for the crossing. */
+    private Path assurancePath() {
+        flowerBarDown(false);
+        double from = here().heading();
+        double to = h(SCORE_NORTH.heading());
+        double cw = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+        if (cw > 0) cw -= 2.0 * Math.PI;   // RED and BLUE alike: clockwise, through facing north (RED)
+        return capped(curve(here(), V2AutoPoses.TO_ASSURANCE, SCORE_NORTH).heading(Interpolator.linear(from, from + cw)),
+                LANE_SPEED);
+    }
+
+    /** Go on with {@code then} only while {@code enoughTime} holds as it is reached; else park now,
+     *  published as {@code why}. Decided in the loop the step before it ends, as before. */
+    private Command orPark(BooleanSupplier enoughTime, String why, Command then) {
+        return Commands.conditional(enoughTime, then, park(why));
+    }
+
+    /**
+     * The park, then DONE. From wherever it is (the planned route ends at the north spot; the
+     * fail-safes and the skips send it from anywhere): out to the lane west of the hive, along it to
+     * the park's line, then in to the park, turning once to face east, braking early to stop on the
+     * spot ({@link V2Paths#parkLeg}). Bar stowed, intake back to collecting. Never given up.
+     *
+     * @param why the reason for parking early (published with the time and the state it left), or
+     *            null on the planned route
+     */
+    private Command park(String why) {
+        DriveLeg leg = DriveLeg.follow(follower, () -> {
+            flowerBarDown(false);
+            // Not feeding any more (a volley the park interrupted has shut its own gate).
+            robot.intake.setPower(IntakeController.INTAKE_POWER);
+            robot.transfer.setPower(V2Constants.TRANSFER_INTAKE_POWER);
+            return V2Paths.parkLeg(foresight, alliance, here());
+        });
+        Command toPark = Command.build()
+                .setStart(() -> {
+                    if (why != null) {
+                        parkReason = why + String.format(java.util.Locale.ROOT, " at %.1f s in %s", matchTimer.seconds(), state);
+                    }
+                    enter(State.TO_PARK);
+                    leg.start();
+                })
+                .setExecute(leg::execute)
+                .setDone(leg::done)
+                .setEnd(leg::end)
+                .requiring(leg.requirements());
+        return Groups.sequential(toPark, step(State.DONE, Commands.instant(this::stopMechanisms)));
+    }
+
+    /** The state machine's enter(), what is left of it: the state's name and timer, and the turret
+     *  re-aimed for it at once (the turret command ran earlier this loop, for the state before), so
+     *  a new state's angle applies in the loop it starts and a volley checks the turret against it,
+     *  as before. */
+    private void enter(State s) {
+        state = s;
+        stateTimer.reset();
+        robot.turret.setAngleDeg(turretDeg());
+    }
+
+    // ------------------------------------------------------------------ the guaranteed park
 
     /** Seconds until the park's reserve starts (negative once it has). */
     private double untilPark() {
-        return AUTO_S - PARK_RESERVE_S - matchTimer.seconds();
+        return V2Commands.secondsUntilParkReserve(matchTimer.seconds());
     }
 
     /** The drive legs the stuck fail-safe watches (the collects press into the flower or the wall
@@ -252,312 +490,81 @@ public class TwoTipV2Auto extends LinearOpMode {
     private final ElapsedTime moveCheckTimer = new ElapsedTime();
     private Pose lastMovePose;
 
-    /** Drop whatever it is doing and drive to the park. */
+    /** Drop whatever it is doing and drive to the park: the park command needs the follower, so
+     *  scheduling it interrupts the route. */
     private void abandonToPark(String why) {
-        parkReason = why + String.format(java.util.Locale.ROOT, " at %.1f s in %s", matchTimer.seconds(), state);
-        firing = false;
-        enter(State.TO_PARK);
+        Scheduler.schedule(park(why));
     }
 
-    /** The park deadline and the stuck fail-safe; true when it sent the robot to park. */
-    private boolean failSafes() {
-        if (state == State.TO_PARK || state == State.DONE) return false;
-        if (untilPark() <= 0) {
-            abandonToPark("deadline");
-            return true;
-        }
+    /** The park deadline and the stuck fail-safe: the reason to park now, or null. Every loop, before
+     *  the scheduler runs (the route's steps then never see a loop the robot should be parking). */
+    private String failSafe() {
+        if (untilPark() <= 0) return "deadline";
         if (!watchedLeg()) {
             stillTimer.reset();
             lastMovePose = null;
-            return false;
+            return null;
         }
-        if (stateTimer.seconds() >= LEG_TIMEOUT_S) {
-            abandonToPark("leg timeout");
-            return true;
-        }
+        // The chained legs' second halves are watched too, so this is one check across both halves
+        // (DriveLeg's own timeout and stuck check see one leg each).
+        if (stateTimer.seconds() >= LEG_TIMEOUT_S) return "leg timeout";
         Pose now = here();
         double dt = moveCheckTimer.seconds();
         moveCheckTimer.reset();
         boolean moving = lastMovePose == null || dt <= 0
                 || Math.hypot(now.x() - lastMovePose.x(), now.y() - lastMovePose.y()) / dt >= STUCK_SPEED_IN_PER_S
-                || Math.abs(AimController.wrap(now.heading() - lastMovePose.heading())) / dt >= Math.toRadians(20.0);
+                || Math.abs(AimController.wrap(now.heading() - lastMovePose.heading())) / dt
+                        >= Math.toRadians(DriveLeg.STUCK_TURN_DEG_PER_S);
         lastMovePose = now;
         if (moving || !follower.isBusy()) stillTimer.reset();
-        if (stillTimer.seconds() >= STUCK_S) {
-            abandonToPark("stuck");
-            return true;
-        }
-        return false;
-    }
-
-    private void run() {
-        if (failSafes()) return;
-        switch (state) {
-            case SHOOT_PRELOADS:
-            case SHOOT_GARDEN:
-                if (volleyDone) next();
-                break;
-            case SHOOT_FLOWER:
-                // Flower 0 only with time to collect it and still park in the reserve; else park now.
-                if (volleyDone) {
-                    if (untilPark() >= LAST_FLOWER_TIME_NEEDED_S) enter(State.TO_WEST_FLOWER);
-                    else abandonToPark("no time for flower 0");
-                }
-                break;
-            case SHOOT_ASSURANCE:
-                if (volleyDone) enter(State.TO_PARK);
-                break;
-            case TO_FLOWER:
-                // Facing the flower and the bar down before the drive in.
-                if (stateTimer.seconds() >= BAR_DROP_S && (facing(FLOWER_APPROACH.heading())
-                        || stateTimer.seconds() >= TURN_TIMEOUT_S)) next();
-                break;
-            case BAR_DOWN_WEST:
-                // The bar must be down before the drive in.
-                if (stateTimer.seconds() >= BAR_DROP_S) next();
-                break;
-            case COLLECT_FLOWER:
-            case COLLECT_WEST:
-                if (!follower.isBusy()) {
-                    next();
-                } else if (stateTimer.seconds() >= COLLECT_FLOWER_TIMEOUT_S) {
-                    follower.hold(here());   // the flower stopped the bar short of the pickup: stop pushing
-                    next();
-                }
-                break;
-            case WAIT_FLOWER:
-                if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
-                    if (untilPark() < FLOWER_VOLLEY_TIME_NEEDED_S) abandonToPark("no time for tip 2's volley");
-                    else next();
-                }
-                break;
-            case WAIT_WEST:
-                // The assurance volley only with time for it before the reserve; else park with them aboard.
-                if (robot.intakeFull.isFull() || stateTimer.seconds() >= FLOWER_WAIT_S) {
-                    if (untilPark() >= ASSURANCE_TIME_NEEDED_S) enter(State.TO_ASSURANCE);
-                    else abandonToPark("no time for the assurance volley");
-                }
-                break;
-            case SWEEP_GARDEN:
-                // The wall ride: the end is aimed into the wall, so end on progress (or time).
-                if (!follower.isBusy() || Math.abs(follower.pose().x() - p(GARDEN_SWEEP_END).x()) <= SWEEP_END_PROGRESS_IN
-                        || stateTimer.seconds() >= SWEEP_TIMEOUT_S) next();
-                break;
-            case TO_GARDEN:
-            case TURN_OUT:
-                // The first half of a chain: done once the follower is on the second half.
-                if (follower.pathIndex() >= 1 || !follower.isBusy()) next();
-                break;
-            case DONE:
-                break;
-            default:
-                if (!follower.isBusy()) next();
-        }
-    }
-
-    private void enter(State s) {
-        state = s;
-        stateTimer.reset();
-        switch (s) {
-            case SHOOT_PRELOADS:
-            case SHOOT_GARDEN:
-            case SHOOT_FLOWER:
-            case SHOOT_ASSURANCE:
-                volleyDone = false;
-                firing = false;
-                volleyTimer.reset();
-                break;
-            case TO_GARDEN:
-                // One chained path, no stop between: the turn off the start runs straight on into
-                // the sweep (the sweep starts where the turn ends, heading the same way). In the sim
-                // it crosses the pollen at about 26 in/s, as the unchained sweep did (25.6), and
-                // collects all 4. run() moves to SWEEP_GARDEN as the sweep begins.
-                followChain(
-                        capped(curve(TO_GARDEN, GARDEN_SWEEP_START).heading(turn(h(START.heading()), h(Math.PI))),
-                                DRIVE_SPEED),
-                        capped(Paths.line(p(GARDEN_SWEEP_START), p(GARDEN_SWEEP_END)).constant(h(Math.PI)),
-                                SWEEP_SPEED));
-                break;
-            case SWEEP_GARDEN:
-                break;   // the second half of TO_GARDEN's chain
-            case TURN_OUT:
-                // Chained too: the turn out of the corner arrives heading north, and TO_NORTH carries
-                // on up the lane from there, forward along its tangent, bending at the top to head
-                // north at flower 1; its last few inches turn right 90 deg, so the robot arrives at
-                // the north spot facing east: the turret turns about 75 deg right to the north cell,
-                // inside what it reaches on the robot. (Turning over the whole leg swung a corner
-                // into the hive frame as it crossed above it.)
-                followChain(
-                        capped(curve(here(), V2AutoPoses.TURN_OUT, TURN_OUT_END)
-                                .heading(turn(here().heading(), h(TURN_OUT_END.heading()))), LANE_SPEED),
-                        capped(curve(p(TURN_OUT_END), TO_NORTH, NORTH_TURN_START).heading(Interpolator.tangent),
-                                DRIVE_SPEED),
-                        capped(Paths.line(p(NORTH_TURN_START), p(SCORE_NORTH))
-                                .heading(turn(h(NORTH_TURN_START.heading()), h(SCORE_NORTH.heading()))), LANE_SPEED));
-                break;
-            case TO_NORTH:
-                break;   // the second half of TURN_OUT's chain
-            case TO_FLOWER: {
-                // Turn left 90 deg where it stands to face flower 1; the bar drops meanwhile (its tip
-                // swings on an arc no nearer the flower than once facing it).
-                if (robot.flowerBar != null) robot.flowerBar.setDown(true);
-                Pose at = here();
-                follower.hold(new Pose(at.x(), at.y(), h(FLOWER_APPROACH.heading())));
-                break;
-            }
-            case COLLECT_FLOWER:
-                go(Paths.line(here(), p(FLOWER_PICKUP)).constant(h(FLOWER_PICKUP.heading())), PICKUP_SPEED);
-                break;
-            case WAIT_FLOWER:
-                break;
-            case BACK_TO_NORTH:
-                // Straight back to the spot the garden volley was fired from, turning right 90 deg on
-                // the way to face east again: tip 2 goes from the same point and heading, so the
-                // flywheel speed, the hood and the turret's 75 deg stay as they are.
-                go(Paths.line(here(), p(SCORE_NORTH)).heading(turn(here().heading(), h(SCORE_NORTH.heading()))), LANE_SPEED);
-                break;
-            case TO_WEST_FLOWER:
-                // One smooth turn over the whole leg, from facing flower 1 (north) to facing flower 0
-                // (west). The bar is stowed for the crossing and drops at the line-up spot.
-                if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                go(curve(TO_WEST_FLOWER, WEST_FLOWER_APPROACH).heading(turn(here().heading(), h(Math.PI))), LANE_SPEED);
-                break;
-            case BAR_DOWN_WEST:
-                if (robot.flowerBar != null) robot.flowerBar.setDown(true);
-                follower.hold(here());
-                break;
-            case COLLECT_WEST:
-                go(Paths.line(here(), p(WEST_FLOWER_PICKUP)).constant(h(WEST_FLOWER_PICKUP.heading())), PICKUP_SPEED);
-                break;
-            case WAIT_WEST:
-                break;
-            case TO_ASSURANCE: {
-                // Back east off the west wall and up the lane west of the hive to the north spot, turning
-                // right the whole way from facing west to facing east (through north: facing up the lane
-                // midway), so it arrives as for the north volleys. Bar stowed for the crossing.
-                if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                double from = here().heading();
-                double to = h(SCORE_NORTH.heading());
-                double cw = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-                if (cw > 0) cw -= 2.0 * Math.PI;   // RED and BLUE alike: clockwise, through facing north (RED)
-                go(curve(V2AutoPoses.TO_ASSURANCE, SCORE_NORTH).heading(Interpolator.linear(from, from + cw)), LANE_SPEED);
-                break;
-            }
-            case TO_PARK:
-                // From wherever it is (the planned route ends at the north spot; the fail-safes and the
-                // skips send it from anywhere): out to the lane west of the hive, along it to the
-                // park's line, then in to the park, turning once to face east. Bar stowed.
-                if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                {
-                    Pose at = here();
-                    Pose[] controls = {new Pose(PARK_LANE_X, AutoPoses.of(alliance, at).y()), new Pose(PARK_LANE_X, PARK.y())};
-                    goSmooth(curve(controls, PARK).heading(turn(at.heading(), h(PARK.heading()))), DRIVE_SPEED);
-                }
-                break;
-            case DONE:
-                stopMechanisms();
-                break;
-        }
-    }
-
-    private void next() {
-        State[] all = State.values();
-        enter(all[Math.min(state.ordinal() + 1, all.length - 1)]);
+        return stillTimer.seconds() >= STUCK_S ? "stuck" : null;
     }
 
     // ------------------------------------------------------------------ mechanisms, every loop
 
+    /** After the commands: the flower bar (Panels edits apply within a loop), the robot's own update
+     *  and the lights, green only when ready to shoot (a volley's start condition holds, or it fires). */
     private void mechanisms() {
         Pose pose = follower.pose();
-        boolean shooting0 = state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
-                || state == State.SHOOT_ASSURANCE;
-        if (state != State.DONE) {
-            // Shooting: aim at the cell from where the robot stands. Driving: hold the turret at the
-            // angle it will need at the next volley's spot, so it is there on arrival and never
-            // swings past what it reaches on the robot. Either way within AUTO_TURRET_MAX_DEG.
-            robot.turret.setAngleDeg(clampTurret(shooting0 ? liveTurretDeg(pose) : nextVolleyTurretDeg()));
-        }
-        boolean shooting = state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
-                || state == State.SHOOT_ASSURANCE;
-        if (shooting && !volleyDone) volley(pose);
-        // Teleop's volley boost: each pollen after the first leaves with more flywheel behind it, so the
-        // last one is not short (the team, 2026-12-13).
-        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM
-                + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(volleyTimer.seconds()) : 0.0));
-        if (robot.flowerBar != null) robot.flowerBar.update();   // Panels edits apply within a loop
-        if (state != State.DONE) {
-            if (firing) {
-                robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);
-                robot.transfer.feed();
-            } else {
-                // The intake runs all AUTO: pollen come in at every pickup and stack against the gate.
-                robot.intake.setPower(IntakeController.INTAKE_POWER);
-                robot.transfer.setPower(V2Constants.TRANSFER_INTAKE_POWER);
-            }
-        }
-        robot.gate.setClosed(!firing);
+        if (robot.flowerBar != null) robot.flowerBar.update();
         robot.lights.setFault(robot.shooter.encoderFault() || !robot.pinpointReady()
                 || !Double.isFinite(pose.x()) || !Double.isFinite(pose.y())
                 || !Double.isFinite(pose.heading()));
         robot.updateMechanisms(false);
-        // Green only when ready to shoot: a volley's start condition holds, or the volley is firing.
-        robot.lights.update(firing || (shooting && !volleyDone && readyToShoot(pose)));
+        boolean green = false;
+        for (AutoVolley v : volleys) green |= v.lightReady();
+        robot.lights.update(green);
     }
 
-    /** What a volley waits for: stopped, in a legal zone for the up cell, flywheel and turret on target. */
-    private boolean readyToShoot(Pose pose) {
-        return !follower.isBusy() && V2ShootingZone.inZone(alliance, upCell, pose)
-                && Math.abs(liveTurretDeg(pose)) <= AUTO_TURRET_MAX_DEG
-                && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
+    /** Shooting: aim at the cell from where the robot stands. Driving: hold the turret at the angle it
+     *  will need at the next volley's spot, so it is there on arrival and never swings past what it
+     *  reaches on the robot. Either way within AUTO_TURRET_MAX_DEG. */
+    private double turretDeg() {
+        return clampTurret(shooting() ? V2Commands.turretDegToCell(alliance, upCell, follower.pose())
+                : nextVolleyTurretDeg());
     }
 
-    /** The turret angle that points at the target cell from a pose, degrees. */
-    private double liveTurretDeg(Pose pose) {
-        double[] cell = FieldTargets.cellAimPoint(alliance, upCell);
-        return TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), cell[0], cell[1]);
+    private boolean shooting() {
+        return state == State.SHOOT_PRELOADS || state == State.SHOOT_GARDEN || state == State.SHOOT_FLOWER
+                || state == State.SHOOT_ASSURANCE;
     }
 
     /** Between volleys: the angle for the next one. Every volley after the preloads is fired from
      *  SCORE_NORTH at the tip-2 cell; after the last, the turret faces forward. */
     private double nextVolleyTurretDeg() {
         if (state.ordinal() >= State.TO_PARK.ordinal()) return 0.0;
-        return liveTurretDeg(p(SCORE_NORTH));
+        return V2Commands.turretDegToCell(alliance, upCell, p(SCORE_NORTH));
     }
 
     static double clampTurret(double deg) {
         return Math.max(-AUTO_TURRET_MAX_DEG, Math.min(AUTO_TURRET_MAX_DEG, deg));
     }
 
-    /** One volley: wait until ready (or give up), then feed for VOLLEY pieces' time. */
-    private void volley(Pose pose) {
-        if (!firing) {
-            if (readyToShoot(pose)) {
-                firing = true;
-                volleyTimer.reset();
-            } else if (volleyTimer.seconds() >= VOLLEY_WAIT_S + ScoreCommand.SPINUP_TIMEOUT_S) {
-                volleysSkipped++;
-                volleyDone = true;
-            }
-            return;
-        }
-        if (volleyTimer.seconds() >= VOLLEY * ScoreCommand.FEED_S_PER_PIECE + ScoreCommand.FEED_EXTRA_S) {
-            firing = false;
-            volleyDone = true;
-            robot.intakeFull.emptied();
-            intoUpCell += VOLLEY;
-            // Only the first tip moves the aim: the preloads tip the kick-off cell and the other comes
-            // up. Every later volley goes into that second cell, its 8 and then 4 more as assurance,
-            // so tip 2 does not depend on all 8 landing (the team, 2026-12-13: a guaranteed 2 tips).
-            if (upCellNectar > 0 && intoUpCell >= FIRST_TIP_POLLEN) {
-                upCell = upCell.other();   // the hive tips: the other cell comes up, with no nectar
-                intoUpCell = 0;
-                upCellNectar = 0;
-            }
-        }
+    private void flowerBarDown(boolean down) {
+        if (robot.flowerBar != null) robot.flowerBar.setDown(down);
     }
 
     private void stopMechanisms() {
-        firing = false;
         robot.intake.stop();
         robot.transfer.stop();
         robot.gate.setClosed(true);
@@ -566,60 +573,29 @@ public class TwoTipV2Auto extends LinearOpMode {
     }
 
     private void finish() {
+        Scheduler.reset();
         if (robot != null) {
             stopMechanisms();
             robot.stop();
         }
-        if (follower != null) {
-            Pose pose = follower.pose();
-            if (pose != null && Double.isFinite(pose.x()) && Double.isFinite(pose.y())) {
-                PoseHandoff.save(alliance, pose.x(), pose.y(), pose.heading());
-            }
-        }
+        V2Commands.handOffPose(alliance, follower);
     }
 
     // ------------------------------------------------------------------ path helpers
 
-    /** Follow a path, capped at a fraction of the robot's top speed (see TwoTipStateMachineAuto.go). */
-    private void go(Path path, double speedFraction) {
-        follower.follow(capped(path, speedFraction));
-    }
-
-    /** Follow a leg capped like {@link #go}, braking early into its end (PARK_DECEL_CONSTRAINT). */
-    private void goSmooth(Path path, double speedFraction) {
-        follower.follow(capped(path, speedFraction).with(foresight.maxDecelerationConstraint.at(PARK_DECEL_CONSTRAINT)));
-    }
-
-    /** Follow several legs as one path, with no stop between them. Each leg is given its own speed cap,
-     *  but the follower carries some speed across a join (the sweep enters at the turn's speed).
-     *  Each leg must start where the one before ends, heading the same way. */
-    private void followChain(Path... legs) {
-        follower.follow(Paths.path(legs));
-    }
-
     /** A path capped at a fraction of the robot's top speed. */
     private Path capped(Path path, double speedFraction) {
-        double f = Math.max(0.05, Math.min(1.0, speedFraction));
-        return path.with(foresight.maxVelocityConstraint.at(f * Constants.MAX_FORWARD_IN_PER_S));
-    }
-
-    /** A Bezier curve from where the robot is, through the RED control points, to the RED end. */
-    private Path curve(Pose[] controls, Pose end) {
-        return curve(here(), controls, end);
+        return V2Paths.capped(foresight, path, speedFraction);
     }
 
     /** A Bezier curve from a start (already this alliance's), through the RED control points, to the RED end. */
     private Path curve(Pose start, Pose[] controls, Pose end) {
-        Pose[] pts = new Pose[controls.length + 2];
-        pts[0] = start;
-        for (int i = 0; i < controls.length; i++) pts[i + 1] = p(controls[i]);
-        pts[pts.length - 1] = p(end);
-        return Paths.curve(pts);
+        return V2Paths.curve(alliance, start, controls, end);
     }
 
     /** One linear turn from one heading to another, the short way round. */
     static Interpolator turn(double from, double to) {
-        return Interpolator.linear(from, from + Math.atan2(Math.sin(to - from), Math.cos(to - from)));
+        return V2Paths.turn(from, to);
     }
 
     /** Within TURN_DONE_DEG of a RED heading (this alliance's). */
