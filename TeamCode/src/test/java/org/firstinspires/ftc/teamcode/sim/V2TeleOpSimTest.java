@@ -458,11 +458,12 @@ class V2TeleOpSimTest {
         assertTrue(open > 0, "the volley fired on the timeout");
     }
 
-    /** READY (the green light) holds through the whole fire window of a volley that started at
-     *  speed, though its shots pull the speed below rpmTolerance and the boost steps the target up:
-     *  green means ready to shoot, and the volley is shooting. */
+    /** A volley that fires at speed blinks green twice, then goes purple for the rest of the fire
+     *  window and after it (the team, 2026-12-14). Written out on purpose: the blink step 0.15 s
+     *  (V2Constants.LIGHT_SHOT_BLINK_STEP_S) is 7.5 loops at 50 Hz, so green, purple, green, purple
+     *  over the first 30 loops after the gate opens. */
     @Test
-    void readyHoldsThroughTheFireWindowWhileTheBoostStepsTheTargetUp() {
+    void aVolleyAtSpeedBlinksGreenTwiceThenPurple() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
@@ -476,9 +477,21 @@ class V2TeleOpSimTest {
             }
         }
         assertTrue(firstOpen > 0, "the volley fired");
-        for (int i = firstOpen + 1; i <= lastOpen; i++) {
-            assertEquals(V2Constants.LIGHT_GREEN, s.get(i).light, 1e-9, "green through the fire window, tick " + i);
+        int greenRuns = 0;
+        boolean wasGreen = false;
+        for (int i = firstOpen - 2; i < firstOpen + 40; i++) {
+            boolean green = s.get(i).light == V2Constants.LIGHT_GREEN;
+            if (green && !wasGreen) greenRuns++;
+            wasGreen = green;
         }
+        assertEquals(2, greenRuns, "two green blinks as the volley fires");
+        assertLightChain(s.get(firstOpen + 2), GREEN, "first blink");
+        assertLightChain(s.get(firstOpen + 10), PURPLE, "between the blinks");
+        assertLightChain(s.get(firstOpen + 17), GREEN, "second blink");
+        for (int i = firstOpen + 32; i < s.size(); i++) {
+            assertLightChain(s.get(i), PURPLE, "purple after the blink, tick " + i);
+        }
+        assertTrue(lastOpen > firstOpen + 32, "the fire window outlasts the blink");
     }
 
     @Test
@@ -553,7 +566,8 @@ class V2TeleOpSimTest {
         }
         assertTrue(s.get(449).shooterRpm() < IDLE_RPM, "dpad down turns it off: " + s.get(449).shooterRpm());
         // At speed and aimed at the cell from a good pose: ready to shoot, so green (and not before PLAY).
-        assertLightChain(s.get(290), GREEN, "ready at full speed with no pollen");
+        // At speed and aimed, but no pollen aboard: purple, as green needs four (the team, 2026-12-14).
+        assertLightChain(s.get(290), PURPLE, "ready at full speed with no pollen: not green");
         assertFalse(telemetrySaid("idle (no pollen)"), "never says idle while it is not idling");
         assertTrue(telemetrySaid("shooter OFF (dpad down to turn it on)"), "says it is off");
         for (int i = 0; i < 300; i++) {
@@ -859,8 +873,10 @@ class V2TeleOpSimTest {
         assertTrue(s.subList(5300, 5490).stream().noneMatch(t -> t.light() == 0.388), "no yellow before the last 10 s");
     }
 
+    /** The team's report (2026-12-14): one pollen aboard turned the light green. Green is for
+     *  four aboard only, so one pollen against the gate, at speed and READY, stays purple. */
     @Test
-    void theLightsStayGreenWhenReadyWithoutShootingFlashes() {
+    void onePollenAboardAndReadyStaysPurple() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         sim.setTransferLoad(POLLEN_AGAINST_GATE);
@@ -868,8 +884,8 @@ class V2TeleOpSimTest {
             if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
         }, null);
         assertTrue(telemetrySaid("READY"), "shot is ready");
-        assertTrue(s.stream().noneMatch(t -> t.light() == WHITE), "no shooting flashes");
-        for (int i = 400; i < 500; i++) assertLightChain(s.get(i), GREEN, "steady ready green");
+        assertTrue(s.stream().noneMatch(t -> t.light() == WHITE), "no white");
+        for (int i = 400; i < 500; i++) assertLightChain(s.get(i), PURPLE, "one pollen, ready: purple, tick " + i);
     }
 
     @Test
@@ -1337,7 +1353,8 @@ class V2TeleOpSimTest {
         List<Sample> s = poseOffTheField(sim, null);   // the robot's setting: off
         assertFalse(telemetrySaid("OFF FIELD"), "no OFF FIELD fault");
         for (int i = 100; i < 300; i++) assertTrue(s.get(i).light() != RED, "no red, tick " + i);
-        assertLightChain(s.get(299), GREEN, "at speed and aimed off the field: ready to shoot");
+        assertTrue(telemetrySaid("READY"), "at speed and aimed off the field: ready to shoot");
+        assertLightChain(s.get(299), PURPLE, "ready, but no pollen aboard: not green");
     }
 
     @Test

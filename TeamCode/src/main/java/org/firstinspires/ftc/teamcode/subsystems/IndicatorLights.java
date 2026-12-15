@@ -14,17 +14,20 @@ import java.util.function.Supplier;
  *   BLUE steady .... LIGHT_RESET_HOLD_S after an X reset ({@link #showResetBlue()}); wins over red
  *   RED ............ something is badly wrong: a shooter fault or an invalid pose ({@link #setFault},
  *                    or updateTeleop's flags)
- *   GREEN .......... ready to shoot, and nothing else (the caller decides: teleop's READY, the
- *                    auto's volley ready or firing)
+ *   GREEN x2 ....... a teleop volley that fired at speed: green, purple, green, purple,
+ *                    LIGHT_SHOT_BLINK_STEP_S each ({@link #showShotBlink()}), then the rest of this list
+ *   GREEN .......... ready to shoot, and nothing else (the caller decides: teleop's READY with
+ *                    four pollen aboard, the auto's volley ready or firing)
  *   PURPLE ......... otherwise, also at the start (INIT with the pre-match check passing)
- * The hopper being full and the start of the endgame never change the light (teleop rumbles for
- * both). The lights' brightness cannot be set (goBILDA: the PWM signal only picks the colour).
+ * The start of the endgame never changes the light (teleop rumbles for it). The lights' brightness cannot be set (goBILDA: the PWM signal only picks the colour).
  */
 public class IndicatorLights {
 
     private final Servo light;
     private final ElapsedTime resetTimer;
+    private final ElapsedTime shotTimer;
     private boolean resetting = false;
+    private boolean shotBlinking = false;
     private boolean fault = false;
     private double shown = Double.NaN;
 
@@ -36,6 +39,7 @@ public class IndicatorLights {
     public IndicatorLights(Supplier<ElapsedTime> timers, Servo light) {
         this.light = light;
         this.resetTimer = timers.get();
+        this.shotTimer = timers.get();
         show(V2Constants.LIGHT_PURPLE);
     }
 
@@ -43,6 +47,12 @@ public class IndicatorLights {
     public void showResetBlue() {
         resetting = true;
         resetTimer.reset();
+    }
+
+    /** A teleop volley just fired at speed: blink green twice (restarts the blink if already blinking). */
+    public void showShotBlink() {
+        shotBlinking = true;
+        shotTimer.reset();
     }
 
     /** True while the reset blue is held. The light only: the turret keeps its own reset hold. */
@@ -87,6 +97,14 @@ public class IndicatorLights {
         if (shooterFault || poseFault) {
             show(V2Constants.LIGHT_RED);
             return;
+        }
+        if (shotBlinking) {
+            long step = (long) Math.floor(shotTimer.seconds() / Math.max(1e-3, V2Constants.LIGHT_SHOT_BLINK_STEP_S));
+            if (step < 4) {               // two blinks: green, purple, green, purple
+                show(step % 2 == 0 ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
+                return;
+            }
+            shotBlinking = false;
         }
         show(ready ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }
