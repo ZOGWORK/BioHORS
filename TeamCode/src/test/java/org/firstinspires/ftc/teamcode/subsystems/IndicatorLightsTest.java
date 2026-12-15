@@ -49,6 +49,27 @@ class IndicatorLightsTest {
         chainShows(V2Constants.LIGHT_PURPLE, "back to purple after the reset hold");
     }
 
+    /** The shot blink (the team, 2026-12-14): green, purple, green, purple, 0.15 s each (written out
+     *  on purpose), then whatever the robot is: purple when not ready. A fault still wins. */
+    @Test
+    void theShotBlinksGreenTwiceThenGoesBack() {
+        lights.showShotBlink();
+        double[] want = {V2Constants.LIGHT_GREEN, V2Constants.LIGHT_PURPLE,
+                V2Constants.LIGHT_GREEN, V2Constants.LIGHT_PURPLE};
+        for (int i = 0; i < 40; i++) {             // 0.8 s at 50 Hz
+            lights.updateTeleop(false, false, false);
+            double t = i * 0.02;
+            if (Math.abs(t / 0.15 - Math.round(t / 0.15)) > 0.01) {   // skip a loop on a step's edge
+                int step = (int) Math.floor(t / 0.15);
+                chainShows(step < 4 ? want[step] : V2Constants.LIGHT_PURPLE, "shot blink at " + t + " s");
+            }
+            clock.advance(0.02);
+        }
+        lights.showShotBlink();
+        lights.updateTeleop(false, true, false);
+        chainShows(V2Constants.LIGHT_RED, "a fault wins over the shot blink");
+    }
+
     @Test
     void afterTheResetAReadyRobotShowsGreen() {
         lights.showResetBlue();

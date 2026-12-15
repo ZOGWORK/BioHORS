@@ -114,11 +114,12 @@ import java.util.Locale;
  * the bar is stowed at PLAY.
  *
  * Daisy-chained indicator lights (one Servo named light, IndicatorLights): RED while a shooter fault or an invalid pose stops the
- * shot; steady GREEN when READY (green means only ready to shoot), PURPLE otherwise, also in INIT
+ * shot; steady GREEN when READY with FOUR pollen aboard (the team, 2026-12-14: green at four only),
+ * two GREEN blinks when a volley fires at speed and then PURPLE, PURPLE otherwise, also in INIT
  * when the pre-match check passes (RED when it fails). A short rumble on both pads marks READY
  * (at most once every READY_CUE_COOLDOWN_S); BLUE
  * holds for 5 s on an X reset, over red too. The last 10 s blink purple / yellow, 1 s each, over everything (park!).
- * Four aboard (a rumble, never a colour) comes from the intake current (IntakeCurrentSensor): calibrate
+ * Four aboard (a rumble, and the green) comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
  *
  * Code (Ivy, commands/README.md): each button press schedules a command from V2TeleOpCommands
@@ -261,6 +262,7 @@ public class V2TeleOp extends LinearOpMode {
         boolean wasFull = false;
         boolean faultLast = false;
         boolean readyLast = false;
+        boolean firedAtSpeedLast = false;
         ElapsedTime sinceReadyCue = new ElapsedTime();
         boolean readyCued = false;
         double lastAimDeg = 0.0; // the last aim from a good pose (forward until there is one)
@@ -541,7 +543,13 @@ public class V2TeleOp extends LinearOpMode {
                 gamepad1.rumble(800);
                 gamepad2.rumble(800);
             }
-            robot.lights.updateTeleop(ready, shooterFault, !poseOk, EndgameAlerts.remainingS(sincePlay.seconds()));
+            // The light: steady green only when READY with four pollen aboard (the team, 2026-12-14),
+            // and a volley that fired at speed blinks green twice, then purple (it empties the hopper).
+            boolean firedAtSpeedNow = volley.firedAtSpeed();
+            if (firedAtSpeedNow && !firedAtSpeedLast) robot.lights.showShotBlink();
+            firedAtSpeedLast = firedAtSpeedNow;
+            boolean greenReady = ready && full && !volley.running();
+            robot.lights.updateTeleop(greenReady, shooterFault, !poseOk, EndgameAlerts.remainingS(sincePlay.seconds()));
             battery.update(robot.batteryVolts(), dt);
             double leftS = EndgameAlerts.remainingS(sincePlay.seconds());
 

@@ -243,6 +243,10 @@ public final class V2Constants {
     /** Each colour of the park blink, seconds: purple 1 s, yellow 1 s, and so on. SET BY HAND (the
      *  team, 2026-12-13). */
     public static double LIGHT_PARK_BLINK_STEP_S = 1.0;
+    /** Each colour of the shot blink, seconds: a teleop volley that fired at speed blinks green twice
+     *  (green, purple, green, purple) and then shows purple (the team, 2026-12-14). The step length
+     *  is PLACEHOLDER: the team asked for two blinks, not a speed; change it in Panels. */
+    public static double LIGHT_SHOT_BLINK_STEP_S = 0.15;
     // Five colours (the team): purple, green, blue, red (2026-12-12), and yellow only in the park
     // blink (2026-12-13). No white. Brightness cannot be set: the PWM signal picks the colour only.
     /** How long the light holds blue after an X reset, seconds. SET BY HAND (the team, 2026-12-12:
