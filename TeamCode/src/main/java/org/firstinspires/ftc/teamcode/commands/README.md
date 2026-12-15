@@ -1,8 +1,9 @@
 # commands: the V2 robot on Ivy
 
 Ivy is Pedro Pathing's command library (`com.pedropathing.ivy:pedro:1.1.1`). This package is the
-shared layer every V2 OpMode builds on. `auto/CornerParkV2Auto` is the pilot; phase 2 moves
-`OneTipV2Auto`, `TwoTipV2Auto` and `V2TeleOp` onto it.
+shared layer every V2 OpMode builds on: `CornerParkV2Auto`, `OneTipV2Auto`, `TwoTipV2Auto` and
+`V2TeleOp` (its button actions, in `teleop/V2TeleOpCommands`) all run on it. Each was checked
+against its old state-machine version in the sim: identical traces, scores, park times and poses.
 
 ## The loop every OpMode follows
 
@@ -68,7 +69,7 @@ Requires the follower.
 Tests: `sim/IvySimTimeTest` (Ivy on sim time, a fresh Scheduler per run) and `sim/IvyCommandsTest`
 (AutoVolley fires for its window with the gate open only then; DriveLeg arrives, and gives up STUCK).
 
-## Rules for phase 2
+## Rules for changing a V2 OpMode
 
 1. **Do not edit this package's behaviour.** If you need something new, add a factory; never change
    a number. Every number stays where it is (V2Constants, TwoTipV2Auto, VolleySequence,
@@ -108,3 +109,12 @@ Tests: `sim/IvySimTimeTest` (Ivy on sim time, a fresh Scheduler per run) and `si
   SimClockLoader.PEDRO_PATHING)` each run has its own copy (`IvySimTimeTest` proves it); a plain JUnit
   test that calls Ivy directly shares one with every other such test, so reset it.
 - Ivy commands are on the scheduler's thread only; nothing here is thread-safe.
+- `Groups.race` keeps its children in a `HashMap`: their order is not deterministic, and it notices a
+  finished child only on its own step (its parent a loop later). `OneTipV2Auto.firstToFinish(...)` is
+  a deterministic, same-loop replacement.
+- `Groups.deadline`'s `done()` is seen only the next loop.
+- Do not call `Scheduler.schedule` from inside `Scheduler.execute()`: the interrupted command still
+  runs that pass, and its requirement removal wipes the new command's. `TwoTipV2Auto` runs its
+  guaranteed-park trigger before `Scheduler.execute()` for this reason.
+- Things that run every loop and read each other in a fixed order (V2TeleOp's drive, turret aim,
+  intake mix, lights) stay plain loop code; only button actions and timed sequences are commands.
