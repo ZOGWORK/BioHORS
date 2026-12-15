@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import com.bylazar.configurables.annotations.Configurable;
 
+import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
@@ -15,12 +16,12 @@ import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
+import org.firstinspires.ftc.teamcode.commands.V2Commands;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.DriveController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
-import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.StowNudge;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
@@ -119,6 +120,14 @@ import java.util.Locale;
  * holds for 5 s on an X reset, over red too. The last 10 s blink purple / yellow, 1 s each, over everything (park!).
  * Four aboard (a rumble, never a colour) comes from the intake current (IntakeCurrentSensor): calibrate
  * INTAKE_EMPTY_AMPS / INTAKE_FULL_AMPS from the "Intake amps" line first.
+ *
+ * Code (Ivy, commands/README.md): each button press schedules a command from V2TeleOpCommands
+ * (Y volley, dpad down, trims, hood, B, A and gamepad2's bar, bumpers, X tap / double tap / reset),
+ * which owns the driver state they change. Instant commands act inside Scheduler.schedule(), at the
+ * same point of the loop as before; Scheduler.execute() runs after robot.updateMechanisms(), so the
+ * Y volley's VolleySequence updates with this loop's shooter as it always did. The drive, turret
+ * aim, intake / transfer / gate mix, shooter speed, lights and cues stay plain per-loop code: they
+ * are continuous, and read each other in a fixed order.
  */
 @Configurable
 // No group: ungrouped OpModes are listed first on the Driver Station.
@@ -158,10 +167,15 @@ public class V2TeleOp extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        // Ivy's Scheduler is static: clear whatever an earlier OpMode left in it.
+        Scheduler.reset();
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
         try { runRobot(robot); }
         finally {
-            try { robot.stop(); }
+            try {
+                Scheduler.reset();   // drops the commands without ending them: robot.stop() stops the motors
+                robot.stop();
+            }
             finally { RlogTelemetry.stop(); }
         }
     }
@@ -229,8 +243,10 @@ public class V2TeleOp extends LinearOpMode {
         if (robot.flowerBar != null) robot.flowerBar.setDown(false);
 
         FieldTargets.Cell cell = FieldTargets.upCellAtKickoff(alliance);
-        boolean shooterOff = false;   // dpad down
-        double fullRpm = robot.shooter.getTargetRpm();
+        // The button actions as Ivy commands, and the driver state they change (manual, shooterOff,
+        // fullRpm, nudgeDeg, gateToggledOpen, hoodPos, the Y volley): see V2TeleOpCommands.
+        V2TeleOpCommands cmds = new V2TeleOpCommands(robot, gamepad1, gamepad2);
+        VolleySequence volley = cmds.volleySequence;
         ElapsedTime sincePlay = new ElapsedTime();
         // The match log (SolversScope / AdvantageScope): a file on the Control Hub, and live on
         // port 5800 while RlogTelemetry.LIVE_SERVER is on. Time base: seconds since PLAY.
@@ -247,35 +263,29 @@ public class V2TeleOp extends LinearOpMode {
         boolean readyLast = false;
         ElapsedTime sinceReadyCue = new ElapsedTime();
         boolean readyCued = false;
-        boolean gateToggledOpen = false;
-        double nudgeDeg = 0.0;   // + = left (CCW), like the turret's own degrees
         double lastAimDeg = 0.0; // the last aim from a good pose (forward until there is one)
         boolean aimHeld = false;   // lastAimDeg came from a good pose, so the still-robot hold may keep it
         double prevHeadingRad = Double.NaN;   // last loop's heading, for the still-robot hold's turn rate
-        VolleySequence volley = new VolleySequence();
         EndgameAlerts alerts = new EndgameAlerts();
         LowBatteryWarning battery = new LowBatteryWarning();
         ElapsedTime xHold = new ElapsedTime();
-        ElapsedTime sinceTurretReset = new ElapsedTime();
-        boolean turretResetHold = false;   // the turret's own reset hold (RESET_TURRET_HOLD_S)
-        // MANUAL mode (double-tap X): the turret locked forward, gamepad1's left trigger turns the
-        // whole chassis to the cell as V1 did (MainHorsTeleOp's hold-to-aim), instead of outtaking.
-        boolean manual = false;
+        // MANUAL mode (double-tap X, cmds.manual): the turret locked forward, gamepad1's left trigger
+        // turns the whole chassis to the cell as V1 did (MainHorsTeleOp's hold-to-aim), instead of outtaking.
         double lastXTapS = Double.NEGATIVE_INFINITY;   // seconds since PLAY of the last lone X press
         AimController chassisAim = new AimController();
         boolean xArmed = false;
-        // Edge detectors start at the buttons' state at PLAY, so a button still held is not a press.
-        boolean xLast = gamepad1.x || gamepad2.x;
-        boolean lbLast = gamepad1.left_bumper || gamepad2.left_bumper;
-        boolean rbLast = gamepad1.right_bumper || gamepad2.right_bumper;
-        boolean bLast = gamepad1.b || gamepad2.b;
-        boolean yLast = gamepad1.y || gamepad2.y;
-        boolean dpadDownLast = gamepad1.dpad_down || gamepad2.dpad_down;
-        boolean dpadLeftLast = gamepad1.dpad_left, dpadRightLast = gamepad1.dpad_right;
-        boolean dpadUpLast = gamepad1.dpad_up || gamepad2.dpad_up;
-        double hoodPos = V2Constants.HOOD_AUTO_POS;   // the auto's shot angle, the lowest
-        robot.setHood(hoodPos);
-        boolean aLast = gamepad1.a;
+        // Presses start at the buttons' state at PLAY, so a button still held is not a press.
+        V2TeleOpCommands.Press xBtn = new V2TeleOpCommands.Press(gamepad1.x || gamepad2.x);
+        V2TeleOpCommands.Press lbBtn = new V2TeleOpCommands.Press(gamepad1.left_bumper || gamepad2.left_bumper);
+        V2TeleOpCommands.Press rbBtn = new V2TeleOpCommands.Press(gamepad1.right_bumper || gamepad2.right_bumper);
+        V2TeleOpCommands.Press bBtn = new V2TeleOpCommands.Press(gamepad1.b || gamepad2.b);
+        V2TeleOpCommands.Press yBtn = new V2TeleOpCommands.Press(gamepad1.y || gamepad2.y);
+        V2TeleOpCommands.Press dpadDownBtn = new V2TeleOpCommands.Press(gamepad1.dpad_down || gamepad2.dpad_down);
+        V2TeleOpCommands.Press dpadLeftBtn = new V2TeleOpCommands.Press(gamepad1.dpad_left);
+        V2TeleOpCommands.Press dpadRightBtn = new V2TeleOpCommands.Press(gamepad1.dpad_right);
+        V2TeleOpCommands.Press dpadUpBtn = new V2TeleOpCommands.Press(gamepad1.dpad_up || gamepad2.dpad_up);
+        robot.setHood(cmds.hoodPos);
+        V2TeleOpCommands.Press aBtn = new V2TeleOpCommands.Press(gamepad1.a);
         boolean gp2BarLast = gamepad2.left_trigger > TRIGGER;
 
         while (opModeIsActive()) {
@@ -332,7 +342,7 @@ public class V2TeleOp extends LinearOpMode {
             // turning the robot to face our hive's cell while the driver keeps the translation. With
             // a bad pose the trigger does nothing and the driver turns by hand.
             boolean ltHeld = gamepad1.left_trigger > TRIGGER;
-            boolean chassisAiming = manual && ltHeld && poseOk;
+            boolean chassisAiming = cmds.manual && ltHeld && poseOk;
             if (chassisAiming) {
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
                 double[] aimPoint = AimController.leadAimPoint(pose.x(), pose.y(), velocity[0], velocity[1],
@@ -353,61 +363,44 @@ public class V2TeleOp extends LinearOpMode {
                 robot.drive.setDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x, scale);
             }
 
-            // ----- X held RESET_HOLD_S in the reset corner (the same spot as V1): the pose becomes
-            // the reset spot, the turret centres, and both lights hold steady blue. -----
+            // ----- X: a double tap toggles MANUAL; a lone press puts the hood down and, held
+            // RESET_HOLD_S in the reset corner (the same spot as V1), resets: the pose becomes the
+            // reset spot, the turret centres, and both lights hold steady blue. -----
             boolean xNow = gamepad1.x || gamepad2.x;
-            boolean xToggled = false;
-            if (xNow && !xLast && sincePlay.seconds() - lastXTapS <= DOUBLE_TAP_S) {
-                // A double tap toggles MANUAL; it never arms the hold-X reset.
-                manual = !manual;
-                xToggled = true;
-                xArmed = false;
-                lastXTapS = Double.NEGATIVE_INFINITY;   // a third tap starts a new pair
-                if (manual) {
-                    gamepad1.rumbleBlips(2);
-                    gamepad2.rumbleBlips(2);
+            if (xBtn.rose(xNow)) {
+                if (sincePlay.seconds() - lastXTapS <= DOUBLE_TAP_S) {
+                    // A double tap toggles MANUAL; it never arms the hold-X reset.
+                    Scheduler.schedule(cmds.manualToggle());
+                    xArmed = false;
+                    lastXTapS = Double.NEGATIVE_INFINITY;   // a third tap starts a new pair
                 } else {
-                    gamepad1.rumble(600);
-                    gamepad2.rumble(600);
+                    lastXTapS = sincePlay.seconds();
+                    xHold.reset();
+                    xArmed = true;
+                    Scheduler.schedule(cmds.xTap());   // a tap of X also puts the hood back down
                 }
-            }
-            if (xNow && !xLast && !xToggled) {
-                lastXTapS = sincePlay.seconds();
-                xHold.reset();
-                xArmed = true;
-                hoodPos = V2Constants.HOOD_AUTO_POS;   // a tap of X also puts the hood back down
             }
             if (!xNow) xArmed = false;
             if (xArmed && xHold.seconds() >= MainHorsTeleOp.RESET_HOLD_S) {
                 xArmed = false;
                 localizer.setPose(MainHorsTeleOp.resetPose(alliance));
+                Scheduler.schedule(cmds.reset());
                 pose = localizer.pose();
                 lastPose = null;            // no velocity across the reset jump
                 velocityFilter.reset();
                 poseSanity.reset();   // the driver has put the pose right: trust it again
-                nudgeDeg = 0.0;
-                robot.lights.showResetBlue();
-                sinceTurretReset.reset();   // the turret's own hold, not the light's 5 s
-                turretResetHold = true;
-                gamepad1.rumble(120);
-                gamepad2.rumble(120);
             }
-            xLast = xNow;
 
             // ----- Turret: aims at our hive's cell plus the nudge; holds where it is with no usable pose -----
-            boolean lbNow = gamepad1.left_bumper || gamepad2.left_bumper;
-            boolean rbNow = gamepad1.right_bumper || gamepad2.right_bumper;
-            if (lbNow && !lbLast) nudgeDeg = Math.min(TURRET_NUDGE_MAX_DEG, nudgeDeg + TURRET_NUDGE_STEP_DEG);
-            if (rbNow && !rbLast) nudgeDeg = Math.max(-TURRET_NUDGE_MAX_DEG, nudgeDeg - TURRET_NUDGE_STEP_DEG);
-            lbLast = lbNow;
-            rbLast = rbNow;
+            if (lbBtn.rose(gamepad1.left_bumper || gamepad2.left_bumper)) Scheduler.schedule(cmds.nudge(+1));
+            if (rbBtn.rose(gamepad1.right_bumper || gamepad2.right_bumper)) Scheduler.schedule(cmds.nudge(-1));
+            double nudgeDeg = cmds.nudgeDeg;
             boolean reachable = true;
             double leadDeg = 0.0;   // how far the moving-shot lead turns the turret, + = left
-            if (turretResetHold && sinceTurretReset.seconds() >= RESET_TURRET_HOLD_S) turretResetHold = false;
-            if (manual) {
+            if (cmds.manual) {
                 // MANUAL: locked forward, no tracking, no nudge, no lead.
                 robot.turret.setAngleDeg(0.0);
-            } else if (turretResetHold) {
+            } else if (cmds.turretResetHolding()) {
                 robot.turret.setAngleDeg(0.0);
                 lastAimDeg = 0.0;
                 aimHeld = false;
@@ -438,33 +431,18 @@ public class V2TeleOp extends LinearOpMode {
 
             prevHeadingRad = turretPoseOk ? pose.heading() : Double.NaN;
 
-            // ----- Shooter buttons -----
-            boolean dpadDownNow = gamepad1.dpad_down || gamepad2.dpad_down;
-            if (dpadDownNow && !dpadDownLast) {
-                shooterOff = !shooterOff;
-                // Turning the shooter off cancels a volley: it must not feed a stopped flywheel.
-                if (shooterOff && volley.running()) volley.press();
-            }
-            dpadDownLast = dpadDownNow;
-            // The rpm trim is gamepad1's alone, as on V1.
-            if (gamepad1.dpad_left && !dpadLeftLast) fullRpm = Math.max(0.0, fullRpm - MechanismConstants.SHOOTER_TRIM_STEP_RPM);
-            if (gamepad1.dpad_right && !dpadRightLast) fullRpm += MechanismConstants.SHOOTER_TRIM_STEP_RPM;
-            dpadLeftLast = gamepad1.dpad_left;
-            dpadRightLast = gamepad1.dpad_right;
-            // Hood: dpad up raises it a step (either driver); X (above) puts it back down.
-            boolean dpadUpNow = gamepad1.dpad_up || gamepad2.dpad_up;
-            if (dpadUpNow && !dpadUpLast) hoodPos = Math.min(1.0, hoodPos + V2Constants.HOOD_TELEOP_STEP);
-            dpadUpLast = dpadUpNow;
-            robot.setHood(hoodPos);
-            boolean yNow = gamepad1.y || gamepad2.y;
-            if (yNow && !yLast) {
-                shooterOff = false;   // a volley needs the flywheel
-                volley.press();
-            }
-            yLast = yNow;
+            // ----- Shooter buttons: dpad down off / on (cancels a volley), the rpm trim (gamepad1's
+            // alone, as on V1), the hood a step up (X, above, puts it back down), Y the volley -----
+            if (dpadDownBtn.rose(gamepad1.dpad_down || gamepad2.dpad_down)) Scheduler.schedule(cmds.shooterOnOff());
+            if (dpadLeftBtn.rose(gamepad1.dpad_left)) Scheduler.schedule(cmds.trimRpm(-1));
+            if (dpadRightBtn.rose(gamepad1.dpad_right)) Scheduler.schedule(cmds.trimRpm(+1));
+            if (dpadUpBtn.rose(gamepad1.dpad_up || gamepad2.dpad_up)) Scheduler.schedule(cmds.hoodUp());
+            robot.setHood(cmds.hoodPos);
+            if (yBtn.rose(gamepad1.y || gamepad2.y)) Scheduler.schedule(cmds.volleyToggle());
 
             // ----- Shooter fault: no feeding into a flywheel whose speed nobody can read -----
             boolean shooterFault = robot.shooter.encoderFault();
+            cmds.shooterFault = shooterFault;   // the volley's ready, in Scheduler.execute() below
             if (shooterFault && !faultLast) {
                 gamepad1.rumble(1.0, 0.0, 1000);   // left side only: unlike every other cue
                 gamepad2.rumble(1.0, 0.0, 1000);
@@ -474,16 +452,15 @@ public class V2TeleOp extends LinearOpMode {
             // ----- Intake / transfer / gate: B toggles the gate only (when GATE_TOGGLE_ON_B); the Y volley fires for its window -----
             // B's toggle is off unless V2Constants.GATE_TOGGLE_ON_B (the team, 2026-12-13); turning it
             // off in Panels also shuts a gate B had left open.
-            boolean bNow = gamepad1.b || gamepad2.b;
-            if (V2Constants.GATE_TOGGLE_ON_B && bNow && !bLast) gateToggledOpen = !gateToggledOpen;
-            if (!V2Constants.GATE_TOGGLE_ON_B) gateToggledOpen = false;
-            bLast = bNow;
+            if (bBtn.rose(gamepad1.b || gamepad2.b) && V2Constants.GATE_TOGGLE_ON_B) Scheduler.schedule(cmds.gateToggle());
+            if (!V2Constants.GATE_TOGGLE_ON_B) cmds.gateToggledOpen = false;
+            boolean gateToggledOpen = cmds.gateToggledOpen;
             // The volley feeds (intake and transfer) while its gate is open; B moves the gate alone.
             boolean firing = volley.requestsGates() && !shooterFault;
             // B's gate stays shut on a shooter fault, unless the TEMPORARY override is on.
             boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
             // In MANUAL gamepad1's left trigger aims the chassis instead; gamepad2's A still outtakes.
-            boolean outtaking = (gamepad1.left_trigger > TRIGGER && !manual) || gamepad2.a;
+            boolean outtaking = (gamepad1.left_trigger > TRIGGER && !cmds.manual) || gamepad2.a;
             boolean intaking = gamepad1.right_trigger > TRIGGER || gamepad2.right_trigger > TRIGGER;
             if (outtaking || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
             boolean probing = !probeDone;
@@ -503,16 +480,13 @@ public class V2TeleOp extends LinearOpMode {
                 robot.pollenAboard.emptied();
             }
 
-            // ----- Flower bar: gamepad1's A toggles; gamepad2's left trigger holds it down -----
-            boolean aNow = gamepad1.a;
+            // ----- Flower bar: gamepad1's A toggles; gamepad2's left trigger holds it down (both
+            // require the bar: the later one wins) -----
+            if (aBtn.rose(gamepad1.a)) Scheduler.schedule(cmds.flowerBarToggle());
             boolean gp2BarNow = gamepad2.left_trigger > TRIGGER;
-            if (robot.flowerBar != null) {
-                if (aNow && !aLast) robot.flowerBar.toggle();
-                if (gp2BarNow != gp2BarLast) robot.flowerBar.setDown(gp2BarNow);
-                robot.flowerBar.update();   // a Panels edit of the bar's positions moves it within a loop
-            }
-            aLast = aNow;
+            if (gp2BarNow != gp2BarLast) Scheduler.schedule(V2Commands.flowerBar(robot, gp2BarNow));
             gp2BarLast = gp2BarNow;
+            if (robot.flowerBar != null) robot.flowerBar.update();   // a Panels edit of the bar's positions moves it within a loop
 
             // ----- Shooter: spinning unless dpad down turned it off; full speed always (SHOOTER_ALWAYS_FULL),
             // else with pollen aboard or a volley -----
@@ -520,8 +494,9 @@ public class V2TeleOp extends LinearOpMode {
                     || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
             // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
             // pollen), so the 4th of a rapid fire is not short.
-            robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm() : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
-            robot.shooter.setShooterOn(!shooterOff);
+            robot.shooter.setTargetRpm(fullSpeed ? cmds.fullRpm + volley.boostRpm()
+                    : Math.min(V2Constants.SHOOTER_IDLE_RPM, cmds.fullRpm));
+            robot.shooter.setShooterOn(!cmds.shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);
             double commandsMs = stageTimer.seconds() * 1000.0;
@@ -529,7 +504,10 @@ public class V2TeleOp extends LinearOpMode {
             robot.updateMechanisms(false);
             double mechanismsMs = stageTimer.seconds() * 1000.0;
             stageTimer.reset();
-            volley.update(!shooterFault && robot.shooter.isAtTarget());
+            // The commands' loop, AFTER the robot's update: the Y volley (cmds.volley) updates its
+            // VolleySequence here with this loop's shooter, as volley.update did. The button
+            // commands already acted when they were scheduled.
+            Scheduler.execute();
 
             // ----- READY cue: a short rumble as the shot becomes ready -----
             // In MANUAL the turret is locked forward, so ready is the shooter's alone (the driver aims).
@@ -537,7 +515,7 @@ public class V2TeleOp extends LinearOpMode {
             // speed down and the boost steps the target up, and that is the volley working. One that
             // fired on the spin-up timeout, below speed, is not READY.
             boolean atSpeed = robot.shooter.isAtTarget() || volley.firedAtSpeed();
-            boolean ready = fullSpeed && !shooterFault && (manual || (poseOk && reachable))
+            boolean ready = fullSpeed && !shooterFault && (cmds.manual || (poseOk && reachable))
                     && atSpeed && robot.turret.isOnTarget();
             if (ready && !readyLast && (!readyCued || sinceReadyCue.seconds() >= READY_CUE_COOLDOWN_S)) {
                 gamepad1.rumble(200);
@@ -571,15 +549,15 @@ public class V2TeleOp extends LinearOpMode {
             stageTimer.reset();
 
             // ----- Telemetry -----
-            if (manual) {
+            if (cmds.manual) {
                 telemetry.addLine("========  MANUAL (turret locked forward)  ========");
                 telemetry.addLine(!ltHeld ? "  hold left trigger: the chassis faces the cell; double-tap X: turret mode"
                         : poseOk ? "  auto-aim: turning to the cell"
                         : "  auto-aim off: bad pose (" + poseProblem(robot, poseUsable, poseSanity) + "), aim by hand");
             }
             String shot = shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
-                    : shooterOff ? "shooter OFF (dpad down to turn it on)"
-                    : manual ? (ready ? "READY (manual: aim by chassis)" : fullSpeed ? "spinning up (manual)" : "idle (manual)")
+                    : cmds.shooterOff ? "shooter OFF (dpad down to turn it on)"
+                    : cmds.manual ? (ready ? "READY (manual: aim by chassis)" : fullSpeed ? "spinning up (manual)" : "idle (manual)")
                     : !poseOk ? (turretPoseOk ? "POSE SUSPECT: turret still aiming from it, no READY ("
                             : "POSE INVALID: turret holding (") + poseProblem(robot, poseUsable, poseSanity) + ")"
                     : !reachable ? "OUT OF TURRET RANGE: turn the robot"
@@ -595,9 +573,9 @@ public class V2TeleOp extends LinearOpMode {
             telemetry.addData("Shot", shot);
             telemetry.addData("Hood", !V2Constants.HOOD_ENABLED ? "off (removed, V2Constants.HOOD_ENABLED)"
                     : robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
-                    "%.2f (dpad up = higher, X = back down)", hoodPos));
+                    "%.2f (dpad up = higher, X = back down)", cmds.hoodPos));
             telemetry.addData("Shooter", "%.0f / %.0f rpm  %s", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm(),
-                    shooterOff ? "OFF (dpad down to turn it on)" : fullSpeed ? "FULL" : "IDLE");
+                    cmds.shooterOff ? "OFF (dpad down to turn it on)" : fullSpeed ? "FULL" : "IDLE");
             // For the team's distance -> rpm table: from the turret pivot to the target cell's aim point.
             telemetry.addData("Distance to cell", Double.isNaN(distanceIn) ? "no pose"
                     : String.format(Locale.ROOT, "%.1f in (%s %s)%s", distanceIn, alliance, cell,
@@ -643,7 +621,7 @@ public class V2TeleOp extends LinearOpMode {
             RlogTelemetry.record("Turret/leadDeg", leadDeg);
             RlogTelemetry.record("Shot/distanceIn", distanceIn);
             RlogTelemetry.record("Turret/nudgeDeg", nudgeDeg);
-            RlogTelemetry.record("Teleop/manual", manual);
+            RlogTelemetry.record("Teleop/manual", cmds.manual);
             RlogTelemetry.record("Shooter/fullSpeed", fullSpeed);
             RlogTelemetry.record("Shooter/volleyBoostRpm", volley.boostRpm());
             RlogTelemetry.record("Shot/ready", ready);

@@ -9,9 +9,13 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.pedropathing.ivy.Scheduler;
 
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
+import org.firstinspires.ftc.teamcode.commands.DriveLeg;
+import org.firstinspires.ftc.teamcode.commands.V2Commands;
+import org.firstinspires.ftc.teamcode.commands.V2Paths;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 
@@ -23,6 +27,10 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
  *
  * A guaranteed park like TwoTipV2Auto's: the one leg is given up after PARK_TIMEOUT_S (a robot that
  * cannot get there holds where it is; there is nothing else to do). The pose is handed to the TeleOp.
+ *
+ * On Ivy (Pedro Pathing's command library), the pilot of the commands package: one
+ * {@link DriveLeg} for the strafe, with the turret held forward and the lights run as commands.
+ * Same behaviour, state key and telemetry as the hand-written version it replaced.
  *
  * Alliance: set with the Choose Alliance OpMode before INIT (RED if never set); BLUE is RED's point
  * mirror. Points in {@link V2AutoPoses} (CORNER_START, CORNER_PARK).
@@ -41,6 +49,8 @@ public class CornerParkV2Auto extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        // Ivy's Scheduler is static: clear whatever an earlier OpMode left in it.
+        Scheduler.reset();
         Alliance saved = PoseHandoff.savedAlliance();
         Alliance alliance = saved == null ? Alliance.RED : saved;
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
@@ -65,36 +75,39 @@ public class CornerParkV2Auto extends LinearOpMode {
             }
             if (isStopRequested()) return;
             ElapsedTime timer = new ElapsedTime();
-            // One straight strafe, facing the field the whole way, braking early to stop on the spot.
-            double cap = Math.max(0.05, Math.min(1.0, SPEED)) * Constants.MAX_FORWARD_IN_PER_S;
-            follower.follow(Paths.line(start, park).constant(park.heading())
-                    .with(foresight.maxVelocityConstraint.at(cap))
-                    .with(foresight.maxDecelerationConstraint.at(TwoTipV2Auto.PARK_DECEL_CONSTRAINT)));
-            String state = "DRIVING";
+            // One straight strafe, facing the field the whole way, braking early to stop on the spot;
+            // given up (holding where it is) after PARK_TIMEOUT_S. The turret stays forward and the
+            // lights show only a Pinpoint fault.
+            DriveLeg leg = DriveLeg.follow(follower,
+                            () -> V2Paths.cappedBraking(foresight, Paths.line(start, park).constant(park.heading()), SPEED))
+                    .timeoutS(() -> PARK_TIMEOUT_S)
+                    .holdOnGiveUp();
+            Scheduler.schedule(leg,
+                    V2Commands.turretForward(robot),
+                    V2Commands.lights(robot, () -> !robot.pinpointReady(), () -> false));
             while (opModeIsActive()) {
                 follower.update();
-                if (state.equals("DRIVING")) {
-                    if (!follower.isBusy()) state = "PARKED";
-                    else if (timer.seconds() >= PARK_TIMEOUT_S) {
-                        follower.hold(follower.pose());
-                        state = "TIMED OUT";
-                    }
-                }
-                robot.turret.setAngleDeg(0.0);
+                Scheduler.execute();
                 robot.turret.update();
-                robot.lights.setFault(!robot.pinpointReady());
-                robot.lights.update(false);
+                String state = stateOf(leg.outcome());
                 blackboard.put(STATE_KEY, state);
                 telemetry.addData("Park", "%s (%.1f s)", state, timer.seconds());
                 telemetry.addData("Pose", "%s", follower.pose());
                 telemetry.update();
             }
         } finally {
+            Scheduler.reset();
             robot.stop();
-            Pose pose = follower.pose();
-            if (pose != null && Double.isFinite(pose.x()) && Double.isFinite(pose.y())) {
-                PoseHandoff.save(alliance, pose.x(), pose.y(), pose.heading());
-            }
+            V2Commands.handOffPose(alliance, follower);
+        }
+    }
+
+    /** The published state for a leg outcome: "DRIVING", "PARKED" or "TIMED OUT". */
+    static String stateOf(DriveLeg.Outcome outcome) {
+        switch (outcome) {
+            case ARRIVED: return "PARKED";
+            case TIMED_OUT: return "TIMED OUT";
+            default: return "DRIVING";
         }
     }
 }

@@ -19,6 +19,8 @@ dependencies {
 
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
+    // Ivy: Pedro Pathing's command library (commands, sequential / parallel, follow / hold).
+    implementation 'com.pedropathing.ivy:pedro:1.1.1'
     implementation 'com.bylazar:fullpanels:1.0.15'   // Panels: @Configurable fields, telemetry, field view (SDK 12 build)
     // PsiKit: the match log (utilities/RlogTelemetry), an RLOG file on the Control Hub and a live
     // RLOG server on port 5800, read by SolversScope and AdvantageScope. The same version SimLoop

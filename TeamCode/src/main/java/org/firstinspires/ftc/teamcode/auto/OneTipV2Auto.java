@@ -1,30 +1,34 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import org.firstinspires.ftc.teamcode.teleop.VolleySequence;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.ivy.behaviors.EndCondition;
+import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.ivy.groups.Groups;
 import com.pedropathing.math.Pose;
-import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import com.pedropathing.api.Paths;
-
-import org.firstinspires.ftc.teamcode.aim.AimController;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
+import org.firstinspires.ftc.teamcode.commands.AutoVolley;
+import org.firstinspires.ftc.teamcode.commands.DriveLeg;
+import org.firstinspires.ftc.teamcode.commands.V2Commands;
+import org.firstinspires.ftc.teamcode.commands.V2Paths;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
-import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
-import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
-import org.firstinspires.ftc.teamcode.zenith.ScoreCommand;
 
-import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.PARK;
-import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.PARK_LANE_X;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.START;
 
 /**
@@ -39,6 +43,17 @@ import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.START;
  * {@link TwoTipV2Auto#LEG_TIMEOUT_S} or stops moving for {@link TwoTipV2Auto#STUCK_S} is started
  * again from where the robot is (the park is never given up). Why is logged as Auto/parkReason.
  * The turret stays within {@link TwoTipV2Auto#AUTO_TURRET_MAX_DEG} and faces forward for the park.
+ *
+ * On Ivy (Pedro Pathing's command library), with the shared commands package. The routine, scheduled
+ * at PLAY, is one sequence:
+ * <pre>
+ *   sequential(
+ *     firstToFinish(turretAim(at the cell, clamped), AutoVolley(4 preloads), waitUntil(park reserve)),
+ *     park: DriveLeg(V2Paths.parkLeg from here).timeout.stuck .retryUntilArrived  -> DONE
+ *   )
+ * </pre>
+ * Same behaviour, loop for loop, as the hand-written state machine it replaced: the same state key
+ * (SHOOT_PRELOADS, TO_PARK, DONE), park reasons, telemetry and log keys.
  *
  * Alliance: set with the Choose Alliance OpMode before INIT (RED if never set). BLUE is RED's
  * point mirror. The end pose goes to the TeleOp through {@link PoseHandoff}.
@@ -64,18 +79,16 @@ public class OneTipV2Auto extends LinearOpMode {
     private State state = State.SHOOT_PRELOADS;
     private final ElapsedTime stateTimer = new ElapsedTime();
     private final ElapsedTime matchTimer = new ElapsedTime();
-    private final ElapsedTime volleyTimer = new ElapsedTime();
-    private final ElapsedTime stillTimer = new ElapsedTime();
-    private final ElapsedTime moveCheckTimer = new ElapsedTime();
-    private Pose lastMovePose;
-    private boolean firing;
-    private boolean volleyDone;
     private FieldTargets.Cell upCell;
+    private AutoVolley volley;
+    private boolean skipNoted;
     private String parkReason = "";
     private int parkTries;
 
     @Override
     public void runOpMode() {
+        // Ivy's Scheduler is static: clear whatever an earlier OpMode left in it.
+        Scheduler.reset();
         Alliance saved = PoseHandoff.savedAlliance();
         alliance = saved == null ? Alliance.RED : saved;
         robot = new BioHorsV2Robot(hardwareMap, telemetry);
@@ -97,7 +110,7 @@ public class OneTipV2Auto extends LinearOpMode {
         publish();
         while (opModeInInit()) {
             // Aimed before PLAY, as in the two-tip: the volley fires as soon as the flywheel is up.
-            robot.turret.setAngleDeg(TwoTipV2Auto.clampTurret(liveTurretDeg(p(START))));
+            robot.turret.setAngleDeg(turretDegAt(p(START)));
             robot.turret.update();
             if (robot.pinpoint != null) robot.pinpoint.update();
             robot.lights.setFault(!robot.pinpointReady());
@@ -114,10 +127,15 @@ public class OneTipV2Auto extends LinearOpMode {
         robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM);
         robot.shooter.setShooterOn(true);
         enter(State.SHOOT_PRELOADS);
+        Scheduler.schedule(routine());
         while (opModeIsActive()) {
             RlogTelemetry.beginLoop();
             follower.update();
-            run();
+            Scheduler.execute();
+            if (volley.skipped() && !skipNoted) {
+                skipNoted = true;
+                note("volley not ready, skipped");
+            }
             mechanisms();
             publish();
             telemetry.addData("State", "%s (%.1f s in, %.1f s total)", state, stateTimer.seconds(), matchTimer.seconds());
@@ -142,160 +160,131 @@ public class OneTipV2Auto extends LinearOpMode {
         }
     }
 
-    // ------------------------------------------------------------------ the state machine
+    // ------------------------------------------------------------------ the routine
 
-    /** Seconds until the park's reserve starts (negative once it has). */
-    private double untilPark() {
-        return TwoTipV2Auto.AUTO_S - TwoTipV2Auto.PARK_RESERVE_S - matchTimer.seconds();
+    /**
+     * The whole auto, scheduled once at PLAY: the preload volley (aimed from where the robot stands,
+     * dropped at the park reserve), then the park leg, started again until it arrives.
+     */
+    private Command routine() {
+        volley = new AutoVolley(robot, V2Commands.autoReadyToShoot(robot, follower, alliance, () -> upCell),
+                TwoTipV2Auto.PRELOAD, null);
+        Command shoot = firstToFinish(
+                V2Commands.turretAim(robot, () -> turretDegAt(follower.pose())),
+                volley,
+                Commands.waitUntil(() -> V2Commands.secondsUntilParkReserve(matchTimer.seconds()) <= 0));
+        return Groups.sequential(shoot, park());
+    }
+
+    /**
+     * The two-tip's park leg, from wherever the robot is: out to the lane west of the hive, along it
+     * to the park's line, then in, turning once to face east. Bar stowed, turret forward, intake and
+     * transfer stopped, gate shut. A leg that times out or gets stuck is started again from there,
+     * never given up; on arrival the mechanisms stop (DONE), in the same loop.
+     */
+    private Command park() {
+        DriveLeg leg = DriveLeg.follow(follower, () -> V2Paths.parkLeg(foresight, alliance, follower.pose()))
+                .timeoutS(() -> TwoTipV2Auto.LEG_TIMEOUT_S)
+                .stuckAfter(() -> TwoTipV2Auto.STUCK_S, () -> TwoTipV2Auto.STUCK_SPEED_IN_PER_S);
+        Command retried = leg.retryUntilArrived(outcome -> {
+            note(outcome == DriveLeg.Outcome.TIMED_OUT ? "park leg timeout, started again" : "stuck, park started again");
+            enter(State.TO_PARK);
+        });
+        Set<Object> req = new HashSet<>(retried.requirements());
+        req.addAll(Arrays.asList(robot.turret, robot.intake, robot.transfer, robot.gate, robot.shooter));
+        return Command.build()
+                .requiring(req)
+                .setStart(() -> {
+                    // The volley ended neither fired nor skipped: the park reserve dropped it.
+                    if (!volley.fired() && !volley.skipped()) note("deadline");
+                    enter(State.TO_PARK);
+                    parkOutputs();
+                    retried.start();
+                })
+                .setExecute(() -> {
+                    if (state == State.DONE) return;
+                    parkOutputs();
+                    retried.execute();
+                    if (retried.done()) {
+                        enter(State.DONE);
+                        stopMechanisms();
+                    }
+                })
+                .setDone(retried::done)
+                .setEnd(c -> retried.end(c));
+    }
+
+    /** Every loop on the way to the park: turret forward, no pickups, gate shut, the auto's rpm. */
+    private void parkOutputs() {
+        robot.turret.setAngleDeg(0.0);
+        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM);
+        robot.intake.stop();
+        robot.transfer.stop();
+        robot.gate.setClosed(true);
+    }
+
+    /**
+     * Ivy's race, but done the loop any child is done (Ivy's Race only notices in its own execute,
+     * and its parent one loop later), with the children run in the order given (Ivy's Race keeps
+     * them in a HashMap). This keeps the volley-to-park handover on the same loop as the state
+     * machine it replaced. The child that finished ends NATURALLY, the rest INTERRUPTED.
+     */
+    private static Command firstToFinish(Command... children) {
+        Set<Object> req = new HashSet<>();
+        for (Command c : children) req.addAll(c.requirements());
+        return Command.build()
+                .requiring(req)
+                .setStart(() -> {
+                    for (Command c : children) c.start();
+                })
+                .setExecute(() -> {
+                    for (Command c : children) if (!c.done()) c.execute();
+                })
+                .setDone(() -> {
+                    for (Command c : children) if (c.done()) return true;
+                    return false;
+                })
+                .setEnd(condition -> {
+                    for (Command c : children) {
+                        c.end(condition == EndCondition.NATURALLY && c.done() ? EndCondition.NATURALLY : EndCondition.INTERRUPTED);
+                    }
+                });
     }
 
     private void note(String why) {
-        String at = why + String.format(java.util.Locale.ROOT, " at %.1f s in %s", matchTimer.seconds(), state);
+        String at = why + String.format(Locale.ROOT, " at %.1f s in %s", matchTimer.seconds(), state);
         parkReason = parkReason.isEmpty() ? at : parkReason + "; " + at;
-    }
-
-    private void run() {
-        switch (state) {
-            case SHOOT_PRELOADS:
-                if (volleyDone) {
-                    enter(State.TO_PARK);
-                } else if (untilPark() <= 0) {
-                    note("deadline");
-                    firing = false;
-                    enter(State.TO_PARK);
-                }
-                break;
-            case TO_PARK:
-                if (!follower.isBusy()) {
-                    enter(State.DONE);
-                } else if (stateTimer.seconds() >= TwoTipV2Auto.LEG_TIMEOUT_S) {
-                    note("park leg timeout, started again");
-                    enter(State.TO_PARK);
-                } else if (stuck()) {
-                    note("stuck, park started again");
-                    enter(State.TO_PARK);
-                }
-                break;
-            case DONE:
-                break;
-        }
-    }
-
-    /** Not moving for STUCK_S while the follower still drives (the two-tip's stuck check). */
-    private boolean stuck() {
-        Pose now = follower.pose();
-        double dt = moveCheckTimer.seconds();
-        moveCheckTimer.reset();
-        boolean moving = lastMovePose == null || dt <= 0
-                || Math.hypot(now.x() - lastMovePose.x(), now.y() - lastMovePose.y()) / dt >= TwoTipV2Auto.STUCK_SPEED_IN_PER_S
-                || Math.abs(AimController.wrap(now.heading() - lastMovePose.heading())) / dt >= Math.toRadians(20.0);
-        lastMovePose = now;
-        if (moving) stillTimer.reset();
-        return stillTimer.seconds() >= TwoTipV2Auto.STUCK_S;
     }
 
     private void enter(State s) {
         state = s;
         stateTimer.reset();
-        switch (s) {
-            case SHOOT_PRELOADS:
-                volleyDone = false;
-                firing = false;
-                volleyTimer.reset();
-                break;
-            case TO_PARK: {
-                // The two-tip's park leg, from wherever the robot is: out to the lane west of the hive,
-                // along it to the park's line, then in, turning once to face east. Bar stowed.
-                parkTries++;
-                lastMovePose = null;
-                stillTimer.reset();
-                moveCheckTimer.reset();
-                if (robot.flowerBar != null) robot.flowerBar.setDown(false);
-                Pose at = follower.pose();
-                Pose[] controls = {new Pose(PARK_LANE_X, AutoPoses.of(alliance, at).y()), new Pose(PARK_LANE_X, PARK.y())};
-                Pose[] pts = new Pose[controls.length + 2];
-                pts[0] = at;
-                for (int i = 0; i < controls.length; i++) pts[i + 1] = p(controls[i]);
-                pts[pts.length - 1] = p(PARK);
-                Path leg = Paths.curve(pts).heading(TwoTipV2Auto.turn(at.heading(), h(PARK.heading())));
-                double f = Math.max(0.05, Math.min(1.0, TwoTipV2Auto.DRIVE_SPEED));
-                follower.follow(leg.with(foresight.maxVelocityConstraint.at(f * Constants.MAX_FORWARD_IN_PER_S))
-                        .with(foresight.maxDecelerationConstraint.at(TwoTipV2Auto.PARK_DECEL_CONSTRAINT)));
-                break;
-            }
-            case DONE:
-                stopMechanisms();
-                break;
+        if (s == State.TO_PARK) {
+            parkTries++;
+            if (robot.flowerBar != null) robot.flowerBar.setDown(false);
         }
     }
 
     // ------------------------------------------------------------------ mechanisms, every loop
 
+    /** What the commands do not own: the flower bar's servo, the robot's update and the lights. */
     private void mechanisms() {
         Pose pose = follower.pose();
-        boolean shooting = state == State.SHOOT_PRELOADS;
-        if (state != State.DONE) {
-            // The volley aims from where the robot stands; after it, the turret faces forward.
-            robot.turret.setAngleDeg(shooting ? TwoTipV2Auto.clampTurret(liveTurretDeg(pose)) : 0.0);
-        }
-        if (shooting && !volleyDone) volley(pose);
-        // Teleop's volley boost: each pollen after the first leaves with more flywheel behind it, so the
-        // last one is not short (the team, 2026-12-13).
-        robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM
-                + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(volleyTimer.seconds()) : 0.0));
         if (robot.flowerBar != null) robot.flowerBar.update();
-        if (firing) {
-            robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);
-            robot.transfer.feed();
-        } else if (state == State.SHOOT_PRELOADS) {
-            // The preloads stack against the gate, as in the two-tip.
-            robot.intake.setPower(IntakeController.INTAKE_POWER);
-            robot.transfer.setPower(V2Constants.TRANSFER_INTAKE_POWER);
-        } else {
-            robot.intake.stop();   // no pickups on the way to the park
-            robot.transfer.stop();
-        }
-        robot.gate.setClosed(!firing);
         robot.lights.setFault(robot.shooter.encoderFault() || !robot.pinpointReady()
                 || !Double.isFinite(pose.x()) || !Double.isFinite(pose.y())
                 || !Double.isFinite(pose.heading()));
         robot.updateMechanisms(false);
-        robot.lights.update(firing || (shooting && !volleyDone && readyToShoot(pose)));
+        // Green while firing, or waiting with the volley ready to fire (read after the update).
+        robot.lights.update(volley.lightReady());
     }
 
-    /** The two-tip's volley condition: stopped, in a legal zone, flywheel and turret on target. */
-    private boolean readyToShoot(Pose pose) {
-        return !follower.isBusy() && V2ShootingZone.inZone(alliance, upCell, pose)
-                && Math.abs(liveTurretDeg(pose)) <= TwoTipV2Auto.AUTO_TURRET_MAX_DEG
-                && robot.shooter.isAtTarget() && robot.turret.isOnTarget();
-    }
-
-    private double liveTurretDeg(Pose pose) {
-        double[] cell = FieldTargets.cellAimPoint(alliance, upCell);
-        return TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), cell[0], cell[1]);
-    }
-
-    /** The two-tip's volley: wait until ready (or skip it), then feed for the preloads' time. */
-    private void volley(Pose pose) {
-        if (!firing) {
-            if (readyToShoot(pose)) {
-                firing = true;
-                volleyTimer.reset();
-            } else if (volleyTimer.seconds() >= TwoTipV2Auto.VOLLEY_WAIT_S + ScoreCommand.SPINUP_TIMEOUT_S) {
-                note("volley not ready, skipped");
-                volleyDone = true;
-            }
-            return;
-        }
-        if (volleyTimer.seconds() >= TwoTipV2Auto.PRELOAD * ScoreCommand.FEED_S_PER_PIECE + ScoreCommand.FEED_EXTRA_S) {
-            firing = false;
-            volleyDone = true;
-            robot.intakeFull.emptied();
-        }
+    /** The turret angle at the cell from a pose, clamped to the auto's range. */
+    private double turretDegAt(Pose pose) {
+        return V2Commands.clampAutoTurret(V2Commands.turretDegToCell(alliance, upCell, pose));
     }
 
     private void stopMechanisms() {
-        firing = false;
         robot.intake.stop();
         robot.transfer.stop();
         robot.gate.setClosed(true);
@@ -304,24 +293,16 @@ public class OneTipV2Auto extends LinearOpMode {
     }
 
     private void finish() {
+        Scheduler.reset();
         if (robot != null) {
             stopMechanisms();
             robot.stop();
         }
-        if (follower != null) {
-            Pose pose = follower.pose();
-            if (pose != null && Double.isFinite(pose.x()) && Double.isFinite(pose.y())) {
-                PoseHandoff.save(alliance, pose.x(), pose.y(), pose.heading());
-            }
-        }
+        V2Commands.handOffPose(alliance, follower);
     }
 
     private Pose p(Pose red) {
         return AutoPoses.of(alliance, red);
-    }
-
-    private double h(double red) {
-        return AutoPoses.heading(alliance, red);
     }
 
     private void publish() {
