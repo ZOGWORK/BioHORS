@@ -153,6 +153,10 @@ public class V2TeleOp extends LinearOpMode {
     /** Two X presses this close together, seconds, toggle MANUAL mode. SET BY HAND (2026-12-12):
      *  short enough that the hold-X reset (MainHorsTeleOp.RESET_HOLD_S) is never mistaken for it. */
     public static double DOUBLE_TAP_S = 0.4;
+    /** How often the Driver Station screen is rebuilt, seconds. PLACEHOLDER: the Driver Station shows
+     *  a new screen every 250 ms (the SDK's default transmission interval), so 0.1 s loses nothing a
+     *  driver can see; building it every loop only cost loop time. */
+    public static double TELEMETRY_PERIOD_S = 0.1;
     // The pose change gives a velocity only across a loop this long, seconds (V1's guard).
     private static final double MIN_VELOCITY_DT_S = 1e-4;
     private static final double MAX_VELOCITY_DT_S = 0.25;
@@ -288,6 +292,9 @@ public class V2TeleOp extends LinearOpMode {
         V2TeleOpCommands.Press dpadUpBtn = new V2TeleOpCommands.Press(gamepad1.dpad_up || gamepad2.dpad_up);
         robot.setHood(cmds.hoodPos);
         V2TeleOpCommands.Press aBtn = new V2TeleOpCommands.Press(gamepad1.a);
+        V2TeleOpCommands.Press backBtn = new V2TeleOpCommands.Press(gamepad1.back);
+        boolean showDetails = false;
+        ElapsedTime sinceTelemetry = new ElapsedTime();
         boolean gp2BarLast = gamepad2.left_trigger > TRIGGER;
 
         while (opModeIsActive()) {
@@ -556,7 +563,12 @@ public class V2TeleOp extends LinearOpMode {
             double cuesMs = stageTimer.seconds() * 1000.0;
             stageTimer.reset();
 
-            // ----- Telemetry -----
+            // ----- Telemetry: the driver's screen (gamepad1 back shows the details), built every
+            // TELEMETRY_PERIOD_S, not every loop: the Driver Station only shows a new screen every
+            // 250 ms, so building one every loop costs loop time for nothing. Everything is in the log.
+            if (backBtn.rose(gamepad1.back)) showDetails = !showDetails;
+            if (sinceTelemetry.seconds() >= TELEMETRY_PERIOD_S - 1e-9) {
+            sinceTelemetry.reset();
             if (cmds.manual) {
                 telemetry.addLine("========  MANUAL (turret locked forward)  ========");
                 telemetry.addLine(!ltHeld ? "  hold left trigger: the chassis faces the cell; double-tap X: turret mode"
@@ -579,41 +591,57 @@ public class V2TeleOp extends LinearOpMode {
             }
             if (battery.low()) shot += String.format(Locale.ROOT, " | LOW BATTERY %.1f V", battery.volts());
             telemetry.addData("Shot", shot);
-            telemetry.addData("Hood", !V2Constants.HOOD_ENABLED ? "off (removed, V2Constants.HOOD_ENABLED)"
-                    : robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
-                    "%.2f (dpad up = higher, X = back down)", cmds.hoodPos));
-            telemetry.addData("Shooter", "%.0f / %.0f rpm  %s", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm(),
-                    cmds.shooterOff ? "OFF (dpad down to turn it on)" : fullSpeed ? "FULL" : "IDLE");
-            // For the team's distance -> rpm table: from the turret pivot to the target cell's aim point.
-            telemetry.addData("Distance to cell", Double.isNaN(distanceIn) ? "no pose"
-                    : String.format(Locale.ROOT, "%.1f in (%s %s)%s", distanceIn, alliance, cell,
-                    poseOk ? "" : "  POSE SUSPECT"));
+
             Boolean aboard = robot.pollenAboard.loaded();
-            telemetry.addData("Pollen aboard", "%s%s  (transfer speed %.2f of empty; loaded under %.2f)",
-                    aboard == null ? "not known yet" : aboard ? "YES" : "no", probing ? ", checking" : "",
-                    robot.pollenAboard.speedFraction(), V2Constants.TRANSFER_LOADED_SPEED_FRACTION);
-            telemetry.addData("Turret", "cmd %.1f deg, est %.1f deg, nudge %+.0f deg", robot.turret.commandDeg(),
-                    robot.turret.estimatedAngleDeg(), nudgeDeg);
-            telemetry.addData("Gate", firing ? "OPEN (Y volley)"
+            telemetry.addData("Pollen", "%s%s", robot.intakeFull.isFull() ? "FULL (4)"
+                    : aboard == null ? "not known yet (run the intake)" : aboard ? "some aboard" : "none",
+                    probing ? ", checking" : "");
+            telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
+            // For the team's distance -> rpm table: from the turret pivot to the target cell's aim point.
+            telemetry.addData("Distance", Double.isNaN(distanceIn) ? "no pose"
+                    : String.format(Locale.ROOT, "%.1f in (%s %s)", distanceIn, alliance, cell));
+            telemetry.addData("Turret", "%+.0f deg%s", robot.turret.estimatedAngleDeg(),
+                    nudgeDeg == 0.0 ? "" : String.format(Locale.ROOT, "  (nudged %+.0f)", nudgeDeg));
+            String gate = firing ? "OPEN (Y volley)"
                     : bGateOpen ? (shooterFault ? "OPEN (B, shooter fault ignored)" : "OPEN (B)")
                     : shooterFault && (gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
-                    : volley.running() ? "Y volley: spinning up" : "closed");
-            telemetry.addData("Flower bar", robot.flowerBar == null ? "MISSING: " + robot.flowerBarMissing
-                    : robot.flowerBar.position().name());
-            telemetry.addData("Hopper", robot.intakeFull.isFull() ? "FULL" : "not full");
-            telemetry.addData("Intake amps", "%.2f (full at %.2f)", robot.intakeFull.amps(),
-                    IntakeCurrentSensor.thresholdAmps());
-            telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f deg  (%s %s cell)%s", pose.x(), pose.y(),
-                    Math.toDegrees(pose.heading()), alliance, cell, poseOk ? "" : "  INVALID");
-            telemetry.addData("Pinpoint", robot.pinpointStatusText());
-            telemetry.addData("Loop", loopTimes.hasSample()
-                    ? String.format(Locale.ROOT, "%.0f ms (avg %.0f, max %.0f)", loopTimes.lastMs(),
-                            loopTimes.averageMs(), loopTimes.peakMs())
-                    : "-- ms");
-            telemetry.addData("Log", RlogTelemetry.isRunning()
-                    ? (RlogTelemetry.LIVE_SERVER ? "recording, live on port 5800" : "recording (live off)")
-                    : RlogTelemetry.lastError() != null ? "OFF: " + RlogTelemetry.lastError() : "off");
+                    : volley.running() ? "Y volley: spinning up" : "closed";
+            if (V2Constants.HOOD_ENABLED) {      // a fitted hood is the driver's to move
+                telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
+                        "%.2f (dpad up = higher, X = back down)", cmds.hoodPos));
+            }
+            // Problems show on the driver's screen whatever the view.
+            if (showDetails || !gate.equals("closed")) telemetry.addData("Gate", gate);
+            if (robot.flowerBar == null) telemetry.addData("Flower bar", "MISSING: " + robot.flowerBarMissing);
+            if (!RlogTelemetry.isRunning() && RlogTelemetry.lastError() != null) {
+                telemetry.addData("Log", "OFF: " + RlogTelemetry.lastError());
+            }
+
+            if (showDetails) {
+                telemetry.addLine("---- details (back: hide) ----");
+                if (!V2Constants.HOOD_ENABLED) telemetry.addData("Hood", "off (removed, V2Constants.HOOD_ENABLED)");
+                if (robot.flowerBar != null) telemetry.addData("Flower bar", robot.flowerBar.position().name());
+                telemetry.addData("Intake amps", "%.2f (full at %.2f)", robot.intakeFull.amps(),
+                        IntakeCurrentSensor.thresholdAmps());
+                telemetry.addData("Transfer speed", "%.2f of empty (loaded under %.2f)",
+                        robot.pollenAboard.speedFraction(), V2Constants.TRANSFER_LOADED_SPEED_FRACTION);
+                telemetry.addData("Turret cmd", "%.1f deg (est %.1f)", robot.turret.commandDeg(),
+                        robot.turret.estimatedAngleDeg());
+                telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f deg%s", pose.x(), pose.y(),
+                        Math.toDegrees(pose.heading()), poseOk ? "" : "  INVALID");
+                telemetry.addData("Pinpoint", robot.pinpointStatusText());
+                telemetry.addData("Loop", loopTimes.hasSample()
+                        ? String.format(Locale.ROOT, "%.0f ms (avg %.0f, max %.0f)", loopTimes.lastMs(),
+                                loopTimes.averageMs(), loopTimes.peakMs())
+                        : "-- ms");
+                telemetry.addData("Log", RlogTelemetry.isRunning()
+                        ? (RlogTelemetry.LIVE_SERVER ? "recording, live on port 5800" : "recording (live off)")
+                        : RlogTelemetry.lastError() != null ? "OFF: " + RlogTelemetry.lastError() : "off");
+            } else {
+                telemetry.addLine("(back: details)");
+            }
             telemetry.update();
+            }
 
             double telemetryMs = stageTimer.seconds() * 1000.0;
             stageTimer.reset();
