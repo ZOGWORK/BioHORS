@@ -613,7 +613,7 @@ public class V2TeleOp extends LinearOpMode {
             // Problems show on the driver's screen whatever the view.
             if (showDetails || !gate.equals("closed")) telemetry.addData("Gate", gate);
             if (robot.flowerBar == null) telemetry.addData("Flower bar", "MISSING: " + robot.flowerBarMissing);
-            if (!RlogTelemetry.isRunning() && RlogTelemetry.lastError() != null) {
+            if (!showDetails && !RlogTelemetry.isRunning() && RlogTelemetry.lastError() != null) {   // details shows its own Log line
                 telemetry.addData("Log", "OFF: " + RlogTelemetry.lastError());
             }
 
