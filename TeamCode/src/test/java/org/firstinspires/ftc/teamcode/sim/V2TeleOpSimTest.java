@@ -309,6 +309,7 @@ class V2TeleOpSimTest {
             hood.add(sim.hood.getPosition());
             g1.dpad_up = tick >= 20 && tick < 23;
             g1.x = tick >= 50 && tick < 53;
+            g1.back = tick >= 5 && tick < 8;       // the details view, where the Hood line is
         }, null);
         for (int i = 0; i < hood.size(); i++) {
             assertEquals(0.5, hood.get(i), 1e-9, "the hood servo is never sent a position, tick " + i);
@@ -830,6 +831,29 @@ class V2TeleOpSimTest {
         for (int i = 100; i < 200; i++) assertLightChain(s.get(i), RED, "steady red with the shooter faulted, tick " + i);
     }
 
+    /** The driver's screen (the team, 2026-12-17: "very crowded"): short by default, and gamepad1's
+     *  back shows the details and hides them again. Written out on purpose: at most 6 lines. */
+    @Test
+    void theDriverScreenIsShortAndBackShowsTheDetails() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.back = (tick >= 100 && tick < 103) || (tick >= 200 && tick < 203);
+        }, null);
+        List<List<String>> screens = lastRun.telemetry().transmissions();
+        int play = firstTelemetryWith("Pollen");
+        assertTrue(play >= 0, "teleop screens were sent");
+        List<String> driver = screens.get(play + 5);
+        assertTrue(driver.size() <= 6, "the driver's screen is short: " + driver);
+        assertFalse(String.join("|", driver).contains("Intake amps"), "no calibration lines: " + driver);
+        boolean details = false;
+        for (int i = play + 22; i < play + 38; i++) details |= String.join("|", screens.get(i)).contains("Intake amps");
+        assertTrue(details, "back shows the details");
+        List<String> after = screens.get(screens.size() - 2);
+        assertFalse(String.join("|", after).contains("Intake amps"), "back again hides them: " + after);
+    }
+
     @Test
     void lowBatteryAndTheEndgameShowOnTheShotLine() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -841,14 +865,15 @@ class V2TeleOpSimTest {
         // The endgame's start only rumbles: no yellow before the park blink of the last 10 s.
         assertTrue(endgameSamples.subList(4400, 4750).stream().noneMatch(t -> t.light() == 0.388),
                 "no yellow endgame light");
-        // Counted in loops after PLAY: the first transmission with a teleop-only line is loop 0.
-        int play = firstTelemetryWith("Pollen aboard");
+        // Counted in screens after PLAY: the first with a teleop-only line is screen 0. A screen is
+        // built every 0.1 s (V2TeleOp.TELEMETRY_PERIOD_S, written out here), so 10 a second.
+        int play = firstTelemetryWith("Pollen");
         int low = firstTelemetryWith("LOW BATTERY") - play;
         int endgame = firstTelemetryWith("ENDGAME") - play;
-        assertTrue(low > 500, "LOW BATTERY once it sagged, at loop " + low);
-        assertTrue(low < 600, "within about a second of the sag, at loop " + low);
-        // The endgame is the last 30 s of a 120 s teleop: from 90 s = 4500 loops after PLAY.
-        assertTrue(endgame >= 4490 && endgame <= 4510, "ENDGAME from 90 s, at loop " + endgame);
+        assertTrue(low > 100, "LOW BATTERY once it sagged (10 s), at screen " + low);
+        assertTrue(low < 120, "within about a second of the sag, at screen " + low);
+        // The endgame is the last 30 s of a 120 s teleop: from 90 s = 900 screens after PLAY.
+        assertTrue(endgame >= 898 && endgame <= 902, "ENDGAME from 90 s, at screen " + endgame);
     }
 
     /** The park cue (the team, 2026-12-13): the last 10 s of the 120 s teleop blink purple 1 s, yellow
