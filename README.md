@@ -12,7 +12,7 @@ independent gate servos** (one per shooter). No turret: aiming turns the
 whole robot.
 
 The MainHORS teleop with odometry aim, and Zenith-planned autos (V1's 2-tip, now retired to the sim; V2's
-one-tip on Ivy), all tested in SimLoop.
+one-tip on Ivy), tested in SimLoop (the V1 route's match tests are disabled).
 
 ## V2 indicator light wiring
 
@@ -163,7 +163,7 @@ Editing it: `npm install` (pins the Zenith CLI and MCP in `package.json`), then 
 server (`.mcp.json`) or `npx zenith validate|estimate|render|deploy|sim ... --json`. The
 `build-auto` skill (`.claude/skills/build-auto/`, with `references/robot.md` for this robot) is the
 workflow. Never edit `TeamCode/src/main/assets/autos/` or `zenith/generated/`: `npx zenith deploy`
-writes them (except the V1 copies above). No mid-path markers: Zenith v0.1.2's marker runner needs a Pedro method Pedro 3.0.2 lacks.
+writes them (except the V1 copies above and the V1 `robot.json`). No mid-path markers: Zenith v0.1.2's marker runner needs a Pedro method Pedro 3.0.2 lacks.
 
 ## Simulation (SimLoop)
 
