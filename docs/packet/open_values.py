@@ -8,7 +8,7 @@ for dp, _, fs in os.walk(root):
     if 'generated' in dp or 'procedures' in dp:
         continue
     for f in fs:
-        if not f.endswith('.java') or f == 'TwoTipGenerated.java':
+        if not f.endswith('.java') or f.endswith('Generated.java'):
             continue
         p = os.path.join(dp, f).replace(os.sep, '/')
         above = ''  # the comment block right above this line, where a label is often written
@@ -27,7 +27,7 @@ for dp, _, fs in os.walk(root):
 for r in rows:
     print('%s:%d  %s' % r)
 print(len(rows), 'java lines')
-for fn in ('autos/robot.json', 'autos/waypoints.json'):
+for fn in ('autos/robot-v2.json', 'autos/robot.json', 'autos/waypoints.json'):
     d = json.load(open(fn, encoding='utf-8'))
 
     def walk(o, path):

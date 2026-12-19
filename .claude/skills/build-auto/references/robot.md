@@ -4,21 +4,35 @@ Read this before step 3 of `SKILL.md`. It is the only place this robot's numbers
 **none of them are measured yet**: every value below is a placeholder or was set from the SimLoop
 model. Do not plan a real-field auto around them as if they were real (see `docs/TUNING.md`).
 
-## Which robot file (2026-12-19)
+## Which robot, which runtime (2026-12-19)
 
-- `zenith.json` points at **`autos/robot-v2.json`**, the V2 robot (frame 16.91 x 13.22 in, turret
-  shooter, intake + transfer, one gate, flower bar, Foresight speeds MEASURED 2026-12-12). A NEW auto
-  plans against V2 by default. Deploy copies it to the assets' `robot-v2.json`, which the V2 sim
-  tests read.
-- `two-tip` and `two-tip-blue` are V1 routes. They pin **`autos/robot.json` (V1)** in their own
-  `"robot"` override, and the V1 sim tests read the assets' `robot.json`, which deploy no longer
-  refreshes. Against V2 they fail `START_ILLEGAL`: the V2 back plate is 7.02 in behind the drive centre
-  (V1: 7.8), so from the V1 start the robot is 0.79 in off the south wall.
-- The Zenith runtime (`zenith/BioHorsZenithRobot`) still builds the V1 hardware (`BioHorsRobot`), so
-  no Zenith auto runs on the V2 robot yet. The V2 robot's autos are the hand-written
-  `auto/TwoTipV2Auto`, `OneTipV2Auto` and `CornerParkV2Auto`.
+- **Zenith autos run on the V2 robot, on Ivy.** `zenith.json`: robot `autos/robot-v2.json`,
+  `deploy.commandLibrary` "ivy", `deploy.robotClass` `zenith/BioHorsV2ZenithRobot` (builds
+  `BioHorsV2Robot`). Its verbs (`zenith/V2ZenithCommands`) are thin wrappers around the shared V2
+  commands: `intakeOn` / `intakeOff` = `V2Commands.intakeCollect` / `intakeStop`, `spinUp` = the
+  shooter at `AUTO_SHOOTER_RPM` until at speed, `score count` = `AutoVolley` with the turret on the up
+  cell, `flowerBarDown` / `Stow` = `V2Commands.flowerBar`; `holdingPiece` / `hopperEmpty` read
+  `TransferBallSensor`, `hopperFull` reads `IntakeCurrentSensor`. Path steps are `DriveLeg`s (done on
+  `!follower.isBusy()`); a turn-in-place step is Zenith's own `TurnInPlace`. The turret aims at the kick-off cell in INIT and the shooter runs from PLAY.
+  Read `commands/README.md` before changing it.
+- `v2-one-tip` (+ `-blue`, written by `node tools/mirror_auto.mjs v2-one-tip`) is the V2 proof auto:
+  OneTipV2Auto's start, preload volley and park leg. `V2ZenithAutoMatchTest` runs the deployed file
+  as a physics match, RED and BLUE. It has no park reserve or stuck retry (OneTipV2Auto keeps those):
+  a Zenith auto has none unless its steps say so.
+- **The V1 routes are retired from deploy:** `autos/v1/two-tip(-blue).auto.json`, pinned to
+  `autos/robot.json` (V1). Against V2 they fail `START_ILLEGAL` (the V2 back plate is 7.02 in behind
+  the drive centre, V1's 7.8, so from the V1 start the robot is 0.79 in off the south wall). Their deployed copies in the assets, the assets' `robot.json`
+  and the SolversLib runtime (`zenith/BioHorsZenithRobot`, `ZenithSubsystems`) stay for the V1 sim
+  tests (`ZenithAutoMatchTest`, `StateMachineAutoMatchTest`; `AutoPosesTest` reads `autos/v1`
+  itself); no OpMode runs them, and deploy no longer refreshes the copies. Still live, do not delete:
+  `BioHorsCommands` (the verb names) and `ScoreCommand` (the volley timing every V2 auto's
+  `AutoVolley` reads), and `PollenEstimate` (the V1 state-machine auto's `AutoMechanisms`).
+- A new Zenith auto for this robot: plan against `robot-v2.json`, put it in `autos/`, mirror it for
+  BLUE, `zenith validate`, `zenith deploy`, `zenith codegen <auto>`, and run it in a test like
+  `V2ZenithAutoMatchTest`.
 
-Everything below this section describes the **V1** robot.
+Everything below this section describes the **V1** robot (the headless-match section near the end
+covers both, its last paragraph V1 only).
 
 ## Intake archetype
 
@@ -79,14 +93,25 @@ Everything below this section describes the **V1** robot.
 ## The headless match (step 12)
 
 ```
-./gradlew :TeamCode:testDebugUnitTest --tests "*ZenithAutoMatchTest*"
-npx zenith sim two-tip --json        # same run through zenith.json's sim command
+./gradlew :TeamCode:testDebugUnitTest --tests "*V2ZenithAutoMatchTest*"
+npx zenith sim v2-one-tip --json     # zenith.json's sim command: only the named-auto test (finishes, trace)
 ```
 
-`TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/`: `BioHorsSim` (fake hardware and
-physics), `BiobuzzMatch` (pollen, flowers, hive cells, tips, launch legality, contact, strafing),
-`TracedZenithAuto` (the deployed auto with Zenith's trace) and `ZenithAutoMatchTest` (RED twice with
-identical logs, BLUE once, 30 s stop, AUTO-only score). RLOGs and traces go to `TeamCode/build/sim/`.
+V2 (what runs on the robot): `BioHorsV2Sim` (fake hardware and physics), `BiobuzzMatch` (pollen,
+flowers, hive cells, tips, launch legality, contact, strafing), `SimV2ZenithAuto` (the deployed Ivy
+auto with Zenith's trace) and `V2ZenithAutoMatchTest` (RED and BLUE, 30 s stop, launches, tips, park,
+no contact, a timed-out leg holding where it gave up). For step 12, RED runs twice and the decoded
+logs must match, and the follower's pose at the stop must agree with the sim's truth within 1 in. There
+is no strafing check, and `v2-one-tip` would fail the skill's under-a-fifth rule: its park leg, copied
+from `OneTipV2Auto`, is 98 % sideways by `zenith validate`'s STRAFE_FRACTION. Its checks are
+for `v2-one-tip` only: a new V2 auto needs its own test like it (`zenith sim <auto>` only checks that
+the named auto finishes and writes its trace). No turret-limit check either: the one-tip aims straight ahead;
+`V2AutoMatchTest` checks the limit on the hand-written two-tip.
+
+V1 (retired routes in `autos/v1`, SolversLib runtime, sim only): `BioHorsSim`, `TracedZenithAuto` and
+`ZenithAutoMatchTest`. Its match tests (RED twice with identical logs, BLUE once, 30 s stop, AUTO-only
+score) have been `@Disabled` since PR #95; only its Pinpoint-fault test runs
+(`--tests "*.ZenithAutoMatchTest*"`). RLOGs and traces go to `TeamCode/build/sim/`.
 
 The match's scoring is a RULE (from the cell's quarter, outboard, facing it within 15 deg). There is
 also a physics mode (`BiobuzzMatch.usePhysics()`): real balls from the CAD shooter exit

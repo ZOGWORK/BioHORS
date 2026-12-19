@@ -59,7 +59,7 @@ final class LiveDrive {
     static final double INIT_SECONDS = 3.0;
     /** FTC driver-controlled period, 2:00. SPEC (game manual). */
     static final double TELEOP_SECONDS = 120.0;
-    /** Pollen aboard at the start: the auto's four preloads (autos/two-tip.auto.json start.holds). */
+    /** Pollen aboard at the start: the auto's four preloads (autos/v1/two-tip.auto.json start.holds). */
     static final int DEFAULT_PRELOAD = 4;
     /** BACK + START held this long ends the session early. SET BY HAND. */
     static final double END_HOLD_SECONDS = 1.0;

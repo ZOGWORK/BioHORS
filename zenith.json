@@ -8,8 +8,8 @@
   "deploy": {
     "kind": "androidAssets",
     "dir": "TeamCode/src/main/assets/autos",
-    "commandLibrary": "solverslib",
-    "robotClass": "org.firstinspires.ftc.teamcode.zenith.BioHorsZenithRobot",
+    "commandLibrary": "ivy",
+    "robotClass": "org.firstinspires.ftc.teamcode.zenith.BioHorsV2ZenithRobot",
     "preselectTeleOp": "🐝 V2 TeleOp"
   },
   "codegen": {
@@ -17,7 +17,7 @@
     "dir": "TeamCode/src/main/java"
   },
   "sim": {
-    "command": "./gradlew :TeamCode:testDebugUnitTest --tests \"*ZenithAutoMatchTest*\" -Dzenith.auto={auto}",
+    "command": "./gradlew :TeamCode:testDebugUnitTest --tests \"*V2ZenithAutoMatchTest.theAutoZenithSim*\" -Dzenith.auto={auto}",
     "trace": "TeamCode/build/sim/{auto}.trace.json"
   }
 }

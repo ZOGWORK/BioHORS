@@ -59,7 +59,7 @@ point in the routine**. `LEGAL_APPROACH` checks the pose; only you track the sta
 hive for volley three.
 
 **9. Robot-clock waits only.** In a robot repository, a wait is a command timed on the robot's clock,
-never SolversLib's `WaitCommand`; per-step timeouts come from the previous run's measured
+never a wall-clock wait (SolversLib's `WaitCommand`, or an Ivy wait not on the sim clock); per-step timeouts come from the previous run's measured
 durations. `TIMEOUT_TIGHT`.
 *Why:* `WaitCommand` reads the wall clock. Under the sim's fake clock a 250 ms wait lasted 30 simulated
 seconds and every later step ran off the end of the match (2026-09-21).

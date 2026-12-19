@@ -36,20 +36,22 @@ with `autos/` or `TeamCode/src/test/`.
 
 ## 2. Pedro drivetrain (Foresight)
 
-All in `pedro/Constants.java`, all `SET FROM SIM` today. Run **Tuning OpMode -> Foresight Tuner**
-(it prints every field below), paste its output, and keep `autos/robot.json` `kinematics` equal.
+All in `pedro/Constants.java`; the top speeds and decelerations are MEASURED (Foresight on V2, 2026-12-12),
+check each other field's label there. Run **Tuning OpMode -> Foresight Tuner**
+(it prints every field below), paste its output, and keep `autos/robot-v2.json` `kinematics` equal
+(the V2 robot file the Zenith auto reads; V2's are MEASURED already, 2026-12-12; `autos/robot.json` is V1's).
 
 | Item | Current | Done when |
 |---|---|---|
-| Max forward / strafe velocity | 60 / 50 in/s | Tuner values in Constants **and** `robot.json` `maxForwardVelInPerS` / `maxStrafeVelInPerS` |
-| Natural forward / strafe deceleration | 60 / 50 in/s^2 | Tuner values in both files (`forwardDecelInPerS2` / `strafeDecelInPerS2`) |
+| Max forward / strafe velocity | 64.07 / 52.62 in/s (MEASURED) | Tuner values in Constants **and** `robot-v2.json` `maxForwardVelInPerS` / `maxStrafeVelInPerS` |
+| Natural forward / strafe deceleration | 33.15 / 65.42 in/s^2 (MEASURED) | Tuner values in both files (`forwardDecelInPerS2` / `strafeDecelInPerS2`) |
 | Forward / strafe translational P (primary, secondary) | 0.12 / 0.04, 0.15 / 0.06 | A 48 in line ends within 0.5 in |
 | Heading P | 3.0 | A 90 deg turn on the spot settles within 2 deg, no oscillation |
 | Coast / brake kV | 0.02 / 0.05 | Tuner values |
 | Brake coefficients (linear, quadratic, heading) | example values | Tuner values |
 | Heading deviation tolerance | 3 deg | Keep 3 deg unless volleys start facing off the cell |
-| `robot.json` `accelInPerS2` | 220 (CALIBRATED FROM SIM) | Re-run `npx zenith calibrate --write` on **robot** traces, not sim traces |
-| `robot.json` `maxAngularVelRadPerS` | 5 | Spin in place at full yaw, read the Pinpoint |
+| `robot-v2.json` `accelInPerS2` | 220 (CARRIED OVER from V1, CALIBRATED FROM SIM there) | Re-run `npx zenith calibrate --write` on **robot** traces, not sim traces |
+| `robot-v2.json` `maxAngularVelRadPerS` | 5 (PLACEHOLDER) | Spin in place at full yaw, read the Pinpoint |
 
 ## 3. Shooters (use the Shooter Tuner OpMode)
 
@@ -142,7 +144,7 @@ each pollen is 1/4 of the way down to 2100.
 In AUTO: collecting stops as soon as it reads full (`hopperFull`); a volley is **skipped** if it
 reads empty (as MAINHORS26's auto skipped a shot with no balls); and the state machine stops waiting
 at a pickup once, after it arrives, a fresh reading shows nothing new for `COLLECT_NO_PROGRESS_S`
-(0.5 s). The Zenith auto's waits run to `hopperFull` or their timeout. Teleop does not use it.
+(0.5 s). The V1 Zenith route's waits run to `hopperFull` or their timeout. Teleop does not use it.
 
 To check on the robot: run the intake in, empty, and read "Intake speed" in the auto's telemetry
 for `INTAKE_FREE_TICKS_PER_S`. `INTAKE_SENSOR_ENABLED = false` falls back to the time estimate.
@@ -193,7 +195,7 @@ robot held on the trigger never reverses.
 footprint 22.0 x 17.84 in (flower bar tip 14.2 in ahead of the drive centre, back 7.8 in behind),
 height 14.9 in, centre of rotation 3.2 in behind the box's middle, intake mouth 13.2 in wide /
 4.6 in deep / 11.9 in forward. Check each with a tape on the real robot (CAD can be out of date) and
-re-run `npx zenith validate autos/two-tip.auto.json --json`. The flower bar is STOWED at the start
+re-run `npx zenith validate autos/v1/two-tip.auto.json --json`. The flower bar is STOWED at the start
 (team, Oct 27), so the robot starts as its 17.4 in frame; `startIn` stays the 22 in box only because
 Zenith has one centre of rotation, and that box puts the back on the wall exactly where the stowed
 robot's is. **Done when** the tape agrees with the CAD and the auto still validates with 0 errors.
@@ -217,7 +219,9 @@ Pinpoint pose (after setting the start pose), and replace the number and its pro
 file's foot is solid, so Zenith (and the sim) stop the bar 0.5 in short. On a real field, drive in
 until the bar seats and move both pickups to that pose.
 
-**Done when** each is measured, the auto re-validates with 0 errors, and `zenith deploy` has been re-run.
+**Done when** each is measured, the auto re-validates with 0 errors, and `zenith deploy` has been re-run (it copies
+`waypoints.json`), the V1 BLUE file re-mirrored (`node tools/mirror_auto.mjs v1/two-tip`), and the V1 files copied
+into the assets by hand (deploy no longer copies `autos/v1` or `robot.json`).
 
 ## 8. Aim system (teleop)
 
@@ -306,7 +310,7 @@ Field tab (Field/Robot, Field/Pollen as game pieces, Field/Hive as the hive bar'
 The field file uses the season's tip table again, `[8, 7, 6, 3, 1, 0]`: the pollen needed to tip a
 cell, by the nectar in it (Zenith's season package and SimLoop/Zenith docs; DSim-sourced). Each up
 cell starts with 3 nectar, so **3 pollen tip it the first time**; after a tip the new up cell is
-empty and needs 8. This is what Zenith's starter route (the auto now) is built on: the 4 preloads tip
+empty and needs 8. This is what Zenith's starter route (the V1 route, now retired) is built on: the 4 preloads tip
 the hive. The team's earlier "8 pollen per tip, whatever the nectar" rule is the one-line change back
 (`rules.tipTable` = `[8]` in `autos/field/biobuzz.field.json`); under it this route never tips.
 

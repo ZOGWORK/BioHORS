@@ -25,7 +25,11 @@ import java.util.Set;
  */
 class BlueAutoMirrorTest {
 
-    private static final String AUTO = "two-tip";
+    /** {source folder, deployed folder, RED auto}: the retired V1 route and the deployed V2 auto. */
+    private static final String[][] PAIRS = {
+            {"autos/v1", "TeamCode/src/main/assets/autos", "two-tip"},
+            {"autos", "TeamCode/src/main/assets/autos", "v2-one-tip"},
+    };
     /** Differ only at the top: the file's own name, title and description. */
     private static final Set<String> TOP_TEXT = Set.of("name", "title", "description", "$schema", "authors", "created");
     /** Free text anywhere; step ids and command names are compared like everything else. */
@@ -35,17 +39,44 @@ class BlueAutoMirrorTest {
     @Test
     void theBlueAutoIsTheMirrorOfTheRedOne() throws IOException {
         File root = projectRoot();
-        for (String dir : new String[] {"autos", "TeamCode/src/main/assets/autos"}) {
-            Json red = read(new File(root, dir + "/" + AUTO + ".auto.json"));
-            Json blue = read(new File(root, dir + "/" + AUTO + "-blue.auto.json"));
+        for (String[] pair : PAIRS) for (String dir : new String[] {pair[0], pair[1]}) {
+            String auto = pair[2];
+            Json red = read(new File(root, dir + "/" + auto + ".auto.json"));
+            Json blue = read(new File(root, dir + "/" + auto + "-blue.auto.json"));
             Json waypoints = read(new File(root, "autos/waypoints.json")).get("waypoints");
             assertEquals("RED", red.str("alliance"));
             assertEquals("BLUE", blue.str("alliance"));
             List<String> bad = new ArrayList<>();
             compare(red, blue, waypoints, "", "", bad);
-            assertTrue(bad.isEmpty(), dir + ": the BLUE auto is not the mirror of the RED one; re-run "
-                    + "`node tools/mirror_auto.mjs` and `npx zenith deploy`:\n  " + String.join("\n  ", bad));
+            assertTrue(bad.isEmpty(), dir + "/" + auto + ": the BLUE auto is not the mirror of the RED one; re-run "
+                    + "`node tools/mirror_auto.mjs " + (pair[0].equals("autos") ? "" : pair[0].substring(6) + "/") + auto
+                    + "` and copy it to the assets (`npx zenith deploy` for autos/):\n  " + String.join("\n  ", bad));
         }
+    }
+
+    /** The deployed copy is the source file (line endings aside): the sim tests read the copy. */
+    @Test
+    void theDeployedCopyIsTheSourceFile() throws IOException {
+        File root = projectRoot();
+        for (String[] pair : PAIRS) for (String name : new String[] {pair[2], pair[2] + "-blue"}) {
+            String src = text(new File(root, pair[0] + "/" + name + ".auto.json"));
+            String dep = text(new File(root, pair[1] + "/" + name + ".auto.json"));
+            assertEquals(src, dep, pair[1] + "/" + name + ".auto.json is not a copy of " + pair[0] + "/" + name
+                    + ".auto.json; copy it again (`npx zenith deploy` does it for autos/)");
+        }
+        // The robot, waypoint and field files the sim tests read from the assets: deploy copies
+        // robot-v2.json, waypoints.json and the field; V1's robot.json is copied by hand.
+        String[][] files = {{"autos/robot-v2.json", "robot-v2.json"}, {"autos/robot.json", "robot.json"},
+                {"autos/waypoints.json", "waypoints.json"}, {"autos/field/biobuzz.field.json", "biobuzz.field.json"}};
+        for (String[] f : files) {
+            assertEquals(text(new File(root, f[0])), text(new File(root, "TeamCode/src/main/assets/autos/" + f[1])),
+                    "TeamCode/src/main/assets/autos/" + f[1] + " is not a copy of " + f[0] + "; copy it again");
+        }
+    }
+
+    private static String text(File f) throws IOException {
+        return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
     }
 
     private static void compare(Json r, Json b, Json waypoints, String key, String at, List<String> bad) {

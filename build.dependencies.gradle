@@ -28,8 +28,9 @@ dependencies {
     implementation 'org.psilynx.psikit:core:0.2.0-beta2'
 
     // Zenith: plays autos/*.auto.json through the Pedro v3 follower and the named commands.
-    // Command library: SolversLib (zenith.json deploy.commandLibrary = "solverslib"), the one
-    // Horizon's own robot and its Zenith + SimLoop example run on. The Zenith runtime's POM brings
+    // Command library: Ivy on the robot (zenith.json deploy.commandLibrary = "ivy", Ivy is declared
+    // above). SolversLib stays for the retired V1 Zenith runtime the V1 sim tests run, and for
+    // BioHorsCommands / ScoreCommand, which the V2 runtime still uses. The Zenith runtime's POM brings
     // no dependencies, so the command library is declared here.
     implementation 'org.solverslib:core:0.3.6'
     implementation 'com.github.Horizon-36596:zenith:v0.1.2'

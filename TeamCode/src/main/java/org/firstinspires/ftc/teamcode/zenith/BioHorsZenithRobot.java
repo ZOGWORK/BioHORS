@@ -16,14 +16,15 @@ import org.horizon36596.zenith.solverslib.AutoFromFile;
 import org.horizon36596.zenith.solverslib.ZenithRobot;
 
 /**
- * This robot as the Zenith runtime sees it. zenith.json names this class as deploy.robotClass, and
- * every OpMode `zenith deploy` writes builds one.
+ * The V1 robot as Zenith's SolversLib runtime sees it. RETIRED from the robot (2026-12-19): zenith.json
+ * now names {@link BioHorsV2ZenithRobot} (Ivy, the V2 robot), and no OpMode builds this class. It stays
+ * only so the V1 sim test (sim/TracedZenithAuto, ZenithAutoMatchTest) can still play the V1 route
+ * autos/v1/two-tip.auto.json on the V1 sim. Two of its neighbours are still shared with the V2
+ * runtime: the verb names in {@link BioHorsCommands} and the volley timing in {@link ScoreCommand}.
  *
- * Alliance: the auto file's own. Each alliance has its own file and OpMode: "Two tip" is
- * autos/two-tip.auto.json (RED), "Two tip (BLUE)" is autos/two-tip-blue.auto.json, written from the
- * RED one by tools/mirror_auto.mjs with Zenith's mirror. Choosing the OpMode chooses the alliance;
- * the "Choose Alliance" blackboard value is not read here, so a value left over from an earlier
- * match can never run the path on the wrong side.
+ * Alliance: the auto file's own: autos/v1/two-tip.auto.json is RED, autos/v1/two-tip-blue.auto.json
+ * BLUE (the BLUE file written by tools/mirror_auto.mjs before the V1 routes were retired). The
+ * "Choose Alliance" blackboard value is not read here.
  *
  * When the auto stops, the alliance and the final pose go on the blackboard for the teleop's aim.
  */

@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * The Zenith autos drop the flower bar, wait MechanismConstants.FLOWER_BAR_DROP_S, then drive in:
+ * The retired V1 Zenith route drops the flower bar, wait MechanismConstants.FLOWER_BAR_DROP_S, then drive in:
  * the step order and the wait must match the state machine's (both alliances' files).
  */
 class BarDropWaitTest {
@@ -20,7 +20,7 @@ class BarDropWaitTest {
     @Test
     void theBarDropsAndSettlesBeforeTheDriveIn() throws IOException {
         for (String auto : new String[] {"two-tip", "two-tip-blue"}) {
-            Json steps = read(new File(root(), "autos/" + auto + ".auto.json")).get("steps");
+            Json steps = read(new File(root(), "autos/v1/" + auto + ".auto.json")).get("steps");
             int down = -1;
             for (int i = 0; i < steps.size(); i++) {
                 if ("flowerBarDownFlower".equals(steps.at(i).str("id"))) down = i;
