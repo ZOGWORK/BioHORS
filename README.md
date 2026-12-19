@@ -20,7 +20,8 @@ The V2 robot's two goBILDA RGB indicator lights are daisy-chained to **one servo
 Configure only that port as a **Servo named `light`** (lowercase); remove the old
 `lightLeft` / `lightRight` entries. Both physical lights receive the same power and PWM
 signal and always show the same color. Keep the default servo PWM range (600–2400 µs).
-This applies to **V2 TeleOp**, **V2 Two Tip**, **V2 One Tip (Zenith)**, and **Systems Check**.
+This applies to **V2 TeleOp**, the V2 autos (**V2 Two Tip**, **V2 One Tip**, **V2 Corner Park** and
+**V2 One Tip (Zenith)**), and **Systems Check**.
 
 Four colours only (the team, 2026-12-12), first that applies wins:
 - **Blue** for 5 s after a hold-X reset (`V2Constants.LIGHT_RESET_HOLD_S`), even over red.
