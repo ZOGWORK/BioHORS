@@ -39,6 +39,12 @@
       "notes": "From the start spot, as OneTipV2Auto: the turret aims at the kick-off cell and AutoVolley fires the 4 preloads; 3 tip it."
     },
     {
+      "id": "intakeOffForPark",
+      "kind": "command",
+      "name": "intakeOff",
+      "notes": "Before the park leg, as OneTipV2Auto's parkOutputs(): intake and transfer off (AutoVolley leaves them collecting when it ends)."
+    },
+    {
       "id": "toPark",
       "kind": "path",
       "speedFraction": 1.0,
@@ -71,14 +77,8 @@
         "fromRad": 1.570796,
         "toRad": 0
       },
-      "timeoutS": 8.0,
-      "notes": "OneTipV2Auto's park leg (V2Paths.parkLeg): out to the lane west of the hive, along it and in, one linear turn to face east. Full speed (TwoTipV2Auto.DRIVE_SPEED 1.0, SET FROM SIM). timeoutS 8 is SET BY HAND, a backstop only."
-    },
-    {
-      "id": "intakeOffDone",
-      "kind": "command",
-      "name": "intakeOff",
-      "notes": "Parked: intake and transfer off."
+      "timeoutS": 5.0,
+      "notes": "OneTipV2Auto's park route (V2Paths.parkLeg's out to the lane west of the hive, along it and in, one linear turn to face east), at full speed (TwoTipV2Auto.DRIVE_SPEED 1.0, SET FROM SIM), but WITHOUT parkLeg's early braking (TwoTipV2Auto.PARK_DECEL_CONSTRAINT) and without its stuck retry: a Zenith path step is capped by speedFraction only. timeoutS 5 is CARRIED OVER from TwoTipV2Auto.LEG_TIMEOUT_S."
     }
   ]
 }
