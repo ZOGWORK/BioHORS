@@ -4,7 +4,7 @@ Written 2026-12-09 from `main` after #102, #103 and #105 (chained legs, fixed 18
 hard rules for SimLoop sim tests. When the two disagree, the code is the truth: check it.
 
 The team: HORS (ZOGWORK org), FTC season 2026-27, game **BIOBUZZ**. The robot is the **V2 robot**. Everything
-named V1 (`BioHorsRobot`, `MainHorsTeleOp`, `TwoTipStateMachineAuto`, the Zenith autos) is the retired first robot,
+named V1 (`BioHorsRobot`, `MainHorsTeleOp`, `TwoTipStateMachineAuto`, the V1 Zenith route in `autos/v1`) is the retired first robot,
 kept only because its sim tests still use it. **Edit V2 code unless told otherwise.**
 
 ---
@@ -52,7 +52,8 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
   utilities/   RlogTelemetry (match log to /sdcard/FIRST/PsiKit/*.rlog), EndgameAlerts, LowBatteryWarning,
                PreMatchCheck, BootSounds (the team's start-up and Driver Station connect sounds, WAVs in
                TeamCode/src/main/res/raw; no OpMode plays a sound)
-  zenith/      V1 Zenith autos; ScoreCommand holds the volley timing constants the V2 auto also uses
+  zenith/      the Zenith autos on V2 (BioHorsV2ZenithRobot, V2ZenithCommands, generated/V2OneTip*), plus the
+               retired V1 runtime for the V1 sim tests; ScoreCommand holds the volley timing both use
 TeamCode/src/test/java/org/firstinspires/ftc/teamcode/
   sim/         BioHorsV2Sim (V2 fake hardware + physics), BiobuzzMatch / BiobuzzHive / BiobuzzPhysicsWorld
                (the game), V2AutoMatchTest, V2TeleOpSimTest, V2HoodSweepTest, SystemsCheckSimTest, V1 tests
