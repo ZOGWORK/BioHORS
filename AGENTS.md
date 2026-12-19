@@ -291,7 +291,7 @@ the wrong reason costs the team more than a plain stop does.
   a match test like `V2ZenithAutoMatchTest` written for that auto (its checks are
   `v2-one-tip`'s; `zenith sim` alone only checks the auto finishes) plus the build-auto skill's step 12
   items it does not assert (strafing under 20 %, except on a leg copied from a hand-written V2 auto that strafes
-  the same, as `v2-one-tip`'s park leg, 98 %, from `OneTipV2Auto`), and
+  the same, as `v2-one-tip`'s park leg, 98 % by `zenith validate`'s STRAFE_FRACTION, from `OneTipV2Auto`), and
   no edit may change a PLACEHOLDER shot or sim constant to score higher.
 - **Hand-written auto:** `auto/TwoTipStateMachineAuto` runs the same route as the retired V1 Zenith auto (`autos/v1/two-tip.auto.json`) with
   Pedro paths and an explicit state machine (`auto/AutoMechanisms` has one state machine per
