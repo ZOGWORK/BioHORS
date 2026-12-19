@@ -8,7 +8,7 @@ for dp, _, fs in os.walk(root):
     if 'generated' in dp or 'procedures' in dp:
         continue
     for f in fs:
-        if not f.endswith('.java') or f == 'TwoTipGenerated.java':
+        if not f.endswith('.java') or f.endswith('Generated.java'):
             continue
         p = os.path.join(dp, f).replace(os.sep, '/')
         above = ''  # the comment block right above this line, where a label is often written
