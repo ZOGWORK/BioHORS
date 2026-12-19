@@ -116,15 +116,18 @@ public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volle
         DriveLeg leg = DriveLeg.follow(follower, () -> atSpeed(path, speedFraction));
         // A step's timeoutS (Zenith's RobotTimeout races the step) or a cancel ends the leg INTERRUPTED,
         // which DriveLeg leaves to its caller: hold where the robot is, as Zenith's own FollowPath does,
-        // so the follower stops chasing the path once the routine has moved on.
+        // so the follower stops chasing the path once the routine has moved on. Only a leg that started
+        // holds: an end before start must leave the follower alone (commands/README.md).
+        boolean[] started = {false};
         return Command.build()
                 .requiring(leg.requirements())
-                .setStart(leg::start)
+                .setStart(() -> { started[0] = true; leg.start(); })
                 .setExecute(leg::execute)
                 .setDone(leg::done)
                 .setEnd(condition -> {
                     leg.end(condition);
-                    if (condition != EndCondition.NATURALLY) follower.hold(follower.pose());
+                    if (started[0] && condition != EndCondition.NATURALLY) follower.hold(follower.pose());
+                    started[0] = false;
                 });
     }
 
