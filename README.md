@@ -176,7 +176,8 @@ laptop against fake hardware, in `TeamCode/src/test/java/org/firstinspires/ftc/t
   Pinpoint-fault fallback, BLUE, shooters, gates, intake, determinism).
 - `V2ZenithAutoMatchTest` + `SimV2ZenithAuto`: the deployed V2 Zenith auto (`v2-one-tip`) through
   Zenith's Ivy runtime as a physics match, RED and BLUE, and a cut-timeout leg that must hold where
-  it gave up. `npx zenith sim v2-one-tip` runs it and reads its trace.
+  it gave up. `npx zenith sim <auto>` runs only its named-auto test (the auto finishes and writes
+  its trace), not these match checks.
 - `ZenithAutoMatchTest` + `BiobuzzMatch` + `TracedZenithAuto`: the retired V1 Zenith route
   (`autos/v1/`) on the V1 sim, kept as it was.
 - `LiveDriveTest`: the live-controller session's plumbing (`LiveDrive`, `LiveDriveSession`, below)
