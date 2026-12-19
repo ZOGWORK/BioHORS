@@ -32,7 +32,8 @@ import java.util.Locale;
  * mirror, deployed to the APK's assets, played by Zenith's Ivy runtime through
  * zenith/BioHorsV2ZenithRobot (the same OpMode `zenith deploy` writes, SimV2ZenithAuto), as a
  * match in physics mode on the V2 sim. The 4 preloads fly as real balls and tip the kick-off cell,
- * then the robot drives OneTipV2Auto's park leg to V2AutoPoses.PARK, touching nothing.
+ * then the robot drives OneTipV2Auto's park route (without its early braking and stuck retry) to
+ * V2AutoPoses.PARK, touching nothing.
  * Writes build/sim/v2-zenith-one-tip-&lt;alliance&gt;.rlog for AdvantageScope.
  */
 class V2ZenithAutoMatchTest {
@@ -95,7 +96,7 @@ class V2ZenithAutoMatchTest {
      * A path step cut short by its timeoutS holds where it gave up: the follower does not go on
      * chasing the path after the routine has moved on (BioHorsV2ZenithRobot.followPath). The auto is
      * v2-one-tip with a timeoutS of 1 s added to its park leg (the real file has none, so the park is never
-     * given up; 1 s is a test value, not a robot number: well short of the ~3 s leg),
+     * given up; 1 s is SET BY HAND for this test, not a robot number: well short of the ~3 s leg),
      * written next to copies of the deployed robot, field and waypoint files. The match runs the full
      * 30 s, so a follower left chasing the path would reach the park long after the routine ended.
      */
