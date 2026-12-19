@@ -17,7 +17,9 @@ import org.psilynx.psikit.core.Logger;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.Locale;
 
@@ -44,6 +46,7 @@ class V2ZenithAutoMatchTest {
         double x, y, h;
         Object handoffAlliance;    // what the TeleOp will read (PoseHandoff), set only by the auto's stop
         double[] handoffPose;
+        boolean traceWritten;      // build/sim/<auto>.trace.json, for `zenith sim`
         String where;
     }
 
@@ -61,6 +64,7 @@ class V2ZenithAutoMatchTest {
             assertTrue(Math.hypot(r.x - park.x(), r.y - park.y()) < V2AutoMatchTest.PARKED_WITHIN_IN,
                     "on the park spot: " + r.where);
             assertTrue(r.match.unintendedContacts().isEmpty(), "touched nothing: " + r.where);
+            assertTrue(r.traceWritten, "wrote the Zenith trace for `zenith sim`: " + r.where);
             // The TeleOp gets this alliance and the parked pose (PoseHandoff), from the auto file's alliance.
             assertEquals(a.name(), r.handoffAlliance, "the alliance handed to the TeleOp: " + r.where);
             assertTrue(r.handoffPose != null && Math.hypot(r.handoffPose[0] - park.x(), r.handoffPose[1] - park.y())
@@ -68,13 +72,52 @@ class V2ZenithAutoMatchTest {
         }
     }
 
+    /**
+     * A path step cut short by its timeoutS holds where it gave up: the follower does not go on
+     * chasing the path after the routine has moved on (BioHorsV2ZenithRobot.followPath). The auto is
+     * v2-one-tip with its park leg's timeoutS cut to 1 s (SET BY HAND: well short of the ~3 s leg),
+     * written next to copies of the deployed robot, field and waypoint files. The match runs the full
+     * 30 s, so a follower left chasing the path would reach the park long after the routine ended.
+     */
+    @Test
+    void aPathStepCutShortByItsTimeoutHoldsWhereItGaveUp() throws IOException {
+        File root = StateMachineAutoMatchTest.projectRoot();
+        File assets = new File(root, "TeamCode/src/main/assets/autos");
+        File dir = new File(root, "TeamCode/build/sim/zenith-timeout");
+        Files.createDirectories(dir.toPath());
+        for (String f : new String[] {"robot-v2.json", "biobuzz.field.json", "waypoints.json"}) {
+            Files.copy(new File(assets, f).toPath(), new File(dir, f).toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+        String auto = new String(Files.readAllBytes(new File(assets, "v2-one-tip.auto.json").toPath()), StandardCharsets.UTF_8);
+        String cut = auto.replace("\"name\": \"v2-one-tip\"", "\"name\": \"timeout-hold\"")
+                .replace("\"timeoutS\": 5.0", "\"timeoutS\": 1.0");
+        assertTrue(cut.contains("\"timeout-hold\"") && cut.contains("\"timeoutS\": 1.0") && !cut.contains("\"timeoutS\": 5.0"),
+                "v2-one-tip's park leg timeout (5.0) was cut to 1.0");
+        Files.write(new File(dir, "timeout-hold.auto.json").toPath(), cut.getBytes(StandardCharsets.UTF_8));
+
+        Run r = run(Alliance.RED, "timeout-hold", dir, "v2-zenith-timeout-hold-red");
+        System.out.println("V2 ZENITH TIMEOUT " + r.where);
+        assertTrue(r.doneAtS < TwoTipV2Auto.AUTO_S, "the routine finished (the cut leg ended it): " + r.where);
+        com.pedropathing.math.Pose park = AutoPoses.of(Alliance.RED, V2AutoPoses.PARK);
+        com.pedropathing.math.Pose start = AutoPoses.of(Alliance.RED, V2AutoPoses.START);
+        double toPark = Math.hypot(r.x - park.x(), r.y - park.y());
+        assertTrue(toPark > 30.0, String.format(Locale.ROOT,
+                "held where the timeout cut the leg, not driven on to the park (%.1f in from it): %s", toPark, r.where));
+        assertTrue(Math.hypot(r.x - start.x(), r.y - start.y()) > 5.0, "the leg did move before it was cut: " + r.where);
+    }
+
     private static Run run(Alliance a) throws IOException {
+        File assets = new File(StateMachineAutoMatchTest.projectRoot(), "TeamCode/src/main/assets/autos");
+        return run(a, a == Alliance.RED ? "v2-one-tip" : "v2-one-tip-blue", assets,
+                "v2-zenith-one-tip-" + a.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Run run(Alliance a, String auto, File source, String rlogName) throws IOException {
         double savedGrip = ShotModel.GRIP_EFFICIENCY;
         ShotModel.GRIP_EFFICIENCY = ShotModel.V2_GRIP_EFFICIENCY;   // the V2 shooter's grip (from the robot)
         try {
             File root = StateMachineAutoMatchTest.projectRoot();
             File assets = new File(root, "TeamCode/src/main/assets/autos");
-            String auto = a == Alliance.RED ? "v2-one-tip" : "v2-one-tip-blue";
             BioHorsV2Sim sim = new BioHorsV2Sim();
             BiobuzzMatch match = new BiobuzzMatch(sim, StateMachineAutoMatchTest.readJson(new File(assets, "biobuzz.field.json")),
                     StateMachineAutoMatchTest.readJson(new File(assets, "robot-v2.json")), a == Alliance.RED, TwoTipV2Auto.PRELOAD)
@@ -83,8 +126,7 @@ class V2ZenithAutoMatchTest {
             match.usePhysics();
             com.pedropathing.math.Pose start = AutoPoses.of(a, V2AutoPoses.START);
             sim.placeAt(start.x(), start.y(), start.heading());
-            Path rlog = new File(root, "TeamCode/build/sim/v2-zenith-one-tip-"
-                    + a.name().toLowerCase(Locale.ROOT) + ".rlog").toPath();
+            Path rlog = new File(root, "TeamCode/build/sim/" + rlogName + ".rlog").toPath();
             Files.createDirectories(rlog.getParent());
 
             Run r = new Run();
@@ -92,7 +134,13 @@ class V2ZenithAutoMatchTest {
             double[] time = {0};
             OpMode.blackboard.clear();
             OpMode.blackboard.put(SimV2ZenithAuto.AUTO, auto);
-            OpMode.blackboard.put(SimV2ZenithAuto.SOURCE_DIR, assets.getPath());
+            OpMode.blackboard.put(SimV2ZenithAuto.SOURCE_DIR, source.getPath());
+            // `zenith sim <auto>` (zenith.json sim.command) reads TeamCode/build/sim/<auto>.trace.json.
+            File traceFile = new File(root, "TeamCode/build/sim/" + auto + ".trace.json");
+            Files.deleteIfExists(traceFile.toPath());
+            OpMode.blackboard.put(SimV2ZenithAuto.TRACE_FILE, traceFile.getPath());
+            OpMode.blackboard.put(SimV2ZenithAuto.TICK_S, TICK_S);
+            OpMode.blackboard.put(SimV2ZenithAuto.DRIVE_PLANT, sim.drivePlant);
             OpModeRunner.forTeamClass(SimV2ZenithAuto.class, sim.hardwareMap)
                     .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING, "org.horizon36596.zenith.")
                     .keepBlackboard(true)
@@ -111,6 +159,7 @@ class V2ZenithAutoMatchTest {
                         if (Double.isNaN(r.doneAtS) && "DONE".equals(routine)) r.doneAtS = t;
                     })
                     .runLogged(BioHorsSim.ROBOT_CONFIG, rlog);
+            r.traceWritten = traceFile.isFile();
             Object launched = OpMode.blackboard.get(SimV2ZenithAuto.LAUNCHED);
             r.launched = launched == null ? -1 : (Integer) launched;
             r.handoffAlliance = OpMode.blackboard.get("biohors.alliance");   // PoseHandoff's key
