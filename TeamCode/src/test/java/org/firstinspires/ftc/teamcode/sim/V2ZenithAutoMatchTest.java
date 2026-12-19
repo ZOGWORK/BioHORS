@@ -76,7 +76,8 @@ class V2ZenithAutoMatchTest {
             assertTrue(r.handoffPose != null && Math.hypot(r.handoffPose[0] - park.x(), r.handoffPose[1] - park.y())
                     < V2AutoMatchTest.PARKED_WITHIN_IN, "the pose handed to the TeleOp is the park: " + r.where);
         }
-        // The sim is deterministic: RED again gives the same run, pose for pose and tick for tick.
+        // The sim is deterministic: RED again gives the same summary line (end pose to 0.1 in, counts, done
+        // time, contacts). Not a log-for-log comparison: two runs that differ mid-route but end the same pass.
         assertEquals(firstRed, run(Alliance.RED).where, "RED run twice must come out the same");
     }
 
