@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.auto.TwoTipV2Auto;
 import org.firstinspires.ftc.teamcode.auto.V2AutoPoses;
 import org.firstinspires.ftc.teamcode.auto.V2ShootingZone;
 import org.horizon36596.simloop.opmode.OpModeRunner;
+import org.horizon36596.simloop.sim.RlogDecodedCompare;
 import org.horizon36596.simloop.simclock.SimClockLoader;
 import org.horizon36596.zenith.Json;
 import org.junit.jupiter.api.Assumptions;
@@ -23,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -50,14 +52,15 @@ class V2ZenithAutoMatchTest {
         double[] handoffPose;
         boolean traceWritten;      // build/sim/<auto>.trace.json, for `zenith sim`
         String where;
+        Path rlog;
     }
 
     @Test
     void theV2OneTipZenithAutoTipsOnceAndParksAsRedAndBlue() throws IOException {
-        String firstRed = null;
+        Run firstRed = null;
         for (Alliance a : Alliance.values()) {
             Run r = run(a);
-            if (a == Alliance.RED) firstRed = r.where;
+            if (a == Alliance.RED) firstRed = r;
             System.out.println("V2 ZENITH ONE TIP " + r.where);
             assertEquals(4, r.launched, "the robot fed the 4 preloads: " + r.where);
             assertEquals(4, r.match.launched(), "the 4 preloads left the shooter: " + r.where);
@@ -71,14 +74,21 @@ class V2ZenithAutoMatchTest {
                     "on the park spot: " + r.where);
             assertTrue(r.match.unintendedContacts().isEmpty(), "touched nothing: " + r.where);
             assertTrue(r.traceWritten, "wrote the Zenith trace for `zenith sim`: " + r.where);
+            // Belief against truth: the follower's pose at the stop (what the TeleOp gets) is where the robot is.
+            // SET FROM SIM threshold: they agree to well under 1 in on this route.
+            assertTrue(r.handoffPose != null && Math.hypot(r.handoffPose[0] - r.x, r.handoffPose[1] - r.y) < 1.0,
+                    "the robot's belief is where it really is: " + r.where);
             // The TeleOp gets this alliance and the parked pose (PoseHandoff), from the auto file's alliance.
             assertEquals(a.name(), r.handoffAlliance, "the alliance handed to the TeleOp: " + r.where);
             assertTrue(r.handoffPose != null && Math.hypot(r.handoffPose[0] - park.x(), r.handoffPose[1] - park.y())
                     < V2AutoMatchTest.PARKED_WITHIN_IN, "the pose handed to the TeleOp is the park: " + r.where);
         }
-        // The sim is deterministic: RED again gives the same summary line (end pose to 0.1 in, counts, done
-        // time, contacts). Not a log-for-log comparison: two runs that differ mid-route but end the same pass.
-        assertEquals(firstRed, run(Alliance.RED).where, "RED run twice must come out the same");
+        // The sim is deterministic: RED again logs the same, value for value (decoded RLOGs compared).
+        Run again = run(Alliance.RED, "v2-one-tip", new File(StateMachineAutoMatchTest.projectRoot(),
+                "TeamCode/src/main/assets/autos"), "v2-zenith-one-tip-red-again");
+        List<RlogDecodedCompare.Mismatch> diff = RlogDecodedCompare.compare(firstRed.rlog, again.rlog);
+        assertTrue(diff.isEmpty(), "two RED runs logged differently: " + RlogDecodedCompare.summarise(diff));
+        assertEquals(firstRed.where, again.where, "RED run twice must come out the same");
     }
 
     /**
@@ -163,6 +173,7 @@ class V2ZenithAutoMatchTest {
 
             Run r = new Run();
             r.match = match;
+            r.rlog = rlog;
             double[] time = {0};
             OpMode.blackboard.clear();
             OpMode.blackboard.put(SimV2ZenithAuto.AUTO, auto);
