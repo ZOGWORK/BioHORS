@@ -43,7 +43,7 @@ public final class V2ZenithCommands {
         /** The turret angle at the up cell from where the robot is now, clamped to the auto range. */
         double turretDeg();
 
-        /** A volley was built: the lights follow it. */
+        /** A volley started: the lights follow it. */
         void started(AutoVolley volley);
 
         /** A volley of {@code pieces} went in (the up cell may change). */
@@ -59,8 +59,8 @@ public final class V2ZenithCommands {
         NamedCommands.register(BioHorsCommands.SCORE, (args, ctx) -> {
             int count = NamedCommands.argInt(args, BioHorsCommands.SCORE, "count");
             AutoVolley volley = new AutoVolley(robot, volleys.ready(), count, () -> volleys.fired(count));
-            volleys.started(volley);
-            return alongside(volley, V2Commands.turretAim(robot, volleys::turretDeg));
+            // Zenith builds every step at INIT: the lights follow this volley from when it STARTS.
+            return alongside(volley, V2Commands.turretAim(robot, volleys::turretDeg), () -> volleys.started(volley));
         });
         NamedCommands.register(BioHorsCommands.FLOWER_BAR_DOWN, (args, ctx) -> V2Commands.flowerBar(robot, true));
         NamedCommands.register(BioHorsCommands.FLOWER_BAR_STOW, (args, ctx) -> V2Commands.flowerBar(robot, false));
@@ -73,14 +73,16 @@ public final class V2ZenithCommands {
     /**
      * {@code main} with {@code helper} running beside it, in that order, each loop: done the loop
      * {@code main} is done (Ivy's deadline group sees it only the next loop). {@code main} ends as it
-     * ended, {@code helper} is interrupted. Requires both children's requirements.
+     * ended, {@code helper} is interrupted. {@code onStart} runs first when it starts. Requires both
+     * children's requirements.
      */
-    static Command alongside(Command main, Command helper) {
+    static Command alongside(Command main, Command helper, Runnable onStart) {
         Set<Object> req = new HashSet<>(main.requirements());
         req.addAll(helper.requirements());
         return Command.build()
                 .requiring(req)
                 .setStart(() -> {
+                    onStart.run();
                     main.start();
                     helper.start();
                 })
