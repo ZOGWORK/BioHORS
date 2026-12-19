@@ -11,8 +11,9 @@ import org.horizon36596.zenith.solverslib.NamedCommands;
 import java.util.function.BooleanSupplier;
 
 /**
- * The only verbs and end conditions a Zenith auto may use on this robot. Same names, same
- * arguments, as "commands" and "conditions" in autos/robot.json.
+ * The only verbs and end conditions a Zenith auto may use: the names are shared with the V2 runtime
+ * (zenith/V2ZenithCommands, autos/robot-v2.json); these V1 implementations run only in the V1 sim.
+ * Same names, same arguments, as "commands" and "conditions" in autos/robot.json.
  *
  *   intakeOn      command    runs the intake inward and keeps it running
  *   intakeOff     command    stops the intake
