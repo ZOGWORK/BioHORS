@@ -37,7 +37,8 @@ with `autos/` or `TeamCode/src/test/`.
 ## 2. Pedro drivetrain (Foresight)
 
 All in `pedro/Constants.java`, all `SET FROM SIM` today. Run **Tuning OpMode -> Foresight Tuner**
-(it prints every field below), paste its output, and keep `autos/robot.json` `kinematics` equal.
+(it prints every field below), paste its output, and keep `autos/robot-v2.json` `kinematics` equal
+(the V2 robot file the Zenith auto reads; V2's are MEASURED already, 2026-12-12; `autos/robot.json` is V1's).
 
 | Item | Current | Done when |
 |---|---|---|
@@ -142,7 +143,7 @@ each pollen is 1/4 of the way down to 2100.
 In AUTO: collecting stops as soon as it reads full (`hopperFull`); a volley is **skipped** if it
 reads empty (as MAINHORS26's auto skipped a shot with no balls); and the state machine stops waiting
 at a pickup once, after it arrives, a fresh reading shows nothing new for `COLLECT_NO_PROGRESS_S`
-(0.5 s). The Zenith auto's waits run to `hopperFull` or their timeout. Teleop does not use it.
+(0.5 s). The V1 Zenith route's waits run to `hopperFull` or their timeout. Teleop does not use it.
 
 To check on the robot: run the intake in, empty, and read "Intake speed" in the auto's telemetry
 for `INTAKE_FREE_TICKS_PER_S`. `INTAKE_SENSOR_ENABLED = false` falls back to the time estimate.
@@ -307,7 +308,7 @@ Field tab (Field/Robot, Field/Pollen as game pieces, Field/Hive as the hive bar'
 The field file uses the season's tip table again, `[8, 7, 6, 3, 1, 0]`: the pollen needed to tip a
 cell, by the nectar in it (Zenith's season package and SimLoop/Zenith docs; DSim-sourced). Each up
 cell starts with 3 nectar, so **3 pollen tip it the first time**; after a tip the new up cell is
-empty and needs 8. This is what Zenith's starter route (the auto now) is built on: the 4 preloads tip
+empty and needs 8. This is what Zenith's starter route (the V1 route, now retired) is built on: the 4 preloads tip
 the hive. The team's earlier "8 pollen per tip, whatever the nectar" rule is the one-line change back
 (`rules.tipTable` = `[8]` in `autos/field/biobuzz.field.json`); under it this route never tips.
 
