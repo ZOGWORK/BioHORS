@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * The Zenith autos drop the flower bar, wait MechanismConstants.FLOWER_BAR_DROP_S, then drive in:
+ * The retired V1 Zenith route drops the flower bar, wait MechanismConstants.FLOWER_BAR_DROP_S, then drive in:
  * the step order and the wait must match the state machine's (both alliances' files).
  */
 class BarDropWaitTest {
