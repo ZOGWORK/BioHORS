@@ -2,10 +2,11 @@
 
 Ivy is Pedro Pathing's command library (`com.pedropathing.ivy:pedro:1.1.1`). This package is the
 shared layer every V2 OpMode builds on: `CornerParkV2Auto`, `OneTipV2Auto`, `TwoTipV2Auto` and
-`V2TeleOp` (its button actions, in `teleop/V2TeleOpCommands`) all run on it, and so do the Zenith autos
-(`zenith/BioHorsV2ZenithRobot`: Zenith's Ivy runtime runs this loop, its verbs in
-`zenith/V2ZenithCommands` wrap these commands). Each was checked
+`V2TeleOp` (its button actions, in `teleop/V2TeleOpCommands`) all run on it. Each was checked
 against its old state-machine version in the sim: identical traces, scores, park times and poses.
+The Zenith autos run on it too (`zenith/BioHorsV2ZenithRobot`: Zenith's Ivy runtime runs this loop,
+its verbs in `zenith/V2ZenithCommands` wrap these commands); they had no state-machine version, and
+`V2ZenithAutoMatchTest` checks them.
 
 ## The loop every OpMode follows
 
