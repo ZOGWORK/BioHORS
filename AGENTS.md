@@ -287,8 +287,8 @@ the wrong reason costs the team more than a plain stop does.
   or `npx zenith ... --json`; then `npx zenith deploy` and `codegen`. No mid-path markers (Pedro 3.0.2 lacks
   `Follower.curveCompletion()`, which Zenith v0.1.2's marker runner calls).
 - **Optimization loop:** `.claude/skills/run-loop` (SimLoop's `loop` package: edit, replay, score, gate,
-  keep last-best). User-started only, with `/run-loop`. For an auto objective, the envelope must include
-  for a V2 Zenith auto a match test like `V2ZenithAutoMatchTest` written for that auto (its checks are
+  keep last-best). User-started only, with `/run-loop`. For a V2 Zenith auto objective, the envelope must include
+  a match test like `V2ZenithAutoMatchTest` written for that auto (its checks are
   `v2-one-tip`'s; `zenith sim` alone only checks the auto finishes) plus the build-auto skill's step 12
   items it does not assert (strafing under 20 %, except on a leg copied from a hand-written V2 auto that strafes
   the same, as `v2-one-tip`'s park leg, 98 %, from `OneTipV2Auto`), and
