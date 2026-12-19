@@ -179,7 +179,7 @@
     },
     {
       "name": "hopperEmpty",
-      "summary": "V2: the robot holds no pollen (TransferBallSensor). Runs as zenith/V2ZenithCommands.",
+      "summary": "V2: the robot is known to hold no pollen (TransferBallSensor reads empty; false until the transfer has run and it knows, so false at PLAY with the preloads aboard). Runs as zenith/V2ZenithCommands.",
       "ledger": "empty"
     }
   ]
