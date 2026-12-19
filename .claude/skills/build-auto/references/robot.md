@@ -13,7 +13,7 @@ model. Do not plan a real-field auto around them as if they were real (see `docs
   shooter at `AUTO_SHOOTER_RPM` until at speed, `score count` = `AutoVolley` with the turret on the up
   cell, `flowerBarDown` / `Stow` = `V2Commands.flowerBar`; `holdingPiece` / `hopperEmpty` read
   `TransferBallSensor`, `hopperFull` reads `IntakeCurrentSensor`. Path steps are `DriveLeg`s (done on
-  `!follower.isBusy()`). The turret aims at the kick-off cell in INIT and the shooter runs from PLAY.
+  `!follower.isBusy()`); a turn-in-place step is Zenith's own `TurnInPlace`. The turret aims at the kick-off cell in INIT and the shooter runs from PLAY.
   Read `commands/README.md` before changing it.
 - `v2-one-tip` (+ `-blue`, written by `node tools/mirror_auto.mjs v2-one-tip`) is the V2 proof auto:
   OneTipV2Auto's start, preload volley and park leg. `V2ZenithAutoMatchTest` runs the deployed file
