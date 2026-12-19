@@ -288,13 +288,14 @@ the wrong reason costs the team more than a plain stop does.
   `Follower.curveCompletion()`, which Zenith v0.1.2's marker runner calls).
 - **Optimization loop:** `.claude/skills/run-loop` (SimLoop's `loop` package: edit, replay, score, gate,
   keep last-best). User-started only, with `/run-loop`. For an auto objective, the envelope must include
-  `ZenithAutoMatchTest`'s checks (16 scored, 2 tips, no contact, strafing under 20 %, both alliances) and
+  `ZenithAutoMatchTest`'s checks for the V1 route (16 scored, 2 tips, no contact, strafing under 20 %, both alliances),
+  `V2ZenithAutoMatchTest`'s for a V2 Zenith auto, and
   no edit may change a PLACEHOLDER shot or sim constant to score higher.
-- **Hand-written auto:** `auto/TwoTipStateMachineAuto` runs the same route as the Zenith auto with
+- **Hand-written auto:** `auto/TwoTipStateMachineAuto` runs the same route as the retired V1 Zenith auto (`autos/v1/two-tip.auto.json`) with
   Pedro paths and an explicit state machine (`auto/AutoMechanisms` has one state machine per
   mechanism). Its points live in `auto/AutoPoses`, copied from the Zenith draft; `AutoPosesTest`
   keeps them equal and `StateMachineAutoMatchTest` runs it as a match.
-- **Sim tests live in:** `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/` (`MainHorsTeleOpSimTest`, `ZenithAutoMatchTest`).
+- **Sim tests live in:** `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/` (`MainHorsTeleOpSimTest`, `ZenithAutoMatchTest` for V1; `V2ZenithAutoMatchTest` for the V2 Zenith autos).
   Run OpModes with `OpModeRunner.forTeamClass(...)` and `.teamPackages("org.firstinspires.ftc.teamcode.",
   SimClockLoader.PEDRO_PATHING)` so the code's timers read sim time; pass data in through `OpMode.blackboard`.
 - **Conventions we hold to:**
