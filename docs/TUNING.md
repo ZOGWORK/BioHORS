@@ -193,7 +193,7 @@ robot held on the trigger never reverses.
 footprint 22.0 x 17.84 in (flower bar tip 14.2 in ahead of the drive centre, back 7.8 in behind),
 height 14.9 in, centre of rotation 3.2 in behind the box's middle, intake mouth 13.2 in wide /
 4.6 in deep / 11.9 in forward. Check each with a tape on the real robot (CAD can be out of date) and
-re-run `npx zenith validate autos/two-tip.auto.json --json`. The flower bar is STOWED at the start
+re-run `npx zenith validate autos/v1/two-tip.auto.json --json`. The flower bar is STOWED at the start
 (team, Oct 27), so the robot starts as its 17.4 in frame; `startIn` stays the 22 in box only because
 Zenith has one centre of rotation, and that box puts the back on the wall exactly where the stowed
 robot's is. **Done when** the tape agrees with the CAD and the auto still validates with 0 errors.
