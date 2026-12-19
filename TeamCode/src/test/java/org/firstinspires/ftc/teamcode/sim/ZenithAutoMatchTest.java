@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The deployed Zenith auto, run as a BIOBUZZ match in SimLoop.
+ * The retired V1 Zenith auto (its asset copy), run as a BIOBUZZ match in SimLoop.
  *
  * The real robot code runs: the auto file from the APK's assets, Zenith's runtime and SolversLib
  * scheduler, BioHorsZenithRobot and its commands, Pedro's follower with its mecanum drivetrain and
@@ -42,8 +42,8 @@ import java.util.Locale;
  * score. RED runs twice and must log identically; BLUE (the point mirror) must score the same.
  *
  * V1 only: it runs the retired V1 routes in autos/v1 on the SolversLib runtime. zenith.json's
- * sim.command now runs V2ZenithAutoMatchTest instead. -Dzenith.auto=<auto> still picks the route,
- * and it writes TeamCode/build/sim/<auto>.trace.json.
+ * sim.command now runs V2ZenithAutoMatchTest instead. The two match tests are @Disabled (below); only
+ * the Pinpoint-fault test runs. In the disabled tests -Dzenith.auto=<auto> picks the route.
  */
 class ZenithAutoMatchTest {
 
