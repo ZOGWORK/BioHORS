@@ -41,7 +41,8 @@ import java.util.Locale;
  * The OpMode is stopped at 30 s the way the field stops it, so every score counted here is an AUTO
  * score. RED runs twice and must log identically; BLUE (the point mirror) must score the same.
  *
- * V1 only: it runs the retired V1 routes in autos/v1 on the SolversLib runtime. zenith.json's
+ * V1 only: it runs the retired V1 routes (their copies in the assets, kept equal to autos/v1 by
+ * BlueAutoMirrorTest) on the SolversLib runtime. zenith.json's
  * sim.command now runs V2ZenithAutoMatchTest instead. The two match tests are @Disabled (below); only
  * the Pinpoint-fault test runs. In the disabled tests -Dzenith.auto=<auto> picks the route.
  */
