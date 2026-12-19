@@ -99,7 +99,7 @@ def all_steps(steps):
         yield from all_steps(st.get('steps', []))
 
 waypoints = json.load(open('autos/waypoints.json', encoding='utf-8'))['waypoints']
-draft = {st['id']: st for st in all_steps(json.load(open('autos/two-tip.auto.json', encoding='utf-8'))['steps'])}
+draft = {st['id']: st for st in all_steps(json.load(open('autos/v1/two-tip.auto.json', encoding='utf-8'))['steps'])}
 legs = {}
 for name, (start, spec) in PLAN.items():
     seg = draft[name]['segments'][0]
@@ -118,7 +118,7 @@ for n, ps in pieces.items():
         if p[2] == 'linear': assert abs(p[4] - p[3]) < PI - 0.05, (n, p)
 
 # ---- the draft ----
-dp = 'autos/two-tip.auto.json'
+dp = 'autos/v1/two-tip.auto.json'
 a = json.load(open(dp, encoding='utf-8'))
 NOTE = (" Pedro reads a piece's end as a fraction of the path's length and hands a tangent piece its own"
         " 0..1 t, so the starter's tangent spans are written as linear pieces between the curve's true"
