@@ -12,6 +12,8 @@ import org.firstinspires.ftc.teamcode.auto.V2AutoPoses;
 import org.firstinspires.ftc.teamcode.auto.V2ShootingZone;
 import org.horizon36596.simloop.opmode.OpModeRunner;
 import org.horizon36596.simloop.simclock.SimClockLoader;
+import org.horizon36596.zenith.Json;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.psilynx.psikit.core.Logger;
 
@@ -109,6 +111,22 @@ class V2ZenithAutoMatchTest {
         assertTrue(Math.hypot(r.x - start.x(), r.y - start.y()) > 5.0, "the leg did move before it was cut: " + r.where);
     }
 
+    /**
+     * `zenith sim <auto>` (zenith.json's sim.command) passes -Dzenith.auto=<auto>: this runs that
+     * deployed auto, on the alliance its file names, and writes its trace. Skipped without the property.
+     */
+    @Test
+    void theAutoZenithSimNamesRunsAndWritesItsTrace() throws IOException {
+        String auto = System.getProperty("zenith.auto");
+        Assumptions.assumeTrue(auto != null && !auto.isEmpty(), "only for `zenith sim` (-Dzenith.auto)");
+        File assets = new File(StateMachineAutoMatchTest.projectRoot(), "TeamCode/src/main/assets/autos");
+        Alliance a = Alliance.valueOf(StateMachineAutoMatchTest.readJson(new File(assets, auto + ".auto.json")).str("alliance"));
+        Run r = run(a, auto, assets, "v2-zenith-" + auto);
+        System.out.println("V2 ZENITH SIM " + auto + " " + r.where);
+        assertTrue(r.doneAtS < TwoTipV2Auto.AUTO_S, "the routine finished inside the auto: " + r.where);
+        assertTrue(r.traceWritten, "wrote " + auto + ".trace.json for `zenith sim`: " + r.where);
+    }
+
     private static Run run(Alliance a) throws IOException {
         File assets = new File(StateMachineAutoMatchTest.projectRoot(), "TeamCode/src/main/assets/autos");
         return run(a, a == Alliance.RED ? "v2-one-tip" : "v2-one-tip-blue", assets,
@@ -127,8 +145,9 @@ class V2ZenithAutoMatchTest {
                     .flowerBarReach(V2AutoMatchTest.FRAME_FRONT_IN, V2AutoMatchTest.BAR_TIP_IN)
                     .scoringSpot(pose -> V2ShootingZone.inAnyZone(a, pose));
             match.usePhysics();
-            com.pedropathing.math.Pose start = AutoPoses.of(a, V2AutoPoses.START);
-            sim.placeAt(start.x(), start.y(), start.heading());
+            // The robot stands where the auto file starts it (Zenith sets the follower's pose from the same).
+            Json start = StateMachineAutoMatchTest.readJson(new File(source, auto + ".auto.json")).get("start").get("pose");
+            sim.placeAt(start.get("xIn").num(), start.get("yIn").num(), start.get("headingRad").num());
             Path rlog = new File(root, "TeamCode/build/sim/" + rlogName + ".rlog").toPath();
             Files.createDirectories(rlog.getParent());
 
