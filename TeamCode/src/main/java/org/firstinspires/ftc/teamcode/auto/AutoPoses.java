@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.aim.Alliance;
  * Every point of the auto's route, for RED, in the field frame (inches, radians, origin at the
  * field centre, +X toward BLUE, +Y away from the audience, CCW headings). The route is Zenith's
  * starter example (examples/starter collect-and-score), tuned to this robot in Zenith
- * (autos/two-tip.auto.json and autos/waypoints.json, which carry each point's provenance), and
+ * (autos/v1/two-tip.auto.json and autos/waypoints.json, which carry each point's provenance), and
  * copied here by hand. {@code AutoPosesTest} fails if the two drift apart: change the draft in
  * Zenith first, re-validate it, then copy the number here.
  *
