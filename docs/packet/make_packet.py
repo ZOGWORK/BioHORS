@@ -334,7 +334,7 @@ def build():
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/teleop/MainHorsTeleOp.java')]],
                     [0.27, 0.43, 0.30], SECTION_COLOURS[0]),
               Spacer(1, 8),
-              P('<b>The route (RED; BLUE is the point mirror).</b> Start on the south wall with 4 pollen, score them '
+              P('<b>The V1 two-tip route</b> (retired: the state-machine auto and the V1 sim tests still run it; RED, BLUE is the point mirror). Start on the south wall with 4 pollen, score them '
                 'from <i>scoreSouth</i>, drive north and take pollen from the flower with the bar down, score from '
                 '<i>scoreNorth</i>, come back down and sweep the garden row along the south wall with the bar stowed, '
                 'drive back round the hive and score the third volley from <i>scoreNorth</i>, then run west along the north wall and slide south into the park spot by the loading zone, the intake facing the field: where the teleop starts. In the sim it scores <b>12 of 12</b> pollen and tips the hive <b>twice</b>, '
@@ -575,7 +575,8 @@ def build():
                      ['3', 'Write the BLUE file again (Zenith\'s mirror of the RED one) and copy both into '
                       + mono('TeamCode/src/main/assets/autos') + ', where the V1 sim tests read them. The V1 route has no '
                       'OpMode any more, so there is nothing to deploy or codegen. BlueAutoMirrorTest fails if you skip this.',
-                      mono('node tools/mirror_auto.mjs v1/two-tip')],
+                      mono('node tools/mirror_auto.mjs v1/two-tip') + '<br/>'
+                      + mono('Copy-Item autos\\v1\\two-tip*.auto.json TeamCode\\src\\main\\assets\\autos\\')],
                      ['4', 'Copy the same number into the state-machine auto\'s pose (named in CAPITALS, e.g. '
                       + mono('GARDEN_SWEEP_END') + ').', f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/AutoPoses.java')],
                      ['4b', 'Changed <i>park</i>? Also set the teleop\'s fallback start (used when the teleop runs without '
@@ -721,7 +722,8 @@ def build():
                       'the tests and look in ' + mono('TeamCode/build/sim/') + '.'),
               P('<b>Which test writes which log</b>', 'h2'),
               table([['Log', 'Test', 'What it proves'],
-                     ['two-tip-red / blue', 'ZenithAutoMatchTest', '12 scored, 2 tips, no contact, under 30 s, both alliances'],
+                     ['v2-zenith-one-tip-red / blue', 'V2ZenithAutoMatchTest', 'The deployed V2 Zenith auto: 4 launched, 1 tip, parked, no contact, both alliances'],
+                     ['two-tip-red / blue', 'ZenithAutoMatchTest (V1)', '12 scored, 2 tips, no contact, under 30 s, both alliances'],
                      ['two-tip-red / blue-physics', 'ZenithAutoMatchTest (physics)', 'The same with real ball flight and landing'],
                      ['(no log)', 'BlueAutoMirrorTest', 'Each BLUE Zenith file (V1 two-tip, V2 one-tip) is the mirror of the RED one'],
                      ['state-machine-red / blue', 'StateMachineAutoMatchTest', 'The hand-written auto does the same'],
