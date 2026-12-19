@@ -11,7 +11,8 @@ Robot: mecanum drive with Pinpoint odometry (2 pods), 2 intake motors,
 independent gate servos** (one per shooter). No turret: aiming turns the
 whole robot.
 
-The MainHORS teleop with odometry aim, and a Zenith-planned 2-tip pollen auto, both tested in SimLoop.
+The MainHORS teleop with odometry aim, and Zenith-planned autos (V1's 2-tip, now retired to the sim; V2's
+one-tip on Ivy), all tested in SimLoop.
 
 ## V2 indicator light wiring
 
@@ -19,7 +20,7 @@ The V2 robot's two goBILDA RGB indicator lights are daisy-chained to **one servo
 Configure only that port as a **Servo named `light`** (lowercase); remove the old
 `lightLeft` / `lightRight` entries. Both physical lights receive the same power and PWM
 signal and always show the same color. Keep the default servo PWM range (600–2400 µs).
-This applies to **V2 TeleOp**, **V2 Two Tip**, and **Systems Check**.
+This applies to **V2 TeleOp**, **V2 Two Tip**, **V2 One Tip (Zenith)**, and **Systems Check**.
 
 Four colours only (the team, 2026-12-12), first that applies wins:
 - **Blue** for 5 s after a hold-X reset (`V2Constants.LIGHT_RESET_HOLD_S`), even over red.
@@ -113,16 +114,17 @@ still. Switched on, with neither dpad down nor aim asking for them, both flywhee
 (`IDLE`), so a spin-up starts part way; idle never counts as ready to fire. The rpm trims carry over
 to the next teleop; press back during INIT to clear them.
 
-**INIT check (teleop and both autos):** a pass/fail list before PLAY: Pinpoint READY, battery at
+**INIT check (V1 teleop and both V1 autos):** a pass/fail list before PLAY: Pinpoint READY, battery at
 12.5 V or more, both shooter encoders at rest; the teleop adds whether an auto pose is waiting.
 
-**Failsafes in the autos:** if the Pinpoint stops reporting READY mid-route (5 loops), or is not
+**Failsafes in the V1 autos:** if the Pinpoint stops reporting READY mid-route (5 loops), or is not
 READY 1 s after PLAY, the auto halts: drive stopped, mechanisms off, gates shut (`AUTO HALTED`).
 At the spin-up timeout a volley fires only if the flywheel is at 80 % of its target or more;
 otherwise it is skipped with the pollen kept (`SHOOTER never reached speed`). The hand-written
 state machine auto also watches the clock: still at the garden at 20.5 s it leaves with what it has,
-and reaching the last volley at 25.2 s or later it skips the volley and parks (`LATE`). The Zenith
-auto runs its steps in a fixed order, so it has no such cutoff.
+and reaching the last volley at 25.2 s or later it skips the volley and parks (`LATE`). The V1 Zenith
+auto runs its steps in a fixed order, so it has no such cutoff. The V2 Zenith auto has none of these:
+a bad Pinpoint turns the light red, and `AutoVolley` skips a volley that is not ready in time.
 
 **Aim.** No camera and no turret: holding the left trigger turns the whole chassis to face the
 hive cell on the robot's half of the field (north cell when y > 0, south when y < 0, with 2 in of
@@ -153,14 +155,15 @@ TeleOp. After any change to a RED auto, re-run the mirror, then `npx zenith depl
 `npx zenith codegen <auto>` for both.
 
 The V1 2-tip Zenith route (`autos/v1/two-tip(-blue).auto.json`, SolversLib runtime
-`zenith/BioHorsZenithRobot`) is retired from the robot; it still runs in the V1 sim
-(`ZenithAutoMatchTest`).
+`zenith/BioHorsZenithRobot`) is retired from the robot; only `ZenithAutoMatchTest`'s Pinpoint-fault test still runs it in the
+sim (its match tests have been disabled since PR #95). Deploy no longer copies it: its asset copies
+are copied from `autos/v1` by hand, and `BlueAutoMirrorTest` checks they match.
 
 Editing it: `npm install` (pins the Zenith CLI and MCP in `package.json`), then use the Zenith MCP
 server (`.mcp.json`) or `npx zenith validate|estimate|render|deploy|sim ... --json`. The
 `build-auto` skill (`.claude/skills/build-auto/`, with `references/robot.md` for this robot) is the
 workflow. Never edit `TeamCode/src/main/assets/autos/` or `zenith/generated/`: `npx zenith deploy`
-writes them. No mid-path markers: Zenith v0.1.2's marker runner needs a Pedro method Pedro 3.0.2 lacks.
+writes them (except the V1 copies above). No mid-path markers: Zenith v0.1.2's marker runner needs a Pedro method Pedro 3.0.2 lacks.
 
 ## Simulation (SimLoop)
 
