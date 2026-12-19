@@ -288,8 +288,9 @@ the wrong reason costs the team more than a plain stop does.
   `Follower.curveCompletion()`, which Zenith v0.1.2's marker runner calls).
 - **Optimization loop:** `.claude/skills/run-loop` (SimLoop's `loop` package: edit, replay, score, gate,
   keep last-best). User-started only, with `/run-loop`. For an auto objective, the envelope must include
-  `V2ZenithAutoMatchTest`'s checks for a V2 Zenith auto plus the build-auto skill's step 12 items it does not
-  assert (strafing under 20 %, belief against truth), and
+  for a V2 Zenith auto a match test like `V2ZenithAutoMatchTest` written for that auto (its checks are
+  `v2-one-tip`'s; `zenith sim` alone only checks the auto finishes) plus the build-auto skill's step 12
+  items it does not assert (log-for-log repeat, strafing under 20 %, belief against truth), and
   no edit may change a PLACEHOLDER shot or sim constant to score higher.
 - **Hand-written auto:** `auto/TwoTipStateMachineAuto` runs the same route as the retired V1 Zenith auto (`autos/v1/two-tip.auto.json`) with
   Pedro paths and an explicit state machine (`auto/AutoMechanisms` has one state machine per
