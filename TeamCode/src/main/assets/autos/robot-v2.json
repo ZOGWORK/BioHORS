@@ -92,39 +92,41 @@
       "value": 0.25,
       "provenance": "PLACEHOLDER: time to settle before launching"
     },
-    "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): one pollen shooter (72 mm Rhino wheel, 6000 rpm motor) on a turret turned by two servos (80 T -> 20 T, 25 T -> 100 T: 1:1); the 100 T ring is centred 0.21 in behind the drive centre."
+    "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): one pollen shooter (72 mm Rhino wheel, 6000 rpm motor) on a turret turned by two servos (80 T -> 20 T, 25 T -> 100 T: 1:1); the 100 T ring is centred 0.21 in behind the drive centre. The turret aims on its own, so a score pose need not face the cell; the V2 autos keep it within +-90 deg of forward (TwoTipV2Auto.AUTO_TURRET_MAX_DEG, MEASURED: the servos travel about 180 deg)."
   },
   "commands": [
     {
       "name": "intakeOn",
-      "summary": "Runs the intake inward and keeps it running.",
+      "summary": "V2: runs the intake (stages 1-2) and the transfer inward and keeps them running.",
       "estimateS": "0",
       "requires": [
-        "intake"
+        "intake",
+        "transfer"
       ],
       "stationary": false
     },
     {
       "name": "intakeOff",
-      "summary": "Stops the intake.",
+      "summary": "V2: stops the intake and the transfer.",
       "estimateS": "0",
       "requires": [
-        "intake"
+        "intake",
+        "transfer"
       ],
       "stationary": false
     },
     {
       "name": "spinUp",
-      "summary": "Brings the pollen shooter up to speed; ends once it is at speed (or after 2 s).",
+      "summary": "V2: brings the one pollen shooter to V2Constants.AUTO_SHOOTER_RPM; ends once it is at speed (or after ScoreCommand.SPINUP_TIMEOUT_S, 2 s, PLACEHOLDER).",
       "estimateS": "1.0",
       "requires": [
-        "launcher"
+        "shooter"
       ],
       "stationary": false
     },
     {
       "name": "score",
-      "summary": "Launches count pollen into the alliance's up hive cell: spins the pollen shooter up if needed, opens the pollen gate and feeds with the intake, then closes the gate. The robot must stand still while it runs.",
+      "summary": "V2, as commands/AutoVolley: the turret aims at the alliance's up hive cell, the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts. The robot stands still while it runs.",
       "params": {
         "count": {
           "type": "integer",
@@ -133,10 +135,13 @@
           "default": 4
         }
       },
-      "estimateS": "0.4 + count * 0.4",
+      "estimateS": "0.2 + count * 0.4",
       "requires": [
-        "launcher",
-        "intake"
+        "shooter",
+        "gate",
+        "turret",
+        "intake",
+        "transfer"
       ],
       "stationary": true,
       "ledger": {
@@ -145,7 +150,7 @@
     },
     {
       "name": "flowerBarDown",
-      "summary": "Puts the flower bar down (out and low) to collect from a flower. The robot is at its longest.",
+      "summary": "V2: puts the flower bar down (V2Constants.FLOWER_BAR_DOWN) to collect from a flower. The robot is at its longest.",
       "estimateS": "0",
       "requires": [
         "flowerBar"
@@ -154,7 +159,7 @@
     },
     {
       "name": "flowerBarStow",
-      "summary": "Folds the flower bar up. The robot is at its shortest.",
+      "summary": "V2: folds the flower bar all the way back (V2Constants.FLOWER_BAR_STOWED). The robot is at its shortest.",
       "estimateS": "0",
       "requires": [
         "flowerBar"
@@ -165,16 +170,16 @@
   "conditions": [
     {
       "name": "holdingPiece",
-      "summary": "At least one pollen is aboard. ESTIMATE: the robot has no pollen sensor yet (PollenEstimate)."
+      "summary": "V2: at least one pollen is aboard, from the transfer's encoder (TransferBallSensor)."
     },
     {
       "name": "hopperFull",
-      "summary": "The robot holds 4 pollen, the most it may. ESTIMATE from intake run time (PollenEstimate).",
+      "summary": "V2: the robot holds 4 pollen, from the intake's current (IntakeCurrentSensor, FULL at V2Constants.INTAKE_FULL_AMPS, CALIBRATED FROM ROBOT).",
       "ledger": "full"
     },
     {
       "name": "hopperEmpty",
-      "summary": "The robot holds no pollen. ESTIMATE (PollenEstimate).",
+      "summary": "V2: the robot holds no pollen (TransferBallSensor).",
       "ledger": "empty"
     }
   ]

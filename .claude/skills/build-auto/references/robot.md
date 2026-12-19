@@ -4,6 +4,22 @@ Read this before step 3 of `SKILL.md`. It is the only place this robot's numbers
 **none of them are measured yet**: every value below is a placeholder or was set from the SimLoop
 model. Do not plan a real-field auto around them as if they were real (see `docs/TUNING.md`).
 
+## Which robot file (2026-12-19)
+
+- `zenith.json` points at **`autos/robot-v2.json`**, the V2 robot (frame 16.91 x 13.22 in, turret
+  shooter, intake + transfer, one gate, flower bar, Foresight speeds MEASURED 2026-12-12). A NEW auto
+  plans against V2 by default. Deploy copies it to the assets' `robot-v2.json`, which the V2 sim
+  tests read.
+- `two-tip` and `two-tip-blue` are V1 routes. They pin **`autos/robot.json` (V1)** in their own
+  `"robot"` override, and the V1 sim tests read the assets' `robot.json`, which deploy no longer
+  refreshes. Against V2 they fail `START_ILLEGAL`: the V2 frame is narrower, so the start corner is
+  0.79 in off the wall.
+- The Zenith runtime (`zenith/BioHorsZenithRobot`) still builds the V1 hardware (`BioHorsRobot`), so
+  no Zenith auto runs on the V2 robot yet. The V2 robot's autos are the hand-written
+  `auto/TwoTipV2Auto`, `OneTipV2Auto` and `CornerParkV2Auto`.
+
+Everything below this section describes the **V1** robot.
+
 ## Intake archetype
 
 - One intake across the FRONT (two motors, `intakeLeft` + `intakeRight`, run together).
