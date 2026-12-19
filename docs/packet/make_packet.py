@@ -317,8 +317,8 @@ def build():
     story += [bar(1), Spacer(1, 10),
               P('The Zenith OpModes now run the V2 one-tip auto on Ivy; the V1 Zenith two-tip route is retired to '
                 + mono('autos/v1') + ' (its sim match tests have been disabled since PR #95). <b>Pick the auto for '
-                'your alliance</b>: the Zenith auto has one OpMode per alliance; the state-machine auto uses the '
-                '<b>Choose Alliance</b> OpMode (run it before INIT; RED if never set).'),
+                'your alliance</b>: the Zenith auto has one OpMode per alliance. The last two rows are V1 OpModes: they use V1\'s '
+                'hardware names and do not run on the V2 robot (the Zenith autos pre-select ' + mono('V2 TeleOp') + ').'),
               table([['OpMode name', 'What it is', 'File'],
                      ['<b>V2 One Tip (Zenith)</b> (group Generated)', 'Zenith auto on the V2 robot, <b>RED</b>: the route lives in '
                       + mono('autos/v2-one-tip.auto.json') + ', run by Zenith\'s Ivy runtime on '
@@ -327,10 +327,10 @@ def build():
                      ['<b>V2 One Tip (Zenith) (BLUE)</b> (group Generated)', 'Zenith auto, <b>BLUE</b>: Zenith\'s mirror of the RED '
                       'file, written by ' + mono('tools/mirror_auto.mjs') + '. Never edit it by hand.',
                       f('autos/v2-one-tip-blue.auto.json')],
-                     ['<b>Two Tip (state machine)</b> (group BioHORS)', 'Hand-written: Pedro paths and one '
-                      'explicit state machine per mechanism. Easier to read and change by hand.',
+                     ['<b>Two Tip (state machine)</b> (group BioHORS)', '<b>V1 only.</b> Hand-written: Pedro paths and one '
+                      'explicit state machine per mechanism; uses the Choose Alliance OpMode.',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/TwoTipStateMachineAuto.java')],
-                     ['<b>MainHORS TeleOp</b>', 'Driver control; the autos pre-select it.',
+                     ['<b>MainHORS TeleOp</b>', '<b>V1 only</b> (disabled). Driver control.',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/teleop/MainHorsTeleOp.java')]],
                     [0.27, 0.43, 0.30], SECTION_COLOURS[0]),
               Spacer(1, 8),
