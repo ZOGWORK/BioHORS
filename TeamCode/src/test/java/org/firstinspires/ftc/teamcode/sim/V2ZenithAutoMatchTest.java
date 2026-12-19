@@ -54,11 +54,14 @@ class V2ZenithAutoMatchTest {
 
     @Test
     void theV2OneTipZenithAutoTipsOnceAndParksAsRedAndBlue() throws IOException {
+        String firstRed = null;
         for (Alliance a : Alliance.values()) {
             Run r = run(a);
+            if (a == Alliance.RED) firstRed = r.where;
             System.out.println("V2 ZENITH ONE TIP " + r.where);
             assertEquals(4, r.launched, "the robot fed the 4 preloads: " + r.where);
             assertEquals(4, r.match.launched(), "the 4 preloads left the shooter: " + r.where);
+            assertEquals(4, r.match.scored(), "the 4 preloads landed in the cell: " + r.where);
             assertEquals(1, r.match.tips(), "one tip: " + r.where);
             assertTrue(r.doneAtS < TwoTipV2Auto.AUTO_S, "the routine finished inside the auto: " + r.where);
             // No turret-limit check here: this route's up cell is straight ahead of the start, so the turret
@@ -73,6 +76,8 @@ class V2ZenithAutoMatchTest {
             assertTrue(r.handoffPose != null && Math.hypot(r.handoffPose[0] - park.x(), r.handoffPose[1] - park.y())
                     < V2AutoMatchTest.PARKED_WITHIN_IN, "the pose handed to the TeleOp is the park: " + r.where);
         }
+        // The sim is deterministic: RED again gives the same run, pose for pose and tick for tick.
+        assertEquals(firstRed, run(Alliance.RED).where, "RED run twice must come out the same");
     }
 
     /**
