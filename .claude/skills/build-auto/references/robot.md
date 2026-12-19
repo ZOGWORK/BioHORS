@@ -22,8 +22,9 @@ model. Do not plan a real-field auto around them as if they were real (see `docs
 - **The V1 routes are retired from deploy:** `autos/v1/two-tip(-blue).auto.json`, pinned to
   `autos/robot.json` (V1). Against V2 they fail `START_ILLEGAL` (the V2 back plate is 7.02 in behind
   the drive centre, V1's 7.8, so from the V1 start the robot is 0.79 in off the south wall). Their deployed copies in the assets, the assets' `robot.json`
-  and the SolversLib runtime (`zenith/BioHorsZenithRobot`, `BioHorsCommands`, `ScoreCommand`,
-  `ZenithSubsystems`, `PollenEstimate`) stay only for the V1 sim tests (`ZenithAutoMatchTest`,
+  and the SolversLib runtime (`zenith/BioHorsZenithRobot`, `ZenithSubsystems`, `PollenEstimate`,
+  and `BioHorsCommands` / `ScoreCommand`, whose verb names and volley timing the V2 runtime still
+  shares) stay for the V1 sim tests (`ZenithAutoMatchTest`,
   `StateMachineAutoMatchTest`, `AutoPosesTest`); no OpMode runs them, and deploy no longer refreshes
   them.
 - A new Zenith auto for this robot: plan against `robot-v2.json`, put it in `autos/`, mirror it for
