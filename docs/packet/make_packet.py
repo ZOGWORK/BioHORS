@@ -343,8 +343,8 @@ def build():
                       'from FIRST\'s field CAD and the robot CAD, not a real field. The shot leaves at the hood\'s 75 deg '
                       '(read from CAD); its speed is still a guess, so the auto rpm (1750) and the scoring spots were picked '
                       'in the sim. <b>Filming one real shot is the most important measurement left</b> (Section 5d).'),
-              two_imgs('route-red.png', 'route-blue.png', 'RED: zenith render two-tip.',
-                       'BLUE: zenith render two-tip-blue, the same route turned 180 deg about the field centre.', frac=0.4),
+              two_imgs('route-red.png', 'route-blue.png', 'RED: zenith render v1/two-tip (the V1 route).',
+                       'BLUE: zenith render v1/two-tip-blue, the same route turned 180 deg about the field centre.', frac=0.4),
               PageBreak(),
               P('What it looks like in AdvantageScope (frames from the physics run; the robot is the CAD model, the '
                 'green line is the planned route, the orange line the driven path):', 'body'),
@@ -574,8 +574,9 @@ def build():
                       mono('npx zenith validate') + '<br/>' + mono('npx zenith estimate autos/v1/two-tip.auto.json')],
                      ['3', 'Write the BLUE file again (Zenith\'s mirror of the RED one) and copy both into '
                       + mono('TeamCode/src/main/assets/autos') + ', where the V1 sim tests read them. The V1 route has no '
-                      'OpMode any more, so there is nothing to deploy or codegen. BlueAutoMirrorTest fails if you skip this.',
-                      mono('node tools/mirror_auto.mjs v1/two-tip') + '<br/>'
+                      'OpMode any more, so there is no codegen; deploy copies only ' + mono('waypoints.json') + ' and the V2 files. '
+                      'BlueAutoMirrorTest fails if you skip this.',
+                      mono('node tools/mirror_auto.mjs v1/two-tip') + '<br/>' + mono('npx zenith deploy') + '<br/>'
                       + mono('Copy-Item autos\\v1\\two-tip*.auto.json TeamCode\\src\\main\\assets\\autos\\')],
                      ['4', 'Copy the same number into the state-machine auto\'s pose (named in CAPITALS, e.g. '
                       + mono('GARDEN_SWEEP_END') + ').', f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/AutoPoses.java')],
@@ -684,7 +685,7 @@ def build():
             ['Auto', 'ShootingPose tolerances, WAIT_FOR_POSE_S', '2 in, 3 deg, 1.0 s', 'SET BY HAND / PLACEHOLDER', 'Widen if real volleys get skipped'],
             ['Auto', 'COLLECT_NO_PROGRESS_S, FLOWER_BAR_SETTLE_S (' + M + ')', '0.5, 0.25', 'PLACEHOLDER', 'Film a collect and a volley'],
             ['Auto', 'SPIN_UP_TIMEOUT_S (BioHorsCommands), INTAKE_S_PER_PIECE (PollenEstimate)', '2.0, 0.35', 'PLACEHOLDER', 'Time a real spin-up and collect'],
-            ['Auto', 'DEFAULT_SPEED_FRACTION (BioHorsZenithRobot)', '0.8', 'PLACEHOLDER', 'Same as robot.json default speed'],
+            ['Auto', 'DEFAULT_SPEED_FRACTION (BioHorsV2ZenithRobot)', '0.8', 'PLACEHOLDER', 'Same as robot-v2.json default speed'],
             ['Aim', 'MAX_TURN_RATE_RAD_PER_S (AimController)', '5.0', 'PLACEHOLDER', 'Spin at full yaw, read the Pinpoint'],
             ['Drive', 'headingDeviationTolerance (pedro/Constants)', '3 deg', 'PLACEHOLDER', 'Keep unless volleys face off the cell'],
             ['Sim', 'ShotModel ball speed / rim speed (test side; the 75 deg angle is from CAD)', '0.8 in the match', 'WHAT-IF', 'Film a shot (5d)'],
@@ -705,7 +706,7 @@ def build():
               code('python docs/packet/make_zip.py      # writes build/BioHORS_team_packet.zip'),
               table([['Folder in the zip', 'What', 'Use it to'],
                      ['BioHORS_Team_Packet.pdf', 'This packet', 'Read'],
-                     ['logs/*.rlog', 'Every sim run: two-tip-red / two-tip-blue (Zenith autos), two-tip-red-physics / '
+                     ['logs/*.rlog', 'Every sim run: v2-zenith-one-tip-red / blue (the V2 Zenith auto), two-tip-red / two-tip-blue (the V1 Zenith route), two-tip-red-physics / '
                       'two-tip-blue-physics (real ball physics), state-machine-red / blue, physics-tip-demo(-blue), mechanisms-demo, teleop-aim, ...',
                       'Drag onto AdvantageScope (Section 2, step 5)'],
                      ['logs/*.trace.json', 'Per-step timing traces of the Zenith auto', 'npx zenith sim / calibrate'],
