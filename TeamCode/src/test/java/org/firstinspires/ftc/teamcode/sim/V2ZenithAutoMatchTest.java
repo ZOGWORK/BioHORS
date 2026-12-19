@@ -78,7 +78,8 @@ class V2ZenithAutoMatchTest {
     /**
      * A path step cut short by its timeoutS holds where it gave up: the follower does not go on
      * chasing the path after the routine has moved on (BioHorsV2ZenithRobot.followPath). The auto is
-     * v2-one-tip with its park leg's timeoutS cut to 1 s (a test value, not a robot number: well short of the ~3 s leg),
+     * v2-one-tip with a timeoutS of 1 s added to its park leg (the real file has none, so the park is never
+     * given up; 1 s is a test value, not a robot number: well short of the ~3 s leg),
      * written next to copies of the deployed robot, field and waypoint files. The match runs the full
      * 30 s, so a follower left chasing the path would reach the park long after the routine ended.
      */
@@ -93,9 +94,9 @@ class V2ZenithAutoMatchTest {
         }
         String auto = new String(Files.readAllBytes(new File(assets, "v2-one-tip.auto.json").toPath()), StandardCharsets.UTF_8);
         String cut = auto.replace("\"name\": \"v2-one-tip\"", "\"name\": \"timeout-hold\"")
-                .replace("\"timeoutS\": 5.0", "\"timeoutS\": 1.0");
-        assertTrue(cut.contains("\"timeout-hold\"") && cut.contains("\"timeoutS\": 1.0") && !cut.contains("\"timeoutS\": 5.0"),
-                "v2-one-tip's park leg timeout (5.0) was cut to 1.0");
+                .replace("\"speedFraction\": 1.0,", "\"speedFraction\": 1.0, \"timeoutS\": 1.0,");
+        assertTrue(cut.contains("\"timeout-hold\"") && cut.contains("\"timeoutS\": 1.0") && !auto.contains("\"timeoutS\":"),
+                "a 1 s timeoutS was added to v2-one-tip's park leg, which has none");
         Files.write(new File(dir, "timeout-hold.auto.json").toPath(), cut.getBytes(StandardCharsets.UTF_8));
 
         Run r = run(Alliance.RED, "timeout-hold", dir, "v2-zenith-timeout-hold-red");
@@ -147,6 +148,9 @@ class V2ZenithAutoMatchTest {
             match.usePhysics();
             // The robot stands where the auto file starts it (Zenith sets the follower's pose from the same).
             Json start = StateMachineAutoMatchTest.readJson(new File(source, auto + ".auto.json")).get("start").get("pose");
+            if (start.has("ref")) {   // a start written as a waypoint: its pose is in the folder's waypoints.json
+                start = StateMachineAutoMatchTest.readJson(new File(source, "waypoints.json")).get("waypoints").get(start.str("ref"));
+            }
             sim.placeAt(start.get("xIn").num(), start.get("yIn").num(), start.get("headingRad").num());
             Path rlog = new File(root, "TeamCode/build/sim/" + rlogName + ".rlog").toPath();
             Files.createDirectories(rlog.getParent());
