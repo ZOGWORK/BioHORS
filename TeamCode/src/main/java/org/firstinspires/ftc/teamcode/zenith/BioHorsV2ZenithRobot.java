@@ -32,7 +32,8 @@ import java.util.function.BooleanSupplier;
  * calls {@code Scheduler.reset()} first, then each loop {@link #periodic} (the follower), then
  * {@code Scheduler.execute()}, then {@link #afterLoop} (the robot's own update and the lights).
  * Paths are followed by {@link DriveLeg}: done on {@code !follower.isBusy()}, as in every V2 auto,
- * not on Zenith's own FollowPath condition.
+ * not on Zenith's own FollowPath condition. A turn-in-place step is Zenith's own TurnInPlace, not a
+ * DriveLeg, and gets no speed cap from here.
  *
  * The verbs are in {@link V2ZenithCommands}. As in OneTipV2Auto, the turret is aimed at the kick-off
  * cell in INIT and the shooter runs at {@link V2Constants#AUTO_SHOOTER_RPM} from PLAY. The up cell
