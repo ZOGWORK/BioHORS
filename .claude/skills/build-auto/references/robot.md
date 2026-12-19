@@ -4,19 +4,31 @@ Read this before step 3 of `SKILL.md`. It is the only place this robot's numbers
 **none of them are measured yet**: every value below is a placeholder or was set from the SimLoop
 model. Do not plan a real-field auto around them as if they were real (see `docs/TUNING.md`).
 
-## Which robot file (2026-12-19)
+## Which robot, which runtime (2026-12-19)
 
-- `zenith.json` points at **`autos/robot-v2.json`**, the V2 robot (frame 16.91 x 13.22 in, turret
-  shooter, intake + transfer, one gate, flower bar, Foresight speeds MEASURED 2026-12-12). A NEW auto
-  plans against V2 by default. Deploy copies it to the assets' `robot-v2.json`, which the V2 sim
-  tests read.
-- `two-tip` and `two-tip-blue` are V1 routes. They pin **`autos/robot.json` (V1)** in their own
-  `"robot"` override, and the V1 sim tests read the assets' `robot.json`, which deploy no longer
-  refreshes. Against V2 they fail `START_ILLEGAL`: the V2 back plate is 7.02 in behind the drive centre
-  (V1: 7.8), so from the V1 start the robot is 0.79 in off the south wall.
-- The Zenith runtime (`zenith/BioHorsZenithRobot`) still builds the V1 hardware (`BioHorsRobot`), so
-  no Zenith auto runs on the V2 robot yet. The V2 robot's autos are the hand-written
-  `auto/TwoTipV2Auto`, `OneTipV2Auto` and `CornerParkV2Auto`.
+- **Zenith autos run on the V2 robot, on Ivy.** `zenith.json`: robot `autos/robot-v2.json`,
+  `deploy.commandLibrary` "ivy", `deploy.robotClass` `zenith/BioHorsV2ZenithRobot` (builds
+  `BioHorsV2Robot`). Its verbs (`zenith/V2ZenithCommands`) are thin wrappers around the shared V2
+  commands: `intakeOn` / `intakeOff` = `V2Commands.intakeCollect` / `intakeStop`, `spinUp` = the
+  shooter at `AUTO_SHOOTER_RPM` until at speed, `score count` = `AutoVolley` with the turret on the up
+  cell, `flowerBarDown` / `Stow` = `V2Commands.flowerBar`; `holdingPiece` / `hopperEmpty` read
+  `TransferBallSensor`, `hopperFull` reads `IntakeCurrentSensor`. Path steps are `DriveLeg`s (done on
+  `!follower.isBusy()`). The turret aims at the kick-off cell in INIT and the shooter runs from PLAY.
+  Read `commands/README.md` before changing it.
+- `v2-one-tip` (+ `-blue`, written by `node tools/mirror_auto.mjs v2-one-tip`) is the V2 proof auto:
+  OneTipV2Auto's start, preload volley and park leg. `V2ZenithAutoMatchTest` runs the deployed file
+  as a physics match, RED and BLUE. It has no park reserve or stuck retry (OneTipV2Auto keeps those):
+  a Zenith auto has none unless its steps say so.
+- **The V1 routes are retired from deploy:** `autos/v1/two-tip(-blue).auto.json`, pinned to
+  `autos/robot.json` (V1). Against V2 they fail `START_ILLEGAL` (the V2 back plate is 7.02 in behind
+  the drive centre, V1's 7.8, so from the V1 start the robot is 0.79 in off the south wall). Their deployed copies in the assets, the assets' `robot.json`
+  and the SolversLib runtime (`zenith/BioHorsZenithRobot`, `BioHorsCommands`, `ScoreCommand`,
+  `ZenithSubsystems`, `PollenEstimate`) stay only for the V1 sim tests (`ZenithAutoMatchTest`,
+  `StateMachineAutoMatchTest`, `AutoPosesTest`); no OpMode runs them, and deploy no longer refreshes
+  them.
+- A new Zenith auto for this robot: plan against `robot-v2.json`, put it in `autos/`, mirror it for
+  BLUE, `zenith validate`, `zenith deploy`, `zenith codegen <auto>`, and run it in a test like
+  `V2ZenithAutoMatchTest`.
 
 Everything below this section describes the **V1** robot.
 

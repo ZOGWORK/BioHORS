@@ -279,8 +279,10 @@ the wrong reason costs the team more than a plain stop does.
 - **Sim config lives in:** `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/BioHorsSim.java`
   (fake devices under the real names, mecanum plant, fake Pinpoint, shooter motors, gate servo plants).
   The `simloop-starter/` example is still installed as the install check.
-- **Zenith autos:** `autos/` (robot, field, waypoints, `two-tip.auto.json`), linked by `zenith.json`
-  (command library SolversLib, robot class `zenith/BioHorsZenithRobot`). Use the `build-auto` skill and
+- **Zenith autos:** `autos/` (robot `robot-v2.json`, field, waypoints, `v2-one-tip.auto.json` + `-blue`), linked
+  by `zenith.json` (command library Ivy, robot class `zenith/BioHorsV2ZenithRobot` on `BioHorsV2Robot`,
+  verbs in `zenith/V2ZenithCommands` wrapping `V2Commands` / `AutoVolley`; `V2ZenithAutoMatchTest`, RED and BLUE).
+  The V1 routes are retired to `autos/v1/` and, with the SolversLib `zenith/BioHorsZenithRobot`, run only in the V1 sim tests. Use the `build-auto` skill and
   read `.claude/skills/build-auto/references/robot.md` first. Edit with the Zenith MCP tools (`.mcp.json`),
   or `npx zenith ... --json`; then `npx zenith deploy` and `codegen`. No mid-path markers (Pedro 3.0.2 lacks
   `Follower.curveCompletion()`, which Zenith v0.1.2's marker runner calls).

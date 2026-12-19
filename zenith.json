@@ -8,8 +8,8 @@
   "deploy": {
     "kind": "androidAssets",
     "dir": "TeamCode/src/main/assets/autos",
-    "commandLibrary": "solverslib",
-    "robotClass": "org.firstinspires.ftc.teamcode.zenith.BioHorsZenithRobot",
+    "commandLibrary": "ivy",
+    "robotClass": "org.firstinspires.ftc.teamcode.zenith.BioHorsV2ZenithRobot",
     "preselectTeleOp": "🐝 V2 TeleOp"
   },
   "codegen": {

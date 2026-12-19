@@ -16,8 +16,10 @@ import org.horizon36596.zenith.solverslib.AutoFromFile;
 import org.horizon36596.zenith.solverslib.ZenithRobot;
 
 /**
- * This robot as the Zenith runtime sees it. zenith.json names this class as deploy.robotClass, and
- * every OpMode `zenith deploy` writes builds one.
+ * The V1 robot as Zenith's SolversLib runtime sees it. RETIRED from the robot (2026-12-19): zenith.json
+ * now names {@link BioHorsV2ZenithRobot} (Ivy, the V2 robot), and no OpMode builds this class. It stays
+ * only so the V1 sim test (sim/TracedZenithAuto, ZenithAutoMatchTest) can still play the V1 route
+ * autos/v1/two-tip.auto.json on the V1 sim.
  *
  * Alliance: the auto file's own. Each alliance has its own file and OpMode: "Two tip" is
  * autos/two-tip.auto.json (RED), "Two tip (BLUE)" is autos/two-tip-blue.auto.json, written from the

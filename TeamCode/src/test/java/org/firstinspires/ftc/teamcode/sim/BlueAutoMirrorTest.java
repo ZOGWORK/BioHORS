@@ -35,7 +35,7 @@ class BlueAutoMirrorTest {
     @Test
     void theBlueAutoIsTheMirrorOfTheRedOne() throws IOException {
         File root = projectRoot();
-        for (String dir : new String[] {"autos", "TeamCode/src/main/assets/autos"}) {
+        for (String dir : new String[] {"autos/v1", "TeamCode/src/main/assets/autos"}) {
             Json red = read(new File(root, dir + "/" + AUTO + ".auto.json"));
             Json blue = read(new File(root, dir + "/" + AUTO + "-blue.auto.json"));
             Json waypoints = read(new File(root, "autos/waypoints.json")).get("waypoints");

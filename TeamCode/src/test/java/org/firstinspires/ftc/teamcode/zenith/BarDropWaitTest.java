@@ -20,7 +20,7 @@ class BarDropWaitTest {
     @Test
     void theBarDropsAndSettlesBeforeTheDriveIn() throws IOException {
         for (String auto : new String[] {"two-tip", "two-tip-blue"}) {
-            Json steps = read(new File(root(), "autos/" + auto + ".auto.json")).get("steps");
+            Json steps = read(new File(root(), "autos/v1/" + auto + ".auto.json")).get("steps");
             int down = -1;
             for (int i = 0; i < steps.size(); i++) {
                 if ("flowerBarDownFlower".equals(steps.at(i).str("id"))) down = i;
