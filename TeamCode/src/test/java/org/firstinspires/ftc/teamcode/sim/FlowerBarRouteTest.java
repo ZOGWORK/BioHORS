@@ -12,7 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The team's rule for the flower bar in the Zenith autos (the deployed RED and BLUE files): it goes
+ * The team's rule for the flower bar in the retired V1 Zenith route (the RED and BLUE copies in the
+ * assets, which the V1 sim tests read; the V2 one-tip never lowers the bar): it goes
  * down for the flower and stays down all the way back to the shooting spot. Nothing folds it up
  * before the volley (the score command lifts it to SHOOTING); it is stowed right after.
  * StateMachineAutoMatchTest checks the same on the hand-written auto, tick by tick.

@@ -15,7 +15,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /**
- * The OpMode `zenith deploy` generates for an auto (an AutoFromFile that builds BioHorsZenithRobot),
+ * The V1 OpMode `zenith deploy` used to generate for an auto (a SolversLib AutoFromFile that builds
+ * BioHorsZenithRobot; deploy now writes Ivy OpModes for BioHorsV2ZenithRobot),
  * with Zenith's trace recorder around it. The only differences are what a sim needs: the auto's
  * name and folder come from the test, every step is wrapped in AutoTraceWriter.traced, and every
  * loop records the follower's pose (belief) and the plant's pose (truth).

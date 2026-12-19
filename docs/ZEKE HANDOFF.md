@@ -4,7 +4,7 @@ Written 2026-12-09 from `main` after #102, #103 and #105 (chained legs, fixed 18
 hard rules for SimLoop sim tests. When the two disagree, the code is the truth: check it.
 
 The team: HORS (ZOGWORK org), FTC season 2026-27, game **BIOBUZZ**. The robot is the **V2 robot**. Everything
-named V1 (`BioHorsRobot`, `MainHorsTeleOp`, `TwoTipStateMachineAuto`, the Zenith autos) is the retired first robot,
+named V1 (`BioHorsRobot`, `MainHorsTeleOp`, `TwoTipStateMachineAuto`, the V1 Zenith route in `autos/v1`) is the retired first robot,
 kept only because its sim tests still use it. **Edit V2 code unless told otherwise.**
 
 ---
@@ -52,10 +52,12 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
   utilities/   RlogTelemetry (match log to /sdcard/FIRST/PsiKit/*.rlog), EndgameAlerts, LowBatteryWarning,
                PreMatchCheck, BootSounds (the team's start-up and Driver Station connect sounds, WAVs in
                TeamCode/src/main/res/raw; no OpMode plays a sound)
-  zenith/      V1 Zenith autos; ScoreCommand holds the volley timing constants the V2 auto also uses
+  zenith/      the Zenith autos on V2 (BioHorsV2ZenithRobot, V2ZenithCommands, generated/V2OneTip*), plus the
+               retired V1 runtime for the V1 sim tests; ScoreCommand holds the volley timing both use
 TeamCode/src/test/java/org/firstinspires/ftc/teamcode/
   sim/         BioHorsV2Sim (V2 fake hardware + physics), BiobuzzMatch / BiobuzzHive / BiobuzzPhysicsWorld
-               (the game), V2AutoMatchTest, V2TeleOpSimTest, V2HoodSweepTest, SystemsCheckSimTest, V1 tests
+               (the game), V2AutoMatchTest, V2ZenithAutoMatchTest / SimV2ZenithAuto (the Zenith autos on V2),
+               V2TeleOpSimTest, V2HoodSweepTest, SystemsCheckSimTest, V1 tests
   <package>/   unit tests next to what they test (auto/V2AutoPosesTest, subsystems/TurretControllerTest, ...)
 docs/          TUNING.md, ROBOT_CAD.md, LIVE_DRIVE.md, team packet
 advantagescope/Robot_BioHORS_V2   the 3D robot model for AdvantageScope (built from the CAD STEP)
@@ -285,7 +287,7 @@ Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 - Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-11: kP 0.010865, kI 0, kD 0.000602, 1889.1 ticks/s at 12 V; Photo 2 paste-ready block; kP 0.02 and kF 1.0 SET BY HAND, the team 2026-12-12 (the Panels-tuned 0.03 is above the autotune's Ku 0.0291 and rang in sim: watch for ringing), target 3150 rpm SET BY HAND, the team 2026-12-12), re-tune with "V2 AutoTune Shooter".
 - Drive limits: `pedro/Constants` (`MAX_FORWARD_IN_PER_S` etc., MEASURED by the Pedro Foresight tuner).
 - Volley timing: `zenith/ScoreCommand` (`FEED_S_PER_PIECE` 0.4, `FEED_EXTRA_S` 0.2, `SPINUP_TIMEOUT_S` 2.0, all
-  PLACEHOLDER), shared by the V1 Zenith autos and the V2 auto.
+  PLACEHOLDER), shared by the V1 Zenith autos, the V2 auto and the V2 Zenith autos.
 - Open measurements (PLACEHOLDER / NEEDS MEASUREMENT): ball ground speed (`BALL_GROUND_SPEED_IN_PER_S` = 0 turns
   shoot-on-the-move lead off), volley feed cadence, the sim's ball grip, turret gear teeth now MEASURED (the team, 2026-12-12: two 80 T servo gears drive one 20 T pinion; the 25 T helical is on the pinion's hex shaft).
   `docs/TUNING.md` has the procedures.

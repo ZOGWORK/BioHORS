@@ -23,7 +23,7 @@ import static org.firstinspires.ftc.teamcode.auto.AutoPoses.*;
 /**
  * Zenith's starter example auto (examples/starter collect-and-score), tuned to this robot, as a
  * plain Pedro path follower and state machine. No Zenith runtime: the route was tuned and checked
- * in Zenith (autos/two-tip.auto.json), and its points are copied into {@link AutoPoses}. 12 pollen,
+ * in Zenith (autos/v1/two-tip.auto.json), and its points are copied into {@link AutoPoses}. 12 pollen,
  * two tips:
  *
  * <pre>

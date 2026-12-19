@@ -36,6 +36,11 @@ android {
             inputs.dir("$rootDir/TeamCode/src/main/assets/autos")
                     .withPropertyName('zenithAutos')
                     .withPathSensitivity(PathSensitivity.RELATIVE)
+            // The source autos too (autos/, autos/v1): BlueAutoMirrorTest checks each deployed copy
+            // against its source, so an edit there alone must re-run it.
+            inputs.dir("$rootDir/autos")
+                    .withPropertyName('zenithAutoSources')
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
 
             def zenithAuto = System.getProperty('zenith.auto')
             if (zenithAuto) {

@@ -130,7 +130,7 @@ public class TwoTipV2Auto extends LinearOpMode {
     public static final int VOLLEY = 4;
     /** Pollen that tip the kick-off cell, with its 3 nectar staged (season table). The second cell, empty,
      *  needs 8: the auto aims all 12 after the preloads at it, 4 of them as the assurance shot. */
-    static final int FIRST_TIP_POLLEN = 3;
+    public static final int FIRST_TIP_POLLEN = 3;
 
     public enum State {
         SHOOT_PRELOADS,     // at the start: tip 1 into the south cell

@@ -315,24 +315,26 @@ def build():
 
     # ---- 1 status
     story += [bar(1), Spacer(1, 10),
-              P('Two autos run the same route, and both pass every sim test on both alliances. <b>Pick the auto for '
-                'your alliance</b>: the Zenith auto has one OpMode per alliance; the state-machine auto uses the '
-                '<b>Choose Alliance</b> OpMode (run it before INIT; RED if never set).'),
+              P('The Zenith OpModes now run the V2 one-tip auto on Ivy; the V1 Zenith two-tip route is retired to '
+                + mono('autos/v1') + ' (its sim match tests have been disabled since PR #95). <b>Pick the auto for '
+                'your alliance</b>: the Zenith auto has one OpMode per alliance. The last two rows are V1 OpModes: they use V1\'s '
+                'hardware names and do not run on the V2 robot (the Zenith autos pre-select ' + mono('V2 TeleOp') + ').'),
               table([['OpMode name', 'What it is', 'File'],
-                     ['<b>Two tip</b> (group Generated)', 'Zenith auto, <b>RED</b>: the route lives in '
-                      + mono('autos/two-tip.auto.json') + ', run by the SolversLib command runner.',
-                      f('autos/two-tip.auto.json')],
-                     ['<b>Two tip (BLUE)</b> (group Generated)', 'Zenith auto, <b>BLUE</b>: Zenith\'s mirror of the RED '
+                     ['<b>V2 One Tip (Zenith)</b> (group Generated)', 'Zenith auto on the V2 robot, <b>RED</b>: the route lives in '
+                      + mono('autos/v2-one-tip.auto.json') + ', run by Zenith\'s Ivy runtime on '
+                      + mono('zenith/BioHorsV2ZenithRobot') + '.',
+                      f('autos/v2-one-tip.auto.json')],
+                     ['<b>V2 One Tip (Zenith) (BLUE)</b> (group Generated)', 'Zenith auto, <b>BLUE</b>: Zenith\'s mirror of the RED '
                       'file, written by ' + mono('tools/mirror_auto.mjs') + '. Never edit it by hand.',
-                      f('autos/two-tip-blue.auto.json')],
-                     ['<b>Two Tip (state machine)</b> (group BioHORS)', 'Hand-written: Pedro paths and one '
-                      'explicit state machine per mechanism. Easier to read and change by hand.',
+                      f('autos/v2-one-tip-blue.auto.json')],
+                     ['<b>Two Tip (state machine)</b> (group BioHORS)', '<b>V1 only.</b> Hand-written: Pedro paths and one '
+                      'explicit state machine per mechanism; uses the Choose Alliance OpMode.',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/TwoTipStateMachineAuto.java')],
-                     ['<b>MainHORS TeleOp</b>', 'Driver control; the autos pre-select it.',
+                     ['<b>MainHORS TeleOp</b>', '<b>V1 only</b> (disabled). Driver control.',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/teleop/MainHorsTeleOp.java')]],
                     [0.27, 0.43, 0.30], SECTION_COLOURS[0]),
               Spacer(1, 8),
-              P('<b>The route (RED; BLUE is the point mirror).</b> Start on the south wall with 4 pollen, score them '
+              P('<b>The V1 two-tip route</b> (retired; RED, BLUE is the point mirror; its match tests and the state-machine auto\'s have been disabled since PR #95, so the numbers below are from before then). Start on the south wall with 4 pollen, score them '
                 'from <i>scoreSouth</i>, drive north and take pollen from the flower with the bar down, score from '
                 '<i>scoreNorth</i>, come back down and sweep the garden row along the south wall with the bar stowed, '
                 'drive back round the hive and score the third volley from <i>scoreNorth</i>, then run west along the north wall and slide south into the park spot by the loading zone, the intake facing the field: where the teleop starts. In the sim it scores <b>12 of 12</b> pollen and tips the hive <b>twice</b>, '
@@ -341,8 +343,8 @@ def build():
                       'from FIRST\'s field CAD and the robot CAD, not a real field. The shot leaves at the hood\'s 75 deg '
                       '(read from CAD); its speed is still a guess, so the auto rpm (1750) and the scoring spots were picked '
                       'in the sim. <b>Filming one real shot is the most important measurement left</b> (Section 5d).'),
-              two_imgs('route-red.png', 'route-blue.png', 'RED: zenith render two-tip.',
-                       'BLUE: zenith render two-tip-blue, the same route turned 180 deg about the field centre.', frac=0.4),
+              two_imgs('route-red.png', 'route-blue.png', 'RED: zenith render v1/two-tip (the V1 route).',
+                       'BLUE: zenith render v1/two-tip-blue, the same route turned 180 deg about the field centre.', frac=0.4),
               PageBreak(),
               P('What it looks like in AdvantageScope (frames from the physics run; the robot is the CAD model, the '
                 'green line is the planned route, the orange line the driven path):', 'body'),
@@ -459,7 +461,7 @@ def build():
                     [0.04, 0.15, 0.25, 0.30, 0.26], c4),
               Spacer(1, 8),
               Callout('warn', '<b>Keep Zenith in step.</b> After Foresight, copy the same top speeds and decelerations into '
-                      + f('autos/robot.json') + ' (<i>kinematics</i>: maxForwardVelInPerS, maxStrafeVelInPerS, '
+                      + f('autos/robot-v2.json') + ' (the V2 robot the Zenith auto reads; ' + mono('robot.json') + ' is V1\'s) (<i>kinematics</i>: maxForwardVelInPerS, maxStrafeVelInPerS, '
                       'forwardDecelInPerS2, strafeDecelInPerS2) and change their provenance to CALIBRATED FROM ROBOT. '
                       'Zenith\'s time estimate uses them, and the sim drive model reads them too.'),
               Callout('tip', 'Also copy the Pinpoint pod offsets into the sim, ' + mono('X/Y_POD_OFFSET_IN') + ' in '
@@ -569,11 +571,13 @@ def build():
                       'you measured and when). Easiest in the Zenith desktop app: ' + mono('npx zenith open') + ', drag the '
                       'point, save. Or edit the JSON by hand.', f('autos/waypoints.json')],
                      ['2', 'Check it: no wall, hive or flower in the way, and it fits in 30 s.',
-                      mono('npx zenith validate') + '<br/>' + mono('npx zenith estimate autos/two-tip.auto.json')],
-                     ['3', 'Write the BLUE auto again (Zenith\'s mirror of the RED one), copy both to the robot and '
-                      'refresh the generated Java. BlueAutoMirrorTest fails if you skip this.',
-                      mono('node tools/mirror_auto.mjs') + '<br/>' + mono('npx zenith deploy') + '<br/>'
-                      + mono('npx zenith codegen two-tip') + '<br/>' + mono('npx zenith codegen two-tip-blue')],
+                      mono('npx zenith validate autos/v1/two-tip.auto.json') + '<br/>' + mono('npx zenith estimate autos/v1/two-tip.auto.json')],
+                     ['3', 'Write the BLUE file again (Zenith\'s mirror of the RED one) and copy both into '
+                      + mono('TeamCode/src/main/assets/autos') + ', where the V1 sim tests read them. The V1 route has no '
+                      'OpMode any more, so there is no codegen; deploy copies only ' + mono('waypoints.json') + ', the field file and the V2 files. '
+                      'BlueAutoMirrorTest fails if you skip this.',
+                      mono('node tools/mirror_auto.mjs v1/two-tip') + '<br/>' + mono('npx zenith deploy') + '<br/>'
+                      + mono('Copy-Item autos\\v1\\two-tip*.auto.json TeamCode\\src\\main\\assets\\autos\\')],
                      ['4', 'Copy the same number into the state-machine auto\'s pose (named in CAPITALS, e.g. '
                       + mono('GARDEN_SWEEP_END') + ').', f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/AutoPoses.java')],
                      ['4b', 'Changed <i>park</i>? Also set the teleop\'s fallback start (used when the teleop runs without '
@@ -588,7 +592,7 @@ def build():
               Spacer(1, 8),
               Callout('info', '<b>Curved legs.</b> Some legs are Bezier curves whose heading is split into short linear '
                       'pieces (Pedro 3.0.2 cannot follow a tangent heading inside a piecewise heading without spinning). If '
-                      'you move a waypoint at the end of a curve, the heading pieces in ' + mono('two-tip.auto.json')
+                      'you move a waypoint at the end of a curve, the heading pieces in ' + mono('autos/v1/two-tip.auto.json')
                       + ' and ' + mono('AutoPoses') + ' were generated by ' + f('tools/zenith_headings.py')
                       + '; regenerate them the same way, or the robot may twist on that leg.'),
               Callout('tip', '<b>Measuring a waypoint on the real field:</b> put the robot where it should be, run the '
@@ -617,14 +621,14 @@ def build():
                       'that is not there within ' + mono('WAIT_FOR_POSE_S') + ' 1.0 s is skipped',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/ShootingPose.java')],
                      ['Drive speed / waits (Zenith auto)', 'a path step\'s <i>speedFraction</i>, a wait step\'s <i>timeoutS</i> / <i>seconds</i> (or in the '
-                      'Zenith app); then ' + mono('zenith validate') + ', ' + mono('deploy') + ', ' + mono('codegen'), f('autos/two-tip.auto.json')],
+                      'Zenith app); then ' + mono('zenith validate') + ', ' + mono('deploy') + ', ' + mono('codegen'), f('autos/v2-one-tip.auto.json')],
                      ['Volley timing (both autos)', mono('SPINUP_TIMEOUT_S') + ' 2.0, ' + mono('FEED_S_PER_PIECE') + ' 0.4, '
                       + mono('FEED_EXTRA_S') + ' 0.2', f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/ScoreCommand.java')],
                      ['Teleop stick feel', mono('STICK_DEADBAND') + ', ' + mono('*_EXPO') + ', ' + mono('MAX_*'),
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/subsystems/DriveController.java')],
                      ['Intake power', mono('INTAKE_POWER') + ' 1.0, ' + mono('OUTTAKE_POWER') + ' -1.0',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/subsystems/IntakeController.java')],
-                     ['Zenith\'s idea of the robot', 'speeds, accel, settle times, footprint, mouth', f('autos/robot.json')]],
+                     ['Zenith\'s idea of the robot', 'speeds, accel, settle times, footprint, mouth', f('autos/robot-v2.json')]],
                     [0.24, 0.40, 0.36], c7),
               Spacer(1, 8),
               P('<b>Every time you change a value</b>', 'h2'),
@@ -654,10 +658,10 @@ def build():
             ['Drive', 'coast / brake kV, heading P', '0.02 / 0.05, 3.0', 'SET FROM SIM', 'Foresight Tuner'],
             ['Drive', 'heading / linear / quadratic brake coefficients', 'example', 'PLACEHOLDER', 'Foresight Tuner'],
             ['Drive', 'translational P (fwd, strafe)', '0.12/0.04, 0.15/0.06', 'SET FROM SIM', 'Tests: 48 in line within 0.5 in'],
-            ['Zenith', 'robot.json speeds and decels', '60/50/60/50', 'SET FROM SIM', 'Copy from Foresight'],
-            ['Zenith', 'robot.json accelInPerS2, settleS', '220, 0.4', 'CALIBRATED FROM SIM', 'zenith calibrate on robot traces'],
-            ['Zenith', 'robot.json maxAngularVelRadPerS', '5', 'PLACEHOLDER', 'Spin at full yaw, read the Pinpoint'],
-            ['Zenith', 'robot.json shooter settleS', '0.25', 'PLACEHOLDER', 'Time from at-speed to first good shot'],
+            ['Zenith', 'robot-v2.json speeds and decels', '64.1/52.6/33.2/65.4', 'MEASURED', 'Copy again after a new Foresight run'],
+            ['Zenith', 'robot-v2.json accelInPerS2, settleS', '220, 0.4', 'CARRIED OVER (V1, CALIBRATED FROM SIM)', 'zenith calibrate on robot traces'],
+            ['Zenith', 'robot-v2.json maxAngularVelRadPerS', '5', 'PLACEHOLDER', 'Spin at full yaw, read the Pinpoint'],
+            ['Zenith', 'robot-v2.json shooter settleS', '0.25', 'PLACEHOLDER', 'Time from at-speed to first good shot'],
             ['Shooter', 'kP, kI, kD, kF, kS (' + M + ')', '0.001, 0.0005, 0, 1, 0', 'PLACEHOLDER', 'Shooter Tuner'],
             ['Shooter', 'ffReferenceMaxTicksPerSec', '2800', 'SPEC (no load)', 'Shooter Tuner'],
             ['Shooter', 'integralLimit, derivative/rpm/power alphas', '50, 0.9, 0.72, 0.5', 'PLACEHOLDER', 'Leave unless noisy'],
@@ -681,7 +685,7 @@ def build():
             ['Auto', 'ShootingPose tolerances, WAIT_FOR_POSE_S', '2 in, 3 deg, 1.0 s', 'SET BY HAND / PLACEHOLDER', 'Widen if real volleys get skipped'],
             ['Auto', 'COLLECT_NO_PROGRESS_S, FLOWER_BAR_SETTLE_S (' + M + ')', '0.5, 0.25', 'PLACEHOLDER', 'Film a collect and a volley'],
             ['Auto', 'SPIN_UP_TIMEOUT_S (BioHorsCommands), INTAKE_S_PER_PIECE (PollenEstimate)', '2.0, 0.35', 'PLACEHOLDER', 'Time a real spin-up and collect'],
-            ['Auto', 'DEFAULT_SPEED_FRACTION (BioHorsZenithRobot)', '0.8', 'PLACEHOLDER', 'Same as robot.json default speed'],
+            ['Auto', 'DEFAULT_SPEED_FRACTION (BioHorsV2ZenithRobot)', '0.8', 'PLACEHOLDER', 'Same as robot-v2.json default speed'],
             ['Aim', 'MAX_TURN_RATE_RAD_PER_S (AimController)', '5.0', 'PLACEHOLDER', 'Spin at full yaw, read the Pinpoint'],
             ['Drive', 'headingDeviationTolerance (pedro/Constants)', '3 deg', 'PLACEHOLDER', 'Keep unless volleys face off the cell'],
             ['Sim', 'ShotModel ball speed / rim speed (test side; the 75 deg angle is from CAD)', '0.8 in the match', 'WHAT-IF', 'Film a shot (5d)'],
@@ -702,12 +706,12 @@ def build():
               code('python docs/packet/make_zip.py      # writes build/BioHORS_team_packet.zip'),
               table([['Folder in the zip', 'What', 'Use it to'],
                      ['BioHORS_Team_Packet.pdf', 'This packet', 'Read'],
-                     ['logs/*.rlog', 'Every sim run: two-tip-red / two-tip-blue (Zenith autos), two-tip-red-physics / '
-                      'two-tip-blue-physics (real ball physics), state-machine-red / blue, physics-tip-demo(-blue), mechanisms-demo, teleop-aim, ...',
+                     ['logs/*.rlog', 'Every sim run: v2-zenith-one-tip-red / blue (the V2 Zenith auto), and, only from runs before PR #95 (their tests are disabled now), two-tip-red / blue(-physics) (the V1 Zenith route) '
+                      'and state-machine-red / blue; physics-tip-demo(-blue), mechanisms-demo, teleop-aim, ...',
                       'Drag onto AdvantageScope (Section 2, step 5)'],
                      ['logs/*.trace.json', 'Per-step timing traces of the Zenith auto', 'npx zenith sim / calibrate'],
                      ['videos/*.mp4', 'Screen recordings of the auto in AdvantageScope', 'Show the team'],
-                     ['autos/', 'robot.json, waypoints.json, two-tip.auto.json, two-tip-blue.auto.json, the field file, zenith.json',
+                     ['autos/', 'robot-v2.json, v2-one-tip(-blue).auto.json, robot.json and v1/two-tip(-blue).auto.json (V1, sim only), waypoints.json, the field file, zenith.json',
                       'Open in the Zenith app; the source of the route'],
                      ['advantagescope/', 'Robot_BioHORS model + config, the hive asset tools', 'Install the 3D assets'],
                      ['docs/', 'TUNING.md (the long tuning brief), ROBOT_CAD.md, two-tip.png', 'Detail behind Sections 4-5'],
@@ -719,10 +723,10 @@ def build():
                       'the tests and look in ' + mono('TeamCode/build/sim/') + '.'),
               P('<b>Which test writes which log</b>', 'h2'),
               table([['Log', 'Test', 'What it proves'],
-                     ['two-tip-red / blue', 'ZenithAutoMatchTest', '12 scored, 2 tips, no contact, under 30 s, both alliances'],
-                     ['two-tip-red / blue-physics', 'ZenithAutoMatchTest (physics)', 'The same with real ball flight and landing'],
-                     ['(no log)', 'BlueAutoMirrorTest', 'The BLUE Zenith file is the mirror of the RED one'],
-                     ['state-machine-red / blue', 'StateMachineAutoMatchTest', 'The hand-written auto does the same'],
+                     ['v2-zenith-one-tip-red / blue', 'V2ZenithAutoMatchTest', 'The deployed V2 Zenith auto: 4 launched, 1 tip, parked, no contact, both alliances'],
+                     ['two-tip-red / blue(-physics)', 'ZenithAutoMatchTest (V1, disabled since PR #95)', 'Not written any more; the V1 route\'s 12 scored, 2 tips, from before then'],
+                     ['(no log)', 'BlueAutoMirrorTest', 'Each BLUE Zenith file (V1 two-tip, V2 one-tip) is the mirror of the RED one'],
+                     ['state-machine-red / blue', 'StateMachineAutoMatchTest (disabled since PR #95)', 'Not written any more; the hand-written auto did the same'],
                      ['physics-tip-demo', 'PhysicsTipDemoTest', 'The hive tips when the balls land, not before'],
                      ['mechanisms-demo', 'MechanismsDemoTest', 'Intake spins, flower bar moves'],
                      ['teleop-aim', 'MainHorsTeleOpSimTest', 'Teleop aim turns the chassis onto the hive']],

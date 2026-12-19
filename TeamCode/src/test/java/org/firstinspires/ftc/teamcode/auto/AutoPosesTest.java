@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * The hand-written state machine follows the route tuned in Zenith: every point in
- * {@link AutoPoses} equals the one in autos/waypoints.json or autos/two-tip.auto.json, and the
+ * {@link AutoPoses} equals the one in autos/waypoints.json or autos/v1/two-tip.auto.json, and the
  * headings TwoTipStateMachineAuto uses equal the draft's. Change the draft first (and re-validate it
  * in Zenith), then copy the number over.
  */
@@ -180,7 +180,7 @@ class AutoPosesTest {
 
     private static Map<String, Json> steps() throws IOException {
         Map<String, Json> steps = new LinkedHashMap<>();
-        collect(read("autos/two-tip.auto.json").get("steps"), steps);
+        collect(read("autos/v1/two-tip.auto.json").get("steps"), steps);
         return steps;
     }
 
