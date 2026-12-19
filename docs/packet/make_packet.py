@@ -726,7 +726,7 @@ def build():
                      ['v2-zenith-one-tip-red / blue', 'V2ZenithAutoMatchTest', 'The deployed V2 Zenith auto: 4 launched, 1 tip, parked, no contact, both alliances'],
                      ['two-tip-red / blue(-physics)', 'ZenithAutoMatchTest (V1, disabled since PR #95)', 'Not written any more; the V1 route\'s 12 scored, 2 tips, from before then'],
                      ['(no log)', 'BlueAutoMirrorTest', 'Each BLUE Zenith file (V1 two-tip, V2 one-tip) is the mirror of the RED one'],
-                     ['state-machine-red / blue', 'StateMachineAutoMatchTest', 'The hand-written auto does the same'],
+                     ['state-machine-red / blue', 'StateMachineAutoMatchTest (disabled since PR #95)', 'Not written any more; the hand-written auto did the same'],
                      ['physics-tip-demo', 'PhysicsTipDemoTest', 'The hive tips when the balls land, not before'],
                      ['mechanisms-demo', 'MechanismsDemoTest', 'Intake spins, flower bar moves'],
                      ['teleop-aim', 'MainHorsTeleOpSimTest', 'Teleop aim turns the chassis onto the hive']],
