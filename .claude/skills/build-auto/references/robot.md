@@ -25,14 +25,14 @@ model. Do not plan a real-field auto around them as if they were real (see `docs
   and the SolversLib runtime (`zenith/BioHorsZenithRobot`, `ZenithSubsystems`, `PollenEstimate`,
   and `BioHorsCommands` / `ScoreCommand`, whose verb names and volley timing the V2 runtime still
   shares) stay for the V1 sim tests (`ZenithAutoMatchTest`,
-  `StateMachineAutoMatchTest`, `AutoPosesTest`); no OpMode runs them, and deploy no longer refreshes
+  `StateMachineAutoMatchTest`; `AutoPosesTest` reads `autos/v1` itself); no OpMode runs them, and deploy no longer refreshes
   them.
 - A new Zenith auto for this robot: plan against `robot-v2.json`, put it in `autos/`, mirror it for
   BLUE, `zenith validate`, `zenith deploy`, `zenith codegen <auto>`, and run it in a test like
   `V2ZenithAutoMatchTest`.
 
 Everything below this section describes the **V1** robot (the headless-match section near the end
-covers both).
+covers both, its last paragraph V1 only).
 
 ## Intake archetype
 
@@ -100,9 +100,11 @@ npx zenith sim v2-one-tip --json     # same run through zenith.json's sim comman
 V2 (what runs on the robot): `BioHorsV2Sim` (fake hardware and physics), `BiobuzzMatch` (pollen,
 flowers, hive cells, tips, launch legality, contact, strafing), `SimV2ZenithAuto` (the deployed Ivy
 auto with Zenith's trace) and `V2ZenithAutoMatchTest` (RED and BLUE, 30 s stop, launches, tips, park,
-no contact, a timed-out leg holding where it gave up). It covers step 12 only in part: one run per
-alliance, with no repeat RED run compared log for log, no strafing check and no belief-against-truth
-check (the trace records both poses). No turret-limit check either: the one-tip aims straight ahead;
+no contact, a timed-out leg holding where it gave up). It covers step 12 only in part: RED runs twice and
+must match, but by a summary line (pose to 0.1 in, counts, done time, contacts), not log for log; there
+is no strafing check and no belief-against-truth check (the trace records both poses). Its checks are
+for `v2-one-tip` only: a new V2 auto needs its own test like it (`zenith sim <auto>` only checks that
+the named auto finishes and writes its trace). No turret-limit check either: the one-tip aims straight ahead;
 `V2AutoMatchTest` checks the limit on the hand-written two-tip.
 
 V1 (retired routes in `autos/v1`, SolversLib runtime, sim only): `BioHorsSim`, `TracedZenithAuto` and
