@@ -461,7 +461,7 @@ def build():
                     [0.04, 0.15, 0.25, 0.30, 0.26], c4),
               Spacer(1, 8),
               Callout('warn', '<b>Keep Zenith in step.</b> After Foresight, copy the same top speeds and decelerations into '
-                      + f('autos/robot.json') + ' (<i>kinematics</i>: maxForwardVelInPerS, maxStrafeVelInPerS, '
+                      + f('autos/robot-v2.json') + ' (the V2 robot the Zenith auto reads; ' + mono('robot.json') + ' is V1\'s) (<i>kinematics</i>: maxForwardVelInPerS, maxStrafeVelInPerS, '
                       'forwardDecelInPerS2, strafeDecelInPerS2) and change their provenance to CALIBRATED FROM ROBOT. '
                       'Zenith\'s time estimate uses them, and the sim drive model reads them too.'),
               Callout('tip', 'Also copy the Pinpoint pod offsets into the sim, ' + mono('X/Y_POD_OFFSET_IN') + ' in '
@@ -628,7 +628,7 @@ def build():
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/subsystems/DriveController.java')],
                      ['Intake power', mono('INTAKE_POWER') + ' 1.0, ' + mono('OUTTAKE_POWER') + ' -1.0',
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/subsystems/IntakeController.java')],
-                     ['Zenith\'s idea of the robot', 'speeds, accel, settle times, footprint, mouth', f('autos/robot.json')]],
+                     ['Zenith\'s idea of the robot', 'speeds, accel, settle times, footprint, mouth', f('autos/robot-v2.json')]],
                     [0.24, 0.40, 0.36], c7),
               Spacer(1, 8),
               P('<b>Every time you change a value</b>', 'h2'),
@@ -658,10 +658,10 @@ def build():
             ['Drive', 'coast / brake kV, heading P', '0.02 / 0.05, 3.0', 'SET FROM SIM', 'Foresight Tuner'],
             ['Drive', 'heading / linear / quadratic brake coefficients', 'example', 'PLACEHOLDER', 'Foresight Tuner'],
             ['Drive', 'translational P (fwd, strafe)', '0.12/0.04, 0.15/0.06', 'SET FROM SIM', 'Tests: 48 in line within 0.5 in'],
-            ['Zenith', 'robot.json speeds and decels', '60/50/60/50', 'SET FROM SIM', 'Copy from Foresight'],
-            ['Zenith', 'robot.json accelInPerS2, settleS', '220, 0.4', 'CALIBRATED FROM SIM', 'zenith calibrate on robot traces'],
-            ['Zenith', 'robot.json maxAngularVelRadPerS', '5', 'PLACEHOLDER', 'Spin at full yaw, read the Pinpoint'],
-            ['Zenith', 'robot.json shooter settleS', '0.25', 'PLACEHOLDER', 'Time from at-speed to first good shot'],
+            ['Zenith', 'robot-v2.json speeds and decels', '64.1/52.6/33.2/65.4', 'MEASURED', 'Copy again after a new Foresight run'],
+            ['Zenith', 'robot-v2.json accelInPerS2, settleS', '220, 0.4', 'CARRIED OVER (V1, CALIBRATED FROM SIM)', 'zenith calibrate on robot traces'],
+            ['Zenith', 'robot-v2.json maxAngularVelRadPerS', '5', 'PLACEHOLDER', 'Spin at full yaw, read the Pinpoint'],
+            ['Zenith', 'robot-v2.json shooter settleS', '0.25', 'PLACEHOLDER', 'Time from at-speed to first good shot'],
             ['Shooter', 'kP, kI, kD, kF, kS (' + M + ')', '0.001, 0.0005, 0, 1, 0', 'PLACEHOLDER', 'Shooter Tuner'],
             ['Shooter', 'ffReferenceMaxTicksPerSec', '2800', 'SPEC (no load)', 'Shooter Tuner'],
             ['Shooter', 'integralLimit, derivative/rpm/power alphas', '50, 0.9, 0.72, 0.5', 'PLACEHOLDER', 'Leave unless noisy'],
