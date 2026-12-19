@@ -97,7 +97,7 @@
   "commands": [
     {
       "name": "intakeOn",
-      "summary": "V2: runs the intake (stages 1-2) and the transfer inward and keeps them running.",
+      "summary": "V2: runs the intake (stages 1-2) and the transfer inward and keeps them running. NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "estimateS": "0",
       "requires": [
         "intake",
@@ -107,7 +107,7 @@
     },
     {
       "name": "intakeOff",
-      "summary": "V2: stops the intake and the transfer.",
+      "summary": "V2: stops the intake and the transfer. NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "estimateS": "0",
       "requires": [
         "intake",
@@ -117,7 +117,7 @@
     },
     {
       "name": "spinUp",
-      "summary": "V2: brings the one pollen shooter to V2Constants.AUTO_SHOOTER_RPM; ends once it is at speed (or after ScoreCommand.SPINUP_TIMEOUT_S, 2 s, PLACEHOLDER).",
+      "summary": "V2: brings the one pollen shooter to V2Constants.AUTO_SHOOTER_RPM; ends once it is at speed (or after ScoreCommand.SPINUP_TIMEOUT_S, 2 s, PLACEHOLDER). NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "estimateS": "1.0",
       "requires": [
         "shooter"
@@ -126,7 +126,7 @@
     },
     {
       "name": "score",
-      "summary": "V2: commands/AutoVolley with V2Commands.turretAim on the alliance's up hive cell alongside it (AutoVolley itself does not aim): the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts. The robot stands still while it runs.",
+      "summary": "V2: commands/AutoVolley with V2Commands.turretAim on the alliance's up hive cell alongside it (AutoVolley itself does not aim): the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts. The robot stands still while it runs. NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "params": {
         "count": {
           "type": "integer",
@@ -150,7 +150,7 @@
     },
     {
       "name": "flowerBarDown",
-      "summary": "V2: puts the flower bar down (V2Constants.FLOWER_BAR_DOWN) to collect from a flower. The robot is at its longest.",
+      "summary": "V2: puts the flower bar down (V2Constants.FLOWER_BAR_DOWN) to collect from a flower. The robot is at its longest. NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "estimateS": "0",
       "requires": [
         "flowerBar"
@@ -159,7 +159,7 @@
     },
     {
       "name": "flowerBarStow",
-      "summary": "V2: folds the flower bar all the way back (V2Constants.FLOWER_BAR_STOWED). The robot is at its shortest.",
+      "summary": "V2: folds the flower bar all the way back (V2Constants.FLOWER_BAR_STOWED). The robot is at its shortest. NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "estimateS": "0",
       "requires": [
         "flowerBar"
@@ -170,16 +170,16 @@
   "conditions": [
     {
       "name": "holdingPiece",
-      "summary": "V2: at least one pollen is aboard, from the transfer's encoder (TransferBallSensor)."
+      "summary": "V2: at least one pollen is aboard, from the transfer's encoder (TransferBallSensor). NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md)."
     },
     {
       "name": "hopperFull",
-      "summary": "V2: the robot holds 4 pollen, from the intake's current (IntakeCurrentSensor: FULL above thresholdAmps(), the midpoint of V2Constants.INTAKE_EMPTY_AMPS and INTAKE_FULL_AMPS, both CALIBRATED FROM ROBOT).",
+      "summary": "V2: the robot holds 4 pollen, from the intake's current (IntakeCurrentSensor: FULL above thresholdAmps(), the midpoint of V2Constants.INTAKE_EMPTY_AMPS and INTAKE_FULL_AMPS, both CALIBRATED FROM ROBOT). NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "ledger": "full"
     },
     {
       "name": "hopperEmpty",
-      "summary": "V2: the robot holds no pollen (TransferBallSensor).",
+      "summary": "V2: the robot holds no pollen (TransferBallSensor). NOT WIRED YET: the Zenith runtime (zenith/BioHorsZenithRobot) still runs V1's commands on V1 hardware (build-auto robot.md).",
       "ledger": "empty"
     }
   ]
