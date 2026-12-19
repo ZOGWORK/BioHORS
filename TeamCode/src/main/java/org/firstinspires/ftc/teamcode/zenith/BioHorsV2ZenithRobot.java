@@ -127,7 +127,7 @@ public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volle
                 .setDone(leg::done)
                 .setEnd(condition -> {
                     leg.end(condition);
-                    if (started[0] && condition == EndCondition.INTERRUPTED) follower.hold(follower.pose());   // not SUSPENDED, as Zenith's FollowPath
+                    if (started[0] && condition == EndCondition.INTERRUPTED) follower.hold(follower.pose());   // a suspended leg is left to resume
                     started[0] = false;
                 });
     }
