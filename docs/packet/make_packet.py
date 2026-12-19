@@ -571,10 +571,10 @@ def build():
                       'you measured and when). Easiest in the Zenith desktop app: ' + mono('npx zenith open') + ', drag the '
                       'point, save. Or edit the JSON by hand.', f('autos/waypoints.json')],
                      ['2', 'Check it: no wall, hive or flower in the way, and it fits in 30 s.',
-                      mono('npx zenith validate') + '<br/>' + mono('npx zenith estimate autos/v1/two-tip.auto.json')],
+                      mono('npx zenith validate autos/v1/two-tip.auto.json') + '<br/>' + mono('npx zenith estimate autos/v1/two-tip.auto.json')],
                      ['3', 'Write the BLUE file again (Zenith\'s mirror of the RED one) and copy both into '
                       + mono('TeamCode/src/main/assets/autos') + ', where the V1 sim tests read them. The V1 route has no '
-                      'OpMode any more, so there is no codegen; deploy copies only ' + mono('waypoints.json') + ' and the V2 files. '
+                      'OpMode any more, so there is no codegen; deploy copies only ' + mono('waypoints.json') + ', the field file and the V2 files. '
                       'BlueAutoMirrorTest fails if you skip this.',
                       mono('node tools/mirror_auto.mjs v1/two-tip') + '<br/>' + mono('npx zenith deploy') + '<br/>'
                       + mono('Copy-Item autos\\v1\\two-tip*.auto.json TeamCode\\src\\main\\assets\\autos\\')],
