@@ -3,16 +3,17 @@
 // (biobuzz.field.json: pointSymmetry). Waypoint references are written out as the mirrored numbers,
 // and field ids (hiveRedUpCell, gardenRed2, ...) are swapped with the season's mirrorId hook.
 //
-// Usage, from the repo root:  node tools/mirror_auto.mjs [two-tip]
+// Usage, from the repo root:  node tools/mirror_auto.mjs [v2-one-tip]
 // Writes autos/<name>-blue.auto.json. Re-run it after every change to the RED auto or waypoints.json;
-// ZenithAutoMatchTest fails if the BLUE file is not the mirror of the RED one.
+// BlueAutoMirrorTest fails if the BLUE file is not the mirror of the RED one. The V1 routes in
+// autos/v1/ are retired and no longer mirrored here.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { execSync } from "node:child_process";
 
-const name = process.argv[2] ?? "two-tip";
+const name = process.argv[2] ?? "v2-one-tip";
 
 // Where zenith-core is: ZENITH_NODE_MODULES if set, else this repo's node_modules (after `npm install`,
 // which pins the CLI in package.json), else npx's cache (`npx zenith ...` without an install).
