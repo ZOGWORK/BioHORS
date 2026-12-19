@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.zenith;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.behaviors.EndCondition;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -58,7 +59,7 @@ public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volle
     private int intoUpCell;     // pollen fed into the up cell since it came up
     private int upCellNectar;   // nectar staged in it
     private int launched;       // pollen fed this auto
-    private AutoVolley volley;  // the latest volley (the lights follow it)
+    private AutoVolley volley;  // the volley running or last run (the lights follow it)
 
     @Override
     public void init(AutoFromFile opMode) {
@@ -106,11 +107,25 @@ public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volle
         return V2Paths.capped(foresight, path, speedFraction);
     }
 
-    /** A Zenith path step is one {@link DriveLeg}, capped at the step's speed. Requires the follower
-     *  (the default {@code drive()}). */
+    /** A Zenith path step is one {@link DriveLeg}, capped at the step's speed (no early braking: the
+     *  park legs' PARK_DECEL_CONSTRAINT is V2Paths.parkLeg's own). Requires the follower (the default
+     *  {@code drive()}). A step that starts from "current" is built by Zenith's DeferredPath from the
+     *  pose when the step starts, so the path given here already starts where the robot is. */
     @Override
     public Command followPath(Path path, double speedFraction) {
-        return DriveLeg.follow(follower, () -> atSpeed(path, speedFraction));
+        DriveLeg leg = DriveLeg.follow(follower, () -> atSpeed(path, speedFraction));
+        // A step's timeoutS (Zenith's RobotTimeout races the step) or a cancel ends the leg INTERRUPTED,
+        // which DriveLeg leaves to its caller: hold where the robot is, as Zenith's own FollowPath does,
+        // so the follower stops chasing the path once the routine has moved on.
+        return Command.build()
+                .requiring(leg.requirements())
+                .setStart(leg::start)
+                .setExecute(leg::execute)
+                .setDone(leg::done)
+                .setEnd(condition -> {
+                    leg.end(condition);
+                    if (condition != EndCondition.NATURALLY) follower.hold(follower.pose());
+                });
     }
 
     @Override
