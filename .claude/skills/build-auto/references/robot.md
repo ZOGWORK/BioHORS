@@ -12,8 +12,8 @@ model. Do not plan a real-field auto around them as if they were real (see `docs
   tests read.
 - `two-tip` and `two-tip-blue` are V1 routes. They pin **`autos/robot.json` (V1)** in their own
   `"robot"` override, and the V1 sim tests read the assets' `robot.json`, which deploy no longer
-  refreshes. Against V2 they fail `START_ILLEGAL`: the V2 frame is narrower, so the start corner is
-  0.79 in off the wall.
+  refreshes. Against V2 they fail `START_ILLEGAL`: the V2 back plate is 7.02 in behind the drive centre
+  (V1: 7.8), so from the V1 start the robot is 0.79 in off the south wall.
 - The Zenith runtime (`zenith/BioHorsZenithRobot`) still builds the V1 hardware (`BioHorsRobot`), so
   no Zenith auto runs on the V2 robot yet. The V2 robot's autos are the hand-written
   `auto/TwoTipV2Auto`, `OneTipV2Auto` and `CornerParkV2Auto`.
