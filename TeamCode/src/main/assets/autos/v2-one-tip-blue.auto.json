@@ -42,7 +42,7 @@
       "id": "intakeOffForPark",
       "kind": "command",
       "name": "intakeOff",
-      "notes": "Before the park leg, as OneTipV2Auto's parkOutputs(): intake and transfer off (AutoVolley leaves them collecting when it ends)."
+      "notes": "Before the park leg: intake and transfer off (AutoVolley leaves them collecting when it ends), the part of OneTipV2Auto's parkOutputs() this route copies. Unlike it, the turret keeps its volley angle and the shooter stays on until the OpMode stops."
     },
     {
       "id": "toPark",
