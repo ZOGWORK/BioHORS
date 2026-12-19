@@ -49,8 +49,26 @@ class BlueAutoMirrorTest {
             List<String> bad = new ArrayList<>();
             compare(red, blue, waypoints, "", "", bad);
             assertTrue(bad.isEmpty(), dir + "/" + auto + ": the BLUE auto is not the mirror of the RED one; re-run "
-                    + "`node tools/mirror_auto.mjs` and `npx zenith deploy`:\n  " + String.join("\n  ", bad));
+                    + "`node tools/mirror_auto.mjs " + (pair[0].equals("autos") ? "" : pair[0].substring(6) + "/") + auto
+                    + "` and copy it to the assets (`npx zenith deploy` for autos/):\n  " + String.join("\n  ", bad));
         }
+    }
+
+    /** The deployed copy is the source file (line endings aside): the sim tests read the copy. */
+    @Test
+    void theDeployedCopyIsTheSourceFile() throws IOException {
+        File root = projectRoot();
+        for (String[] pair : PAIRS) for (String name : new String[] {pair[2], pair[2] + "-blue"}) {
+            String src = text(new File(root, pair[0] + "/" + name + ".auto.json"));
+            String dep = text(new File(root, pair[1] + "/" + name + ".auto.json"));
+            assertEquals(src, dep, pair[1] + "/" + name + ".auto.json is not a copy of " + pair[0] + "/" + name
+                    + ".auto.json; copy it again (`npx zenith deploy` does it for autos/)");
+        }
+    }
+
+    private static String text(File f) throws IOException {
+        return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
     }
 
     private static void compare(Json r, Json b, Json waypoints, String key, String at, List<String> bad) {
