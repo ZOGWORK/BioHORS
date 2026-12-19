@@ -219,8 +219,9 @@ Pinpoint pose (after setting the start pose), and replace the number and its pro
 file's foot is solid, so Zenith (and the sim) stop the bar 0.5 in short. On a real field, drive in
 until the bar seats and move both pickups to that pose.
 
-**Done when** each is measured, the auto re-validates with 0 errors, and the V1 files are copied into the assets again
-(`zenith deploy` no longer copies `autos/v1` or `robot.json`).
+**Done when** each is measured, the auto re-validates with 0 errors, and `zenith deploy` has been re-run (it copies
+`waypoints.json`), the V1 BLUE file re-mirrored (`node tools/mirror_auto.mjs v1/two-tip`), and the V1 files copied
+into the assets by hand (deploy no longer copies `autos/v1` or `robot.json`).
 
 ## 8. Aim system (teleop)
 
