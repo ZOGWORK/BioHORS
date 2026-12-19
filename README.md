@@ -143,7 +143,7 @@ target cell, aiming on/off, heading error and pose.
 Zenith autos are planned with [Zenith](https://zenith.horizon36596.org) against `autos/robot-v2.json`
 and played on the V2 robot by Zenith's Ivy runtime through `zenith/BioHorsV2ZenithRobot` (the V2
 hardware) and the verbs in `zenith/V2ZenithCommands`, thin wrappers around the shared V2 commands
-(`commands/V2Commands`, `AutoVolley`, `DriveLeg`). The one so far is `autos/v2-one-tip.auto.json`:
+(`commands/V2Commands`, `AutoVolley`); path steps run as `DriveLeg`s. The one so far is `autos/v2-one-tip.auto.json`:
 `OneTipV2Auto`'s start, its 4 preloads into the kick-off cell (**tip 1**), and its park leg, without
 `OneTipV2Auto`'s park reserve, stuck retry or early braking. `V2ZenithAutoMatchTest` plays it as a
 physics match, RED and BLUE.
