@@ -48,7 +48,7 @@
     },
     "accelInPerS2": {
       "value": 220,
-      "provenance": "CALIBRATED FROM SIM 2026-10-27 (57 steps)"
+      "provenance": "CARRIED OVER from V1: CALIBRATED FROM SIM 2026-10-27 (57 steps) on the V1 model; not yet calibrated for V2"
     },
     "maxAngularVelRadPerS": {
       "value": 5,
@@ -60,7 +60,7 @@
     },
     "settleS": {
       "value": 0.4,
-      "provenance": "CALIBRATED FROM SIM 2026-10-27 (57 steps)"
+      "provenance": "CARRIED OVER from V1: CALIBRATED FROM SIM 2026-10-27 (57 steps) on the V1 model; not yet calibrated for V2"
     },
     "follower": {
       "library": "pedro",
@@ -126,7 +126,7 @@
     },
     {
       "name": "score",
-      "summary": "V2, as commands/AutoVolley: the turret aims at the alliance's up hive cell, the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts. The robot stands still while it runs.",
+      "summary": "V2: commands/AutoVolley with V2Commands.turretAim on the alliance's up hive cell alongside it (AutoVolley itself does not aim): the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts. The robot stands still while it runs.",
       "params": {
         "count": {
           "type": "integer",
@@ -174,7 +174,7 @@
     },
     {
       "name": "hopperFull",
-      "summary": "V2: the robot holds 4 pollen, from the intake's current (IntakeCurrentSensor, FULL at V2Constants.INTAKE_FULL_AMPS, CALIBRATED FROM ROBOT).",
+      "summary": "V2: the robot holds 4 pollen, from the intake's current (IntakeCurrentSensor: FULL above thresholdAmps(), the midpoint of V2Constants.INTAKE_EMPTY_AMPS and INTAKE_FULL_AMPS, both CALIBRATED FROM ROBOT).",
       "ledger": "full"
     },
     {
