@@ -92,14 +92,18 @@ Everything below this section describes the **V1** robot.
 ## The headless match (step 12)
 
 ```
-./gradlew :TeamCode:testDebugUnitTest --tests "*ZenithAutoMatchTest*"
-npx zenith sim two-tip --json        # same run through zenith.json's sim command
+./gradlew :TeamCode:testDebugUnitTest --tests "*V2ZenithAutoMatchTest*"
+npx zenith sim v2-one-tip --json     # same run through zenith.json's sim command
 ```
 
-`TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/`: `BioHorsSim` (fake hardware and
-physics), `BiobuzzMatch` (pollen, flowers, hive cells, tips, launch legality, contact, strafing),
-`TracedZenithAuto` (the deployed auto with Zenith's trace) and `ZenithAutoMatchTest` (RED twice with
-identical logs, BLUE once, 30 s stop, AUTO-only score). RLOGs and traces go to `TeamCode/build/sim/`.
+V2 (what runs on the robot): `BioHorsV2Sim` (fake hardware and physics), `BiobuzzMatch` (pollen,
+flowers, hive cells, tips, launch legality, contact, strafing), `SimV2ZenithAuto` (the deployed Ivy
+auto with Zenith's trace) and `V2ZenithAutoMatchTest` (RED and BLUE, 30 s stop, launches, tips, park,
+turret limit, a timed-out leg holding where it gave up).
+
+V1 (retired routes in `autos/v1`, SolversLib runtime, sim only): `BioHorsSim`, `TracedZenithAuto` and
+`ZenithAutoMatchTest` (RED twice with identical logs, BLUE once, 30 s stop, AUTO-only score); run it
+with `--tests "*.ZenithAutoMatchTest*"`. RLOGs and traces go to `TeamCode/build/sim/`.
 
 The match's scoring is a RULE (from the cell's quarter, outboard, facing it within 15 deg). There is
 also a physics mode (`BiobuzzMatch.usePhysics()`): real balls from the CAD shooter exit
