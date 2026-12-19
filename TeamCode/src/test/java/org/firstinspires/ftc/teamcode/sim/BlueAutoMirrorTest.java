@@ -64,6 +64,14 @@ class BlueAutoMirrorTest {
             assertEquals(src, dep, pair[1] + "/" + name + ".auto.json is not a copy of " + pair[0] + "/" + name
                     + ".auto.json; copy it again (`npx zenith deploy` does it for autos/)");
         }
+        // The robot, waypoint and field files the sim tests read from the assets: deploy copies
+        // robot-v2.json, waypoints.json and the field; V1's robot.json is copied by hand.
+        String[][] files = {{"autos/robot-v2.json", "robot-v2.json"}, {"autos/robot.json", "robot.json"},
+                {"autos/waypoints.json", "waypoints.json"}, {"autos/field/biobuzz.field.json", "biobuzz.field.json"}};
+        for (String[] f : files) {
+            assertEquals(text(new File(root, f[0])), text(new File(root, "TeamCode/src/main/assets/autos/" + f[1])),
+                    "TeamCode/src/main/assets/autos/" + f[1] + " is not a copy of " + f[0] + "; copy it again");
+        }
     }
 
     private static String text(File f) throws IOException {
