@@ -43,7 +43,7 @@ import java.util.function.BooleanSupplier;
  */
 public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volleys {
 
-    /** Same as autos/robot-v2.json kinematics.defaultPathSpeedFraction. SET BY HAND. */
+    /** Same as autos/robot-v2.json kinematics.defaultPathSpeedFraction. PLACEHOLDER, CARRIED OVER from V1's BioHorsZenithRobot. */
     static final double DEFAULT_SPEED_FRACTION = 0.8;
 
     private BioHorsV2Robot robot;
