@@ -56,7 +56,7 @@
     },
     "defaultPathSpeedFraction": {
       "value": 0.8,
-      "provenance": "SET BY HAND: 80 percent of full speed on every path unless a step says otherwise (BioHorsZenithRobot.DEFAULT_SPEED_FRACTION)"
+      "provenance": "SET BY HAND: 80 percent of full speed on every path unless a step says otherwise (BioHorsV2ZenithRobot.DEFAULT_SPEED_FRACTION; V1's BioHorsZenithRobot has the same)"
     },
     "settleS": {
       "value": 0.4,
