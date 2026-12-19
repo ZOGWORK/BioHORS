@@ -31,7 +31,8 @@ model. Do not plan a real-field auto around them as if they were real (see `docs
   BLUE, `zenith validate`, `zenith deploy`, `zenith codegen <auto>`, and run it in a test like
   `V2ZenithAutoMatchTest`.
 
-Everything below this section describes the **V1** robot.
+Everything below this section describes the **V1** robot (the headless-match section near the end
+covers both).
 
 ## Intake archetype
 
@@ -105,8 +106,9 @@ check (the trace records both poses). No turret-limit check either: the one-tip 
 `V2AutoMatchTest` checks the limit on the hand-written two-tip.
 
 V1 (retired routes in `autos/v1`, SolversLib runtime, sim only): `BioHorsSim`, `TracedZenithAuto` and
-`ZenithAutoMatchTest` (RED twice with identical logs, BLUE once, 30 s stop, AUTO-only score); run it
-with `--tests "*.ZenithAutoMatchTest*"`. RLOGs and traces go to `TeamCode/build/sim/`.
+`ZenithAutoMatchTest`. Its match tests (RED twice with identical logs, BLUE once, 30 s stop, AUTO-only
+score) have been `@Disabled` since PR #95; only its Pinpoint-fault test runs
+(`--tests "*.ZenithAutoMatchTest*"`). RLOGs and traces go to `TeamCode/build/sim/`.
 
 The match's scoring is a RULE (from the cell's quarter, outboard, facing it within 15 deg). There is
 also a physics mode (`BiobuzzMatch.usePhysics()`): real balls from the CAD shooter exit
