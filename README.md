@@ -46,7 +46,7 @@ back to turret tracking; the left trigger outtakes again. Holding X still resets
 | OpMode | File | What it does |
 |---|---|---|
 | MainHORS TeleOp | `teamcode/teleop/MainHorsTeleOp.java` | The teleop: MainHORS controls plus odometry aim (see below) |
-| Two tip | `teamcode/zenith/generated/TwoTipAuto.java` (generated) | The 2-tip pollen auto, played from `autos/two-tip.auto.json` by Zenith (see below) |
+| V2 One Tip (Zenith) | `teamcode/zenith/generated/V2OneTipAuto.java` (generated; `V2OneTipBlueAuto` for BLUE) | The V2 one-tip, played from `autos/v2-one-tip.auto.json` by Zenith on Ivy (see below) |
 | Choose Alliance | `teamcode/opmodes/ChooseAlliance.java` | Run before the auto: dpad left = RED, dpad right = BLUE |
 | Shooter Tuner | `teamcode/tuning/ShooterTuner.java` | Measures each shooter's feedforward (power sweep) and P (search), prints PIDF to paste into `MechanismConstants`. Robot on blocks, no pollen |
 | Tuning (Quickstart) | `teamcode/pedro/Tuning.java` + `procedures/` | PedroPathing tuners, including the Pinpoint Tuner |
@@ -135,27 +135,26 @@ bearing rate keeps the aim on target while strafing. If the Pinpoint is not READ
 back to manual turn and telemetry shows `POSE INVALID`. Telemetry always shows the alliance,
 target cell, aiming on/off, heading error and pose.
 
-## The 2-tip auto (Zenith)
+## Zenith autos (V2, on Ivy)
 
-`autos/two-tip.auto.json`, planned with [Zenith](https://zenith.horizon36596.org) and played on the
-robot by Zenith's runtime through the Pedro v3 follower and the named commands in
-`zenith/BioHorsCommands.java`. Pollen only, 12 pollen in 3 volleys of 4 (RED described):
+Zenith autos are planned with [Zenith](https://zenith.horizon36596.org) against `autos/robot-v2.json`
+and played on the V2 robot by Zenith's Ivy runtime through `zenith/BioHorsV2ZenithRobot` (the V2
+hardware) and the verbs in `zenith/V2ZenithCommands`, thin wrappers around the shared V2 commands
+(`commands/V2Commands`, `AutoVolley`, `DriveLeg`). The one so far is `autos/v2-one-tip.auto.json`:
+`OneTipV2Auto`'s start, its 4 preloads into the kick-off cell (**tip 1**), and its park leg, without
+`OneTipV2Auto`'s park reserve, stuck retry or early braking. `V2ZenithAutoMatchTest` plays it as a
+physics match, RED and BLUE.
 
-1. Score the 4 preload from `scoreSouth` into the up cell, on the 3 staged nectar: **tip 1**.
-2. Go round the west of the hive frame to flower1 (north wall), take its 4 with the flower bar down,
-   score them from `scoreNorth`.
-3. Sweep the RED garden row along the south wall (bar stowed), drive back and score from
-   `scoreNorth`: **tip 2**. Park.
+**One OpMode per alliance: pick the one for your side.** "V2 One Tip (Zenith)" runs
+`autos/v2-one-tip.auto.json` (RED); its BLUE OpMode runs `autos/v2-one-tip-blue.auto.json`, Zenith's
+mirror of the RED file (BIOBUZZ is point-symmetric), written by `node tools/mirror_auto.mjs v2-one-tip`.
+The Zenith autos ignore **Choose Alliance**. When the auto stops, its alliance and pose go to the
+TeleOp. After any change to a RED auto, re-run the mirror, then `npx zenith deploy` and
+`npx zenith codegen <auto>` for both.
 
-![The two-tip auto, RED](docs/two-tip.png) ![The two-tip auto, BLUE](docs/two-tip-blue.png)
-
-**One OpMode per alliance: pick the one for your side.** "Two tip" runs `autos/two-tip.auto.json`
-(RED); "Two tip (BLUE)" runs `autos/two-tip-blue.auto.json`, Zenith's mirror of the RED file
-(BIOBUZZ is point-symmetric), written by `node tools/mirror_auto.mjs`. The Zenith autos ignore
-**Choose Alliance** (it is still used by the state-machine auto and by the teleop when no auto ran).
-When the auto stops, its alliance and pose go to the teleop's aim. After any change to the RED auto
-or `autos/waypoints.json`, re-run `node tools/mirror_auto.mjs`, then `npx zenith deploy` and
-`npx zenith codegen two-tip-blue`; `BlueAutoMirrorTest` fails until you do.
+The V1 2-tip Zenith route (`autos/v1/two-tip(-blue).auto.json`, SolversLib runtime
+`zenith/BioHorsZenithRobot`) is retired from the robot; it still runs in the V1 sim
+(`ZenithAutoMatchTest`).
 
 Editing it: `npm install` (pins the Zenith CLI and MCP in `package.json`), then use the Zenith MCP
 server (`.mcp.json`) or `npx zenith validate|estimate|render|deploy|sim ... --json`. The
@@ -171,10 +170,11 @@ laptop against fake hardware, in `TeamCode/src/test/java/org/firstinspires/ftc/t
 - `BioHorsSim`: this robot's fake devices and physics (drive, Pinpoint, shooters, gates, intake).
 - `MainHorsTeleOpSimTest`: the teleop (drive, slow mode, aim, goal switch, aim while strafing,
   Pinpoint-fault fallback, BLUE, shooters, gates, intake, determinism).
-- `ZenithAutoMatchTest` + `BiobuzzMatch` + `TracedZenithAuto`: the deployed auto as a BIOBUZZ match,
-  stopped at 30 s like the field: RED twice (identical logs) and BLUE once. It checks 16 pollen and
-  2 tips in AUTO, every step in order, no structure contact, strafing under 20 % of the driving,
-  and the robot's belief against the sim's truth. `npx zenith sim two-tip` runs the same test.
+- `V2ZenithAutoMatchTest` + `SimV2ZenithAuto`: the deployed V2 Zenith auto (`v2-one-tip`) through
+  Zenith's Ivy runtime as a physics match, RED and BLUE, and a cut-timeout leg that must hold where
+  it gave up. `npx zenith sim v2-one-tip` runs it and reads its trace.
+- `ZenithAutoMatchTest` + `BiobuzzMatch` + `TracedZenithAuto`: the retired V1 Zenith route
+  (`autos/v1/`) on the V1 sim, kept as it was.
 - `LiveDriveTest`: the live-controller session's plumbing (`LiveDrive`, `LiveDriveSession`, below)
   with scripted input: input reaches the teleop, a recorded session replays to the same log.
 
