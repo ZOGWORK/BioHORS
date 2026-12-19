@@ -316,7 +316,7 @@ def build():
     # ---- 1 status
     story += [bar(1), Spacer(1, 10),
               P('The Zenith OpModes now run the V2 one-tip auto on Ivy; the V1 Zenith two-tip route is retired to '
-                + mono('autos/v1') + ' and runs only in the V1 sim tests. <b>Pick the auto for '
+                + mono('autos/v1') + ' (its sim match tests have been disabled since PR #95). <b>Pick the auto for '
                 'your alliance</b>: the Zenith auto has one OpMode per alliance; the state-machine auto uses the '
                 '<b>Choose Alliance</b> OpMode (run it before INIT; RED if never set).'),
               table([['OpMode name', 'What it is', 'File'],
@@ -334,7 +334,7 @@ def build():
                       f('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/teleop/MainHorsTeleOp.java')]],
                     [0.27, 0.43, 0.30], SECTION_COLOURS[0]),
               Spacer(1, 8),
-              P('<b>The V1 two-tip route</b> (retired: the state-machine auto and the V1 sim tests still run it; RED, BLUE is the point mirror). Start on the south wall with 4 pollen, score them '
+              P('<b>The V1 two-tip route</b> (retired; RED, BLUE is the point mirror; its match tests and the state-machine auto\'s have been disabled since PR #95, so the numbers below are from before then). Start on the south wall with 4 pollen, score them '
                 'from <i>scoreSouth</i>, drive north and take pollen from the flower with the bar down, score from '
                 '<i>scoreNorth</i>, come back down and sweep the garden row along the south wall with the bar stowed, '
                 'drive back round the hive and score the third volley from <i>scoreNorth</i>, then run west along the north wall and slide south into the park spot by the loading zone, the intake facing the field: where the teleop starts. In the sim it scores <b>12 of 12</b> pollen and tips the hive <b>twice</b>, '
@@ -706,8 +706,8 @@ def build():
               code('python docs/packet/make_zip.py      # writes build/BioHORS_team_packet.zip'),
               table([['Folder in the zip', 'What', 'Use it to'],
                      ['BioHORS_Team_Packet.pdf', 'This packet', 'Read'],
-                     ['logs/*.rlog', 'Every sim run: v2-zenith-one-tip-red / blue (the V2 Zenith auto), two-tip-red / two-tip-blue (the V1 Zenith route), two-tip-red-physics / '
-                      'two-tip-blue-physics (real ball physics), state-machine-red / blue, physics-tip-demo(-blue), mechanisms-demo, teleop-aim, ...',
+                     ['logs/*.rlog', 'Every sim run: v2-zenith-one-tip-red / blue (the V2 Zenith auto), and, only from runs before PR #95 (their tests are disabled now), two-tip-red / blue(-physics) (the V1 Zenith route) '
+                      'and state-machine-red / blue; physics-tip-demo(-blue), mechanisms-demo, teleop-aim, ...',
                       'Drag onto AdvantageScope (Section 2, step 5)'],
                      ['logs/*.trace.json', 'Per-step timing traces of the Zenith auto', 'npx zenith sim / calibrate'],
                      ['videos/*.mp4', 'Screen recordings of the auto in AdvantageScope', 'Show the team'],
@@ -724,8 +724,7 @@ def build():
               P('<b>Which test writes which log</b>', 'h2'),
               table([['Log', 'Test', 'What it proves'],
                      ['v2-zenith-one-tip-red / blue', 'V2ZenithAutoMatchTest', 'The deployed V2 Zenith auto: 4 launched, 1 tip, parked, no contact, both alliances'],
-                     ['two-tip-red / blue', 'ZenithAutoMatchTest (V1)', '12 scored, 2 tips, no contact, under 30 s, both alliances'],
-                     ['two-tip-red / blue-physics', 'ZenithAutoMatchTest (physics)', 'The same with real ball flight and landing'],
+                     ['two-tip-red / blue(-physics)', 'ZenithAutoMatchTest (V1, disabled since PR #95)', 'Not written any more; the V1 route\'s 12 scored, 2 tips, from before then'],
                      ['(no log)', 'BlueAutoMirrorTest', 'Each BLUE Zenith file (V1 two-tip, V2 one-tip) is the mirror of the RED one'],
                      ['state-machine-red / blue', 'StateMachineAutoMatchTest', 'The hand-written auto does the same'],
                      ['physics-tip-demo', 'PhysicsTipDemoTest', 'The hive tips when the balls land, not before'],
