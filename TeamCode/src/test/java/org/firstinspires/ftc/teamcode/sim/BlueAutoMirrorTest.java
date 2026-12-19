@@ -25,7 +25,11 @@ import java.util.Set;
  */
 class BlueAutoMirrorTest {
 
-    private static final String AUTO = "two-tip";
+    /** {source folder, deployed folder, RED auto}: the retired V1 route and the deployed V2 auto. */
+    private static final String[][] PAIRS = {
+            {"autos/v1", "TeamCode/src/main/assets/autos", "two-tip"},
+            {"autos", "TeamCode/src/main/assets/autos", "v2-one-tip"},
+    };
     /** Differ only at the top: the file's own name, title and description. */
     private static final Set<String> TOP_TEXT = Set.of("name", "title", "description", "$schema", "authors", "created");
     /** Free text anywhere; step ids and command names are compared like everything else. */
@@ -35,15 +39,16 @@ class BlueAutoMirrorTest {
     @Test
     void theBlueAutoIsTheMirrorOfTheRedOne() throws IOException {
         File root = projectRoot();
-        for (String dir : new String[] {"autos/v1", "TeamCode/src/main/assets/autos"}) {
-            Json red = read(new File(root, dir + "/" + AUTO + ".auto.json"));
-            Json blue = read(new File(root, dir + "/" + AUTO + "-blue.auto.json"));
+        for (String[] pair : PAIRS) for (String dir : new String[] {pair[0], pair[1]}) {
+            String auto = pair[2];
+            Json red = read(new File(root, dir + "/" + auto + ".auto.json"));
+            Json blue = read(new File(root, dir + "/" + auto + "-blue.auto.json"));
             Json waypoints = read(new File(root, "autos/waypoints.json")).get("waypoints");
             assertEquals("RED", red.str("alliance"));
             assertEquals("BLUE", blue.str("alliance"));
             List<String> bad = new ArrayList<>();
             compare(red, blue, waypoints, "", "", bad);
-            assertTrue(bad.isEmpty(), dir + ": the BLUE auto is not the mirror of the RED one; re-run "
+            assertTrue(bad.isEmpty(), dir + "/" + auto + ": the BLUE auto is not the mirror of the RED one; re-run "
                     + "`node tools/mirror_auto.mjs` and `npx zenith deploy`:\n  " + String.join("\n  ", bad));
         }
     }
