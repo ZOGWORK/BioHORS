@@ -56,7 +56,7 @@
     },
     "defaultPathSpeedFraction": {
       "value": 0.8,
-      "provenance": "SET BY HAND: 80 percent of full speed on every path unless a step says otherwise (BioHorsV2ZenithRobot.DEFAULT_SPEED_FRACTION; V1's BioHorsZenithRobot has the same)"
+      "provenance": "PLACEHOLDER, CARRIED OVER from V1's BioHorsZenithRobot: 80 percent of full speed on every path unless a step says otherwise (BioHorsV2ZenithRobot.DEFAULT_SPEED_FRACTION)"
     },
     "settleS": {
       "value": 0.4,
@@ -126,7 +126,7 @@
     },
     {
       "name": "score",
-      "summary": "V2: commands/AutoVolley with V2Commands.turretAim on the alliance's up hive cell alongside it (AutoVolley itself does not aim): the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts. The robot stands still while it runs. Runs as zenith/V2ZenithCommands.",
+      "summary": "V2: commands/AutoVolley with V2Commands.turretAim on the alliance's up hive cell alongside it (AutoVolley itself does not aim): the gate opens and the intake and transfer feed at V2Constants.INTAKE_FEED_POWER / TRANSFER_FEED_POWER (1.0) for count x ScoreCommand.FEED_S_PER_PIECE (0.4 s, PLACEHOLDER) + FEED_EXTRA_S (0.2 s, PLACEHOLDER), with the volley boost on the shooter; then the gate shuts, and the intake and transfer are left collecting (follow it with intakeOff to stop them). The robot stands still while it runs. Runs as zenith/V2ZenithCommands.",
       "params": {
         "count": {
           "type": "integer",
