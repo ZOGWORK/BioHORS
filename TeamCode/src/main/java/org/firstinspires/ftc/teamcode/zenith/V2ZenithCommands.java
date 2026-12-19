@@ -28,7 +28,7 @@ import java.util.function.BooleanSupplier;
  *   flowerBarStow command    the flower bar stowed                 V2Commands.flowerBar
  *   holdingPiece  condition  pollen aboard (TransferBallSensor)
  *   hopperFull    condition  4 aboard (IntakeCurrentSensor)
- *   hopperEmpty   condition  none aboard (TransferBallSensor)
+ *   hopperEmpty   condition  known empty (TransferBallSensor reads empty; false until it knows)
  */
 public final class V2ZenithCommands {
 
@@ -67,7 +67,8 @@ public final class V2ZenithCommands {
 
         NamedCommands.registerCondition(BioHorsCommands.HOLDING_PIECE, robot.pollenAboard::anyAboard);
         NamedCommands.registerCondition(BioHorsCommands.HOPPER_FULL, robot.intakeFull::isFull);
-        NamedCommands.registerCondition(BioHorsCommands.HOPPER_EMPTY, () -> !robot.pollenAboard.anyAboard());
+        // Known empty only: the sensor reads nothing (null) until the transfer has run, and the preloads are aboard.
+        NamedCommands.registerCondition(BioHorsCommands.HOPPER_EMPTY, () -> Boolean.FALSE.equals(robot.pollenAboard.loaded()));
     }
 
     /**
