@@ -2,7 +2,7 @@
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/link.json",
   "formatVersion": 1,
   "autosDir": "autos",
-  "robot": "autos/robot.json",
+  "robot": "autos/robot-v2.json",
   "field": "autos/field/biobuzz.field.json",
   "waypoints": "autos/waypoints.json",
   "deploy": {
