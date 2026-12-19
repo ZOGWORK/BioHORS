@@ -17,7 +17,7 @@
     "dir": "TeamCode/src/main/java"
   },
   "sim": {
-    "command": "./gradlew :TeamCode:testDebugUnitTest --tests \"*V2ZenithAutoMatchTest*\" -Dzenith.auto={auto}",
+    "command": "./gradlew :TeamCode:testDebugUnitTest --tests \"*V2ZenithAutoMatchTest.theAutoZenithSim*\" -Dzenith.auto={auto}",
     "trace": "TeamCode/build/sim/{auto}.trace.json"
   }
 }
