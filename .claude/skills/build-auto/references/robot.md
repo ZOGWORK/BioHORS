@@ -94,7 +94,7 @@ covers both, its last paragraph V1 only).
 
 ```
 ./gradlew :TeamCode:testDebugUnitTest --tests "*V2ZenithAutoMatchTest*"
-npx zenith sim v2-one-tip --json     # same run through zenith.json's sim command
+npx zenith sim v2-one-tip --json     # zenith.json's sim command: only the named-auto test (finishes, trace)
 ```
 
 V2 (what runs on the robot): `BioHorsV2Sim` (fake hardware and physics), `BiobuzzMatch` (pollen,
@@ -102,7 +102,8 @@ flowers, hive cells, tips, launch legality, contact, strafing), `SimV2ZenithAuto
 auto with Zenith's trace) and `V2ZenithAutoMatchTest` (RED and BLUE, 30 s stop, launches, tips, park,
 no contact, a timed-out leg holding where it gave up). For step 12, RED runs twice and the decoded
 logs must match, and the follower's pose at the stop must agree with the sim's truth within 1 in. There
-is no strafing check: the park leg is `OneTipV2Auto`'s, 98 % sideways. Its checks are
+is no strafing check: the park leg is `OneTipV2Auto`'s, 98 % sideways by `zenith validate`'s
+STRAFE_FRACTION. Its checks are
 for `v2-one-tip` only: a new V2 auto needs its own test like it (`zenith sim <auto>` only checks that
 the named auto finishes and writes its trace). No turret-limit check either: the one-tip aims straight ahead;
 `V2AutoMatchTest` checks the limit on the hand-written two-tip.
