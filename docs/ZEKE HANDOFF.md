@@ -286,7 +286,7 @@ Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 - Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-11: kP 0.010865, kI 0, kD 0.000602, 1889.1 ticks/s at 12 V; Photo 2 paste-ready block; kP 0.02 and kF 1.0 SET BY HAND, the team 2026-12-12 (the Panels-tuned 0.03 is above the autotune's Ku 0.0291 and rang in sim: watch for ringing), target 3150 rpm SET BY HAND, the team 2026-12-12), re-tune with "V2 AutoTune Shooter".
 - Drive limits: `pedro/Constants` (`MAX_FORWARD_IN_PER_S` etc., MEASURED by the Pedro Foresight tuner).
 - Volley timing: `zenith/ScoreCommand` (`FEED_S_PER_PIECE` 0.4, `FEED_EXTRA_S` 0.2, `SPINUP_TIMEOUT_S` 2.0, all
-  PLACEHOLDER), shared by the V1 Zenith autos and the V2 auto.
+  PLACEHOLDER), shared by the V1 Zenith autos, the V2 auto and the V2 Zenith autos.
 - Open measurements (PLACEHOLDER / NEEDS MEASUREMENT): ball ground speed (`BALL_GROUND_SPEED_IN_PER_S` = 0 turns
   shoot-on-the-move lead off), volley feed cadence, the sim's ball grip, turret gear teeth now MEASURED (the team, 2026-12-12: two 80 T servo gears drive one 20 T pinion; the 25 T helical is on the pinion's hex shaft).
   `docs/TUNING.md` has the procedures.
