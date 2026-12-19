@@ -170,7 +170,7 @@
   "conditions": [
     {
       "name": "holdingPiece",
-      "summary": "V2: at least one pollen is aboard, from the transfer's encoder (TransferBallSensor). Runs as zenith/V2ZenithCommands."
+      "summary": "V2: at least one pollen is aboard, from the transfer's encoder (TransferBallSensor; false until the transfer has run and it knows, so false at PLAY with the preloads aboard). Runs as zenith/V2ZenithCommands."
     },
     {
       "name": "hopperFull",
