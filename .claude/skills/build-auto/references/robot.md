@@ -99,7 +99,10 @@ npx zenith sim v2-one-tip --json     # same run through zenith.json's sim comman
 V2 (what runs on the robot): `BioHorsV2Sim` (fake hardware and physics), `BiobuzzMatch` (pollen,
 flowers, hive cells, tips, launch legality, contact, strafing), `SimV2ZenithAuto` (the deployed Ivy
 auto with Zenith's trace) and `V2ZenithAutoMatchTest` (RED and BLUE, 30 s stop, launches, tips, park,
-turret limit, a timed-out leg holding where it gave up).
+no contact, a timed-out leg holding where it gave up). It covers step 12 only in part: one run per
+alliance, with no repeat RED run compared log for log, no strafing check and no belief-against-truth
+check (the trace records both poses). No turret-limit check either: the one-tip aims straight ahead;
+`V2AutoMatchTest` checks the limit on the hand-written two-tip.
 
 V1 (retired routes in `autos/v1`, SolversLib runtime, sim only): `BioHorsSim`, `TracedZenithAuto` and
 `ZenithAutoMatchTest` (RED twice with identical logs, BLUE once, 30 s stop, AUTO-only score); run it
