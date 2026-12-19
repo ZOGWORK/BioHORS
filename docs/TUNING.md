@@ -36,21 +36,22 @@ with `autos/` or `TeamCode/src/test/`.
 
 ## 2. Pedro drivetrain (Foresight)
 
-All in `pedro/Constants.java`, all `SET FROM SIM` today. Run **Tuning OpMode -> Foresight Tuner**
+All in `pedro/Constants.java`; the top speeds and decelerations are MEASURED (Foresight on V2, 2026-12-12),
+check each other field's label there. Run **Tuning OpMode -> Foresight Tuner**
 (it prints every field below), paste its output, and keep `autos/robot-v2.json` `kinematics` equal
 (the V2 robot file the Zenith auto reads; V2's are MEASURED already, 2026-12-12; `autos/robot.json` is V1's).
 
 | Item | Current | Done when |
 |---|---|---|
-| Max forward / strafe velocity | 60 / 50 in/s | Tuner values in Constants **and** `robot.json` `maxForwardVelInPerS` / `maxStrafeVelInPerS` |
-| Natural forward / strafe deceleration | 60 / 50 in/s^2 | Tuner values in both files (`forwardDecelInPerS2` / `strafeDecelInPerS2`) |
+| Max forward / strafe velocity | 64.07 / 52.62 in/s (MEASURED) | Tuner values in Constants **and** `robot-v2.json` `maxForwardVelInPerS` / `maxStrafeVelInPerS` |
+| Natural forward / strafe deceleration | 33.15 / 65.42 in/s^2 (MEASURED) | Tuner values in both files (`forwardDecelInPerS2` / `strafeDecelInPerS2`) |
 | Forward / strafe translational P (primary, secondary) | 0.12 / 0.04, 0.15 / 0.06 | A 48 in line ends within 0.5 in |
 | Heading P | 3.0 | A 90 deg turn on the spot settles within 2 deg, no oscillation |
 | Coast / brake kV | 0.02 / 0.05 | Tuner values |
 | Brake coefficients (linear, quadratic, heading) | example values | Tuner values |
 | Heading deviation tolerance | 3 deg | Keep 3 deg unless volleys start facing off the cell |
-| `robot.json` `accelInPerS2` | 220 (CALIBRATED FROM SIM) | Re-run `npx zenith calibrate --write` on **robot** traces, not sim traces |
-| `robot.json` `maxAngularVelRadPerS` | 5 | Spin in place at full yaw, read the Pinpoint |
+| `robot-v2.json` `accelInPerS2` | 220 (CARRIED OVER from V1, CALIBRATED FROM SIM there) | Re-run `npx zenith calibrate --write` on **robot** traces, not sim traces |
+| `robot-v2.json` `maxAngularVelRadPerS` | 5 (PLACEHOLDER) | Spin in place at full yaw, read the Pinpoint |
 
 ## 3. Shooters (use the Shooter Tuner OpMode)
 
