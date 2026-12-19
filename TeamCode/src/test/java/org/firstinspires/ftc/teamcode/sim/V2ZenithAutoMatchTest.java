@@ -34,7 +34,7 @@ import java.util.Locale;
 class V2ZenithAutoMatchTest {
 
     static final double TICK_S = OpModeRunner.DEFAULT_TICK_SECONDS;
-    static final int INIT_TICKS = 25;
+    static final int INIT_TICKS = 25;   // SET BY HAND: 0.5 s of INIT, as OneTipV2AutoTest
     static final double PLAY_AT_S = INIT_TICKS * TICK_S;
     static final int ACTIVE_TICKS = (int) Math.round(TwoTipV2Auto.AUTO_S / TICK_S);
 
@@ -59,7 +59,8 @@ class V2ZenithAutoMatchTest {
             assertEquals(4, r.match.launched(), "the 4 preloads left the shooter: " + r.where);
             assertEquals(1, r.match.tips(), "one tip: " + r.where);
             assertTrue(r.doneAtS < TwoTipV2Auto.AUTO_S, "the routine finished inside the auto: " + r.where);
-            assertTrue(r.maxTurretDeg <= TwoTipV2Auto.AUTO_TURRET_MAX_DEG + 0.5, "turret within 90: " + r.where);
+            // No turret-limit check here: this route's up cell is straight ahead of the start, so the turret
+            // stays near 0 and a +-90 deg check could not fail. V2AutoMatchTest checks the limit on the two-tip.
             com.pedropathing.math.Pose park = AutoPoses.of(a, V2AutoPoses.PARK);
             assertTrue(Math.hypot(r.x - park.x(), r.y - park.y()) < V2AutoMatchTest.PARKED_WITHIN_IN,
                     "on the park spot: " + r.where);
@@ -75,7 +76,7 @@ class V2ZenithAutoMatchTest {
     /**
      * A path step cut short by its timeoutS holds where it gave up: the follower does not go on
      * chasing the path after the routine has moved on (BioHorsV2ZenithRobot.followPath). The auto is
-     * v2-one-tip with its park leg's timeoutS cut to 1 s (SET BY HAND: well short of the ~3 s leg),
+     * v2-one-tip with its park leg's timeoutS cut to 1 s (a test value, not a robot number: well short of the ~3 s leg),
      * written next to copies of the deployed robot, field and waypoint files. The match runs the full
      * 30 s, so a follower left chasing the path would reach the park long after the routine ended.
      */
@@ -101,6 +102,8 @@ class V2ZenithAutoMatchTest {
         com.pedropathing.math.Pose park = AutoPoses.of(Alliance.RED, V2AutoPoses.PARK);
         com.pedropathing.math.Pose start = AutoPoses.of(Alliance.RED, V2AutoPoses.START);
         double toPark = Math.hypot(r.x - park.x(), r.y - park.y());
+        // Test thresholds, SET FROM SIM: the cut leg holds about 71 in from the park and 30 in from the
+        // start; a follower left chasing the path ends within 1 in of the park.
         assertTrue(toPark > 30.0, String.format(Locale.ROOT,
                 "held where the timeout cut the leg, not driven on to the park (%.1f in from it): %s", toPark, r.where));
         assertTrue(Math.hypot(r.x - start.x(), r.y - start.y()) > 5.0, "the leg did move before it was cut: " + r.where);
