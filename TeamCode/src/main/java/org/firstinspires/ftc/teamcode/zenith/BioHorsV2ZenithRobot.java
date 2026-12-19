@@ -171,6 +171,8 @@ public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volle
         opMode.telemetry.addData("Turret", "%.1f deg", robot.turret.commandDeg());
         opMode.telemetry.addData("Up cell", "%s (%d in)", upCell, intoUpCell);
         if (volley != null && volley.skipped()) opMode.telemetry.addData("Volley", "not ready in time, skipped");
+        // Zenith's AutoFromFile sends telemetry only in INIT; in PLAY the robot does, every loop, as OneTipV2Auto.
+        opMode.telemetry.update();
 
         double dt = logLoop.seconds();
         logLoop.reset();
