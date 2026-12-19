@@ -56,7 +56,8 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
                retired V1 runtime for the V1 sim tests; ScoreCommand holds the volley timing both use
 TeamCode/src/test/java/org/firstinspires/ftc/teamcode/
   sim/         BioHorsV2Sim (V2 fake hardware + physics), BiobuzzMatch / BiobuzzHive / BiobuzzPhysicsWorld
-               (the game), V2AutoMatchTest, V2TeleOpSimTest, V2HoodSweepTest, SystemsCheckSimTest, V1 tests
+               (the game), V2AutoMatchTest, V2ZenithAutoMatchTest / SimV2ZenithAuto (the Zenith autos on V2),
+               V2TeleOpSimTest, V2HoodSweepTest, SystemsCheckSimTest, V1 tests
   <package>/   unit tests next to what they test (auto/V2AutoPosesTest, subsystems/TurretControllerTest, ...)
 docs/          TUNING.md, ROBOT_CAD.md, LIVE_DRIVE.md, team packet
 advantagescope/Robot_BioHORS_V2   the 3D robot model for AdvantageScope (built from the CAD STEP)
