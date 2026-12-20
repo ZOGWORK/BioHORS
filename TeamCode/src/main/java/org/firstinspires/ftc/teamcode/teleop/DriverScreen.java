@@ -1,0 +1,142 @@
+package org.firstinspires.ftc.teamcode.teleop;
+
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.aim.PoseSanity;
+import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.firstinspires.ftc.teamcode.utilities.Edge;
+import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
+import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
+import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
+
+import java.util.Locale;
+
+/**
+ * V2TeleOp's Driver Station screen (the team, 2026-12-17: "very crowded"): Shot, Pollen, Shooter,
+ * Distance, Turret and only the problems; gamepad1's back shows the calibration details. Rebuilt
+ * every V2TeleOp.TELEMETRY_PERIOD_S, not every loop: the Driver Station only shows a new screen
+ * every 250 ms, so building one every loop costs loop time for nothing. Everything is in the log.
+ */
+final class DriverScreen {
+    private final Telemetry telemetry;
+    private final BioHorsV2Robot robot;
+    private final V2TeleOpCommands cmds;
+    private final PoseSanity poseSanity;
+    private final MainHorsTeleOp.LoopTimes loopTimes;
+    private final LowBatteryWarning battery;
+    private final Edge back;
+    private boolean showDetails = false;
+    private final ElapsedTime sinceScreen = new ElapsedTime();
+
+    DriverScreen(Telemetry telemetry, BioHorsV2Robot robot, V2TeleOpCommands cmds, PoseSanity poseSanity,
+                 MainHorsTeleOp.LoopTimes loopTimes, LowBatteryWarning battery, boolean backAtPlay) {
+        this.telemetry = telemetry;
+        this.robot = robot;
+        this.cmds = cmds;
+        this.poseSanity = poseSanity;
+        this.loopTimes = loopTimes;
+        this.battery = battery;
+        this.back = new Edge(backAtPlay);
+    }
+
+    /** Once a loop: back toggles the details; the screen is rebuilt when it is due. */
+    void update(boolean backNow, TeleopFrame f) {
+        if (back.rose(backNow)) showDetails = !showDetails;
+        if (sinceScreen.seconds() < V2TeleOp.TELEMETRY_PERIOD_S - 1e-9) return;
+        sinceScreen.reset();
+        VolleySequence volley = cmds.volleySequence;
+
+        if (cmds.manual) {
+            telemetry.addLine("========  MANUAL (turret locked forward)  ========");
+            telemetry.addLine(!f.leftTriggerHeld ? "  hold left trigger: the chassis faces the cell; double-tap X: turret mode"
+                    : f.poseOk ? "  auto-aim: turning to the cell"
+                    : "  auto-aim off: bad pose (" + poseProblem(f.poseUsable) + "), aim by hand");
+        }
+        telemetry.addData("Shot", shotLine(f));
+
+        Boolean aboard = robot.pollenAboard.loaded();
+        telemetry.addData("Pollen", "%s%s", robot.intakeFull.isFull() ? "FULL (4)"
+                : aboard == null ? "not known yet (run the intake)" : aboard ? "some aboard" : "none",
+                f.probing ? ", checking" : "");
+        telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
+        // For the team's distance -> rpm table: from the turret pivot to the target cell's aim point.
+        telemetry.addData("Distance", Double.isNaN(f.distanceIn) ? "no pose"
+                : String.format(Locale.ROOT, "%.1f in (%s %s)", f.distanceIn, f.alliance, f.cell));
+        telemetry.addData("Turret", "%+.0f deg%s", robot.turret.estimatedAngleDeg(),
+                f.nudgeDeg == 0.0 ? "" : String.format(Locale.ROOT, "  (nudged %+.0f)", f.nudgeDeg));
+        String gate = f.firing ? "OPEN (Y volley)"
+                : f.bGateOpen ? (f.shooterFault ? "OPEN (B, shooter fault ignored)" : "OPEN (B)")
+                : f.shooterFault && (f.gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
+                : volley.running() ? "Y volley: spinning up" : "closed";
+        if (V2Constants.HOOD_ENABLED) {      // a fitted hood is the driver's to move
+            telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
+                    "%.2f (dpad up = higher, X = back down)", cmds.hoodPos));
+        }
+        // Problems show on the driver's screen whatever the view.
+        if (showDetails || !gate.equals("closed")) telemetry.addData("Gate", gate);
+        if (robot.flowerBar == null) telemetry.addData("Flower bar", "MISSING: " + robot.flowerBarMissing);
+        if (!showDetails && !RlogTelemetry.isRunning() && RlogTelemetry.lastError() != null) {   // details shows its own Log line
+            telemetry.addData("Log", "OFF: " + RlogTelemetry.lastError());
+        }
+
+        if (showDetails) {
+            details(f);
+        } else {
+            telemetry.addLine("(back: details)");
+        }
+        telemetry.update();
+    }
+
+    /** The Shot line: why it can or cannot shoot, then the endgame, bar, loop and battery notes. */
+    private String shotLine(TeleopFrame f) {
+        String shot = f.shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
+                : cmds.shooterOff ? "shooter OFF (dpad down to turn it on)"
+                : cmds.manual ? (f.ready ? "READY (manual: aim by chassis)" : f.fullSpeed ? "spinning up (manual)" : "idle (manual)")
+                : !f.poseOk ? (f.turretPoseOk ? "POSE SUSPECT: turret still aiming from it, no READY ("
+                        : "POSE INVALID: turret holding (") + poseProblem(f.poseUsable) + ")"
+                : !f.reachable ? "OUT OF TURRET RANGE: turn the robot"
+                : f.ready ? "READY" : f.fullSpeed ? "spinning up / turning" : "idle (no pollen)";
+        if (f.leftS <= EndgameAlerts.ENDGAME_S) {
+            shot += String.format(Locale.ROOT, " | ENDGAME %.0f s", Math.max(0.0, Math.ceil(f.leftS)));
+        }
+        if (f.barDown) shot += " | BAR DOWN: slow";
+        if (loopTimes.hasSample() && loopTimes.averageMs() > MainHorsTeleOp.SLOW_LOOP_MS) {
+            shot += String.format(Locale.ROOT, " | SLOW LOOP %.0f ms", loopTimes.averageMs());
+        }
+        if (battery.low()) shot += String.format(Locale.ROOT, " | LOW BATTERY %.1f V", battery.volts());
+        return shot;
+    }
+
+    /** The calibration details, under gamepad1's back. */
+    private void details(TeleopFrame f) {
+        telemetry.addLine("---- details (back: hide) ----");
+        if (!V2Constants.HOOD_ENABLED) telemetry.addData("Hood", "off (removed, V2Constants.HOOD_ENABLED)");
+        if (robot.flowerBar != null) telemetry.addData("Flower bar", robot.flowerBar.position().name());
+        telemetry.addData("Intake amps", "%.2f (full at %.2f)", robot.intakeFull.amps(),
+                IntakeCurrentSensor.thresholdAmps());
+        telemetry.addData("Transfer speed", "%.2f of empty (loaded under %.2f)",
+                robot.pollenAboard.speedFraction(), V2Constants.TRANSFER_LOADED_SPEED_FRACTION);
+        telemetry.addData("Turret cmd", "%.1f deg (est %.1f)", robot.turret.commandDeg(),
+                robot.turret.estimatedAngleDeg());
+        telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f deg%s", f.pose.x(), f.pose.y(),
+                Math.toDegrees(f.pose.heading()), f.poseOk ? "" : "  INVALID");
+        telemetry.addData("Pinpoint", robot.pinpointStatusText());
+        telemetry.addData("Loop", loopTimes.hasSample()
+                ? String.format(Locale.ROOT, "%.0f ms (avg %.0f, max %.0f)", loopTimes.lastMs(),
+                        loopTimes.averageMs(), loopTimes.peakMs())
+                : "-- ms");
+        telemetry.addData("Log", RlogTelemetry.isRunning()
+                ? (RlogTelemetry.LIVE_SERVER ? "recording, live on port 5800" : "recording (live off)")
+                : RlogTelemetry.lastError() != null ? "OFF: " + RlogTelemetry.lastError() : "off");
+    }
+
+    /** Why the pose is not used, in words for the Shot line. */
+    private String poseProblem(boolean usable) {
+        if (!robot.pinpointReady()) return "Pinpoint " + robot.pinpointStatusText();
+        if (!usable) return "the pose is not a number";
+        return poseSanity.fault() + ": hold X at the reset spot";
+    }
+}
