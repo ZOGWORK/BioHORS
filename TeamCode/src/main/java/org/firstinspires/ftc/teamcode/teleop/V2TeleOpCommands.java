@@ -164,20 +164,4 @@ final class V2TeleOpCommands {
             gamepad2.rumble(120);
         });
     }
-
-    /** A button's press: down this loop and not last loop. Starts at the button's state when built,
-     *  so a button still held at PLAY is not a press. */
-    static final class Press {
-        private boolean last;
-
-        Press(boolean now) {
-            last = now;
-        }
-
-        boolean rose(boolean now) {
-            boolean rose = now && !last;
-            last = now;
-            return rose;
-        }
-    }
 }
