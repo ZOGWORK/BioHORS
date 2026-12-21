@@ -1311,6 +1311,30 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void aHeadingThatWobblesLoopToLoopDoesNotBreakTheHold() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // The same half-degree creep, plus a +-0.15 deg wobble every loop (a test input, not a
+        // measured Pinpoint figure). One loop's change, 0.3 deg in 0.02 s, reads as 15 deg/s: over the
+        // 5 deg/s turn rate, though the robot is not turning.
+        double[] wobble = {0.0};
+        IntConsumer creep = headingCreep(sim, 0.5);
+        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, tick -> {
+            creep.accept(tick);
+            if (tick >= 100 && tick < 300) {
+                double next = (tick % 2 == 0) ? 0.15 : -0.15;
+                sim.drivePlant.setPose(sim.drivePlant.getX(), sim.drivePlant.getY(),
+                        sim.drivePlant.getHeading() + Math.toRadians(next - wobble[0]));
+                wobble[0] = next;
+            }
+        });
+        double held = s.get(95).turretLeft();
+        for (int i = 95; i < 350; i++) {
+            assertEquals(held, s.get(i).turretLeft(), 1e-12, "the turret holds through the wobble, tick " + i);
+        }
+    }
+
+    @Test
     void aCreepPastTheHoldBandIsStillFollowed() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
