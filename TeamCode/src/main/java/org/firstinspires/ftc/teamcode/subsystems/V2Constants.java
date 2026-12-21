@@ -193,9 +193,9 @@ public final class V2Constants {
     public static boolean AUTO_VOLLEY_BOOST = true;
 
     // ===== Gate (one, in front of the shooter) =====
-    /** SET BY HAND (the team, 2026-12-06): B toggles the gate between closed 0 and open 0.7 (was 0.5,
-     *  2026-12-02). NEEDS MEASUREMENT on V2's gate. */
-    public static double GATE_OPEN = 0.7;
+    /** SET BY HAND (the team, 2026-12-21: open a very tiny bit more, 0.7 -> 0.72; 0.7 from 2026-12-06,
+     *  0.5 before 2026-12-02). Closed 0. NEEDS MEASUREMENT on V2's gate. */
+    public static double GATE_OPEN = 0.72;
     public static double GATE_CLOSED = 0.0;
     /** TEMPORARY (the team, 2026-12-06, for bench work with the shooter unplugged): true lets B
      *  still open and close the gate while the shooter's encoder is faulted (B moves the gate only;
@@ -246,10 +246,10 @@ public final class V2Constants {
 
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);
-     *  0.9 and 0.95 were tried). */
-    public static double TRANSFER_FEED_POWER = 1.0;
-    /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these)). Intaking stays at IntakeController.INTAKE_POWER. */
-    public static double INTAKE_FEED_POWER = 1.0;
+     *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21). */
+    public static double TRANSFER_FEED_POWER = 0.9;
+    /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-21: 0.9; 1.0 from 2026-12-13, tuned on the robot in Panels). Intaking stays at IntakeController.INTAKE_POWER. */
+    public static double INTAKE_FEED_POWER = 0.9;
     /** Transfer power while intaking but not firing, [0, 1]: pulls pollen up the stages so four
      *  stack against the closed gate. PLACEHOLDER: lower it if the pollen jam against the gate. */
     public static double TRANSFER_INTAKE_POWER = 1.0;
