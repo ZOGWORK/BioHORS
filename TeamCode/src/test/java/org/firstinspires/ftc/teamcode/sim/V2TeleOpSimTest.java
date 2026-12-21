@@ -1356,7 +1356,7 @@ class V2TeleOpSimTest {
                 "the turret tracks again: " + s.get(449).turretLeft());
     }
 
-    // ------------------------------------------------------------------ still-robot turret hold
+    // ------------------------------------------------------------------ no still-robot hold
 
     /** The turret's commanded angle from its left servo, degrees (+ = left). */
     private static double turretDeg(Sample t) {
@@ -1374,51 +1374,18 @@ class V2TeleOpSimTest {
         };
     }
 
+    /** The still-robot hold was removed (the team, 2026-12-20): with the robot still, the turret
+     *  follows even a half-degree heading change, every loop. */
     @Test
-    void withTheRobotStillTheTurretDoesNotCreepWithTheHeading() {
+    void withTheRobotStillTheTurretFollowsEvenASmallHeadingChange() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // Half a degree over 4 s (0.125 deg/s): a creeping estimate, not a turn.
+        // Half a degree over 4 s (0.125 deg/s): a hold of any size over 0.5 deg would keep the turret still.
         List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, headingCreep(sim, 0.5));
-        double held = s.get(95).turretLeft();
-        for (int i = 95; i < 350; i++) {
-            assertEquals(held, s.get(i).turretLeft(), 1e-12, "the turret holds still while the pose creeps, tick " + i);
-        }
-    }
-
-    @Test
-    void aHeadingThatWobblesLoopToLoopDoesNotBreakTheHold() {
-        BioHorsV2Sim sim = new BioHorsV2Sim();
-        startAt(sim, -40.0, -40.0, 0.0);
-        // The same half-degree creep, plus a +-0.15 deg wobble every loop (a test input, not a
-        // measured Pinpoint figure). One loop's change, 0.3 deg in 0.02 s, reads as 15 deg/s: over the
-        // 5 deg/s turn rate, though the robot is not turning.
-        double[] wobble = {0.0};
-        IntConsumer creep = headingCreep(sim, 0.5);
-        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, tick -> {
-            creep.accept(tick);
-            if (tick >= 100 && tick < 300) {
-                double next = (tick % 2 == 0) ? 0.15 : -0.15;
-                sim.drivePlant.setPose(sim.drivePlant.getX(), sim.drivePlant.getY(),
-                        sim.drivePlant.getHeading() + Math.toRadians(next - wobble[0]));
-                wobble[0] = next;
-            }
-        });
-        double held = s.get(95).turretLeft();
-        for (int i = 95; i < 350; i++) {
-            assertEquals(held, s.get(i).turretLeft(), 1e-12, "the turret holds through the wobble, tick " + i);
-        }
-    }
-
-    @Test
-    void aCreepPastTheHoldBandIsStillFollowed() {
-        BioHorsV2Sim sim = new BioHorsV2Sim();
-        startAt(sim, -40.0, -40.0, 0.0);
-        // Three degrees over 4 s (0.75 deg/s, still under the 5 deg/s turn rate): past the 1 deg band.
-        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, headingCreep(sim, 3.0));
         double moved = turretDeg(s.get(349)) - turretDeg(s.get(95));
-        assertTrue(moved < -2.0 && moved > -3.5,
-                "the turret follows a 3 deg heading change (to within the band): moved " + moved + " deg");
+        assertEquals(-0.5, moved, 0.1, "the turret follows a 0.5 deg heading change: moved " + moved + " deg");
+        assertTrue(turretDeg(s.get(200)) < turretDeg(s.get(95)) - 0.15,
+                "the turret is already following halfway through: " + turretDeg(s.get(200)));
     }
 
     // ------------------------------------------------------------------ aiming through a pose fault

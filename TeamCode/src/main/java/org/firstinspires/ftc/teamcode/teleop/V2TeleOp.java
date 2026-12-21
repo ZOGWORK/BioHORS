@@ -37,9 +37,7 @@ import java.util.List;
  *
  * Controls, gamepad1 (the driver):
  *   Left stick ............ drive (forward / strafe); right stick X turns
- *   (always) .............. the turret tracks our hive's cell on this half of the field. With the robot
- *                           still it keeps its aim until that moves more than
- *                           V2Constants.TURRET_HOLD_DEG, so it does not creep with the pose estimate.
+ *   (always) .............. the turret tracks our hive's cell on this half of the field, every loop.
  *   Right / left bumper ... nudge the turret's aim RIGHT / LEFT by TURRET_NUDGE_STEP_DEG a press, up
  *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
  *                           With no usable pose the turret holds its last aim and the bumpers

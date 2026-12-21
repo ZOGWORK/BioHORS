@@ -86,22 +86,6 @@ public final class V2Constants {
     public static double TURRET_MAX_DEG = 110.0;
     /** Within this many degrees of the command counts as on target. PLACEHOLDER. */
     public static double TURRET_ON_TARGET_DEG = 2.0;
-    /** Still-robot hold: while the robot moves slower than TURRET_HOLD_MAX_SPEED_IN_PER_S and turns
-     *  slower than TURRET_HOLD_MAX_TURN_DEG_PER_S, the teleop keeps the turret's last aim until the
-     *  aim it works out has moved more than TURRET_HOLD_DEG away from it. Stops the turret creeping
-     *  with the pose estimate when nothing is moving (the team, 2026-12-12: it very slightly drifted
-     *  with no heading change). SET BY HAND: under TURRET_ON_TARGET_DEG, and well above the creep. */
-    public static double TURRET_HOLD_DEG = 1.0;
-    /** SET BY HAND (see TURRET_HOLD_DEG): field speed, in/s, below which the robot counts as still. */
-    public static double TURRET_HOLD_MAX_SPEED_IN_PER_S = 1.0;
-    /** SET BY HAND (see TURRET_HOLD_DEG): turn rate, deg/s, below which the robot counts as still. */
-    public static double TURRET_HOLD_MAX_TURN_DEG_PER_S = 5.0;
-    /** The still-robot hold's turn rate is the heading change across at least this long, seconds,
-     *  not across one loop: at 50-100 Hz a 0.1 deg wobble in the pose estimate already reads as
-     *  over 5 deg/s, broke the hold, and let the turret follow the creep (the team, 2026-12-20: the
-     *  turret still drifted). SET BY HAND: long enough to average the wobble out, short enough that
-     *  a real turn is seen within a quarter of a second. */
-    public static double TURRET_HOLD_RATE_WINDOW_S = 0.25;
     /** True: on a PoseSanity fault (off the field, or a jump; latched until an X reset) the teleop's
      *  turret still aims at the cell from the current Pinpoint pose, as long as the Pinpoint is READY
      *  and the pose is a number. It holds only when there is no usable pose at all. The fault is
