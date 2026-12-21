@@ -56,7 +56,8 @@ import java.util.List;
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
- *   Left trigger (hold) ... outtake: intake and transfer both run out. In MANUAL: V1's chassis
+ *   Left trigger (hold) ... outtake, once held OUTTAKE_DELAY_S (2 s): intake and transfer both
+ *                           run out until it is let go. In MANUAL: V1's chassis
  *                           auto-aim instead (the robot turns to face our hive's cell, the driver
  *                           keeps the translation; nothing with a bad pose, then aim by hand).
  *   Dpad down ............. shooter OFF / back ON (either driver); OFF also cancels a volley.
@@ -79,7 +80,8 @@ import java.util.List;
  *                           left trigger outtakes again.
  *
  * Gamepad2 (the second driver), as V1's: B, Y, X, both bumpers, dpad down and right trigger do
- * what gamepad1's do. A (hold) is outtake. Left trigger: the flower bar is DOWN while it is pulled
+ * what gamepad1's do: the bumpers nudge the turret, X held resets, X double-tapped toggles MANUAL.
+ * Its A does nothing (it outtook until 2026-12-20; gamepad2 has no outtake). Left trigger: the flower bar is DOWN while it is pulled
  * and STOWED when let go. Its dpad up raises the hood; its sticks and dpad left / right do nothing. Either driver's last
  * move wins.
  *
@@ -154,6 +156,9 @@ public class V2TeleOp extends LinearOpMode {
     /** Two X presses this close together, seconds, toggle MANUAL mode. SET BY HAND (2026-12-12):
      *  short enough that the hold-X reset (MainHorsTeleOp.RESET_HOLD_S) is never mistaken for it. */
     public static double DOUBLE_TAP_S = 0.4;
+    /** Gamepad1's left trigger outtakes only once it has been held this long, seconds (so a brush of
+     *  the trigger does not throw pollen out). SET BY HAND (the team, 2026-12-20). */
+    public static double OUTTAKE_DELAY_S = 2.0;
     /** How often the Driver Station screen is rebuilt, seconds. PLACEHOLDER: the Driver Station shows
      *  a new screen every 250 ms (the SDK's default transmission interval), so 0.1 s loses nothing a
      *  driver can see; building it every loop only cost loop time. */
@@ -287,6 +292,8 @@ public class V2TeleOp extends LinearOpMode {
         Edge aBtn = new Edge(gamepad1.a);
         DriverScreen screen = new DriverScreen(telemetry, robot, cmds, poseSanity, loopTimes, battery, gamepad1.back);
         Edge gp2Bar = new Edge(gamepad2.left_trigger > TRIGGER);
+        Edge ltOuttakeBtn = new Edge(false);
+        double ltOuttakeSinceS = 0.0;
         TeleopFrame f = new TeleopFrame();
         f.alliance = alliance;
 
@@ -432,10 +439,13 @@ public class V2TeleOp extends LinearOpMode {
             boolean firing = volley.requestsGates() && !shooterFault;
             // B's gate stays shut on a shooter fault, unless the TEMPORARY override is on.
             boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
-            // In MANUAL gamepad1's left trigger aims the chassis instead; gamepad2's A still outtakes.
-            boolean outtaking = (gamepad1.left_trigger > TRIGGER && !cmds.manual) || gamepad2.a;
+            // Outtake: gamepad1's left trigger, once held OUTTAKE_DELAY_S. In MANUAL it aims the
+            // chassis instead. Gamepad2 has no outtake (its A did, until 2026-12-20).
+            boolean ltOuttakeHeld = gamepad1.left_trigger > TRIGGER && !cmds.manual;
+            if (ltOuttakeBtn.rose(ltOuttakeHeld)) ltOuttakeSinceS = sincePlay.seconds();
+            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= OUTTAKE_DELAY_S;
             boolean intaking = gamepad1.right_trigger > TRIGGER || gamepad2.right_trigger > TRIGGER;
-            if (outtaking || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
+            if (ltOuttakeHeld || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
             boolean probing = !probeDone;
             f.gateToggledOpen = gateToggledOpen;
             f.firing = firing;
