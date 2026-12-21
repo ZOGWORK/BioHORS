@@ -214,6 +214,22 @@ class V2TeleOpSimTest {
         assertLightChain(s.get(firstBlue + 100), BLUE, "still blue when the turret is aiming again");
     }
 
+    @Test
+    void holdingGamepad2sXResetsLikeGamepad1s() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Gamepad2's X held 0.8 s from tick 50; gamepad1 does nothing.
+        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase == OpModePhase.ACTIVE) g2.x = tick >= 50 && tick < 90;
+        }, null);
+        int firstBlue = -1;
+        for (int i = 0; i < s.size() && firstBlue < 0; i++) if (s.get(i).light() == BLUE) firstBlue = i;
+        assertTrue(firstBlue >= 74 && firstBlue <= 78, "gamepad2's held X resets after 0.5 s, at tick " + firstBlue);
+        for (int i = firstBlue; i < firstBlue + 40; i++) {
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "turret centred by the reset, tick " + i);
+        }
+    }
+
     /** Blue wins (the team, 2026-12-12): an X reset during a shooter fault shows blue for the hold, then red. */
     @Test
     void anXResetDuringAShooterFaultShowsBlueThenRedAgain() {
@@ -516,6 +532,21 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void gamepad2sBumpersNudgeTheTurretToo() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // As above, on gamepad2 alone: RB three times from tick 30, LB once at tick 90.
+        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g2.right_bumper = tick >= 30 && tick < 60 && (tick - 30) % 10 < 3;
+            g2.left_bumper = tick >= 90 && tick < 93;
+        }, null);
+        double before = s.get(25).turretLeft();
+        assertEquals(before - 3 * 2.0 / 300.0, s.get(80).turretLeft(), 1e-6, "three gamepad2 RB presses: 6 deg right");
+        assertEquals(before - 2 * 2.0 / 300.0, s.get(140).turretLeft(), 1e-6, "one gamepad2 LB press: 2 deg back");
+    }
+
+    @Test
     void bumpersStillNudgeTheTurretWithTheTurretHeldOnABadPose() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
@@ -598,14 +629,14 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         OpMode.blackboard.put(ConfiguredV2TeleOp.PROBE_AT_PLAY, true);   // off on the robot
-        // Outtake tapped at 0.2 s for 0.06 s, then let go: the check must not start again.
+        // The left trigger tapped at 0.2 s for 0.06 s, then let go: the tap ends the check (it is too
+        // short to outtake, OUTTAKE_DELAY_S), and the check must not start again.
         List<Sample> s = run(sim, 80, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.left_trigger = tick >= 10 && tick < 13 ? 1f : 0f;
         }, null);
         OpMode.blackboard.remove(ConfiguredV2TeleOp.PROBE_AT_PLAY);
         assertTrue(s.get(5).transferPower() > 0.5, "checking before the tap");
-        assertTrue(s.get(11).transferPower() < 0.0, "the tap runs the transfer out");
-        for (int i = 14; i < 60; i++) {
+        for (int i = 12; i < 60; i++) {
             assertEquals(0.0, s.get(i).transferPower(), 1e-9, "the check stays over after the tap, tick " + i);
         }
     }
@@ -753,7 +784,8 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         OpMode.blackboard.put(ConfiguredV2TeleOp.GATE_ON_B, true);   // B's toggle, off on the robot
-        // Gamepad2 only: left trigger held 30-59 (bar down), A held 70-79 (outtake), B tapped at 100.
+        // Gamepad2 only: left trigger held 30-59 (bar down), A held 70-79 (does nothing since
+        // 2026-12-20: gamepad2 has no outtake), B tapped at 100.
         List<Sample> s = run(sim, 140, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             g2.left_trigger = tick >= 30 && tick < 60 ? 1f : 0f;
@@ -762,7 +794,10 @@ class V2TeleOpSimTest {
         }, null);
         assertEquals(BAR_DOWN, s.get(45).flowerLeft(), 1e-9, "gamepad2's left trigger holds the bar down");
         assertEquals(BAR_STOWED, s.get(65).flowerLeft(), 1e-9, "and it stows when let go");
-        assertTrue(s.get(75).transferPower() < 0.0, "gamepad2's A runs the transfer out");
+        for (int i = 68; i < 85; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0 && s.get(i).transferPower() >= 0.0,
+                    "gamepad2's A does not outtake, tick " + i);
+        }
         assertEquals(V2Constants.GATE_CLOSED, s.get(95).gate(), 1e-9, "gate closed before gamepad2's B");
         assertEquals(V2Constants.GATE_OPEN, s.get(120).gate(), 1e-9, "gamepad2's B opens it");
     }
@@ -1205,6 +1240,43 @@ class V2TeleOpSimTest {
     }
 
     @Test
+    void aDoubleTapOfGamepad2sXEntersManualToo() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g2.x = doubleTap(tick, 20);
+            g1.right_stick_x = tick >= 60 ? 0.5f : 0f;
+        }, null);
+        assertTrue(telemetrySaid("MANUAL (turret locked forward)"), "gamepad2's double tap: MANUAL");
+        for (int i = 80; i < 200; i++) {
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "turret locked, tick " + i);
+        }
+        assertTrue(s.stream().noneMatch(t -> t.light() == BLUE), "and not a reset");
+    }
+
+    @Test
+    void theLeftTriggerOuttakesOnlyOnceHeldTwoSeconds() {
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        startAt(sim, -40.0, -40.0, 0.0);
+        // Held 1.5 s from tick 20 (too short), then held 3 s from tick 120.
+        List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
+            if (phase != OpModePhase.ACTIVE) return;
+            g1.left_trigger = (tick >= 20 && tick < 95) || (tick >= 120 && tick < 270) ? 1f : 0f;
+        }, null);
+        // OUTTAKE_DELAY_S, SET BY HAND (the team, 2026-12-20): 2 s = 100 loops, written out.
+        for (int i = 0; i < 218; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "no outtake before 2 s of holding, tick " + i);
+        }
+        for (int i = 222; i < 270; i++) {
+            assertTrue(s.get(i).intakePower() < 0.0 && s.get(i).transferPower() < 0.0, "outtaking after 2 s, tick " + i);
+        }
+        for (int i = 273; i < 300; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "it stops when let go, tick " + i);
+        }
+    }
+
+    @Test
     void aSlowDoublePressDoesNotEnterManual() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
@@ -1271,7 +1343,11 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(239).turretLeft(), 1e-9, "MANUAL: turret locked");
         // Back in turret mode: the left trigger outtakes, the chassis is not turned by it, the turret tracks.
         double heading = s.get(360).headingRad;   // after the hand turn's coast has died away
-        for (int i = 305; i < 450; i++) {
+        // The trigger went down at 300; it outtakes once held OUTTAKE_DELAY_S (2 s = 100 loops).
+        for (int i = 305; i < 396; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "not yet: the outtake waits 2 s, tick " + i);
+        }
+        for (int i = 405; i < 450; i++) {
             assertTrue(s.get(i).intakePower() < 0.0, "out of MANUAL the left trigger outtakes again, tick " + i);
         }
         assertEquals(heading, s.get(449).headingRad, Math.toRadians(1.0), "no chassis aim out of MANUAL");
