@@ -22,7 +22,7 @@ class ReelHoopTeleOpSimTest {
     // The goBILDA light chart and the gate's open position, written out on purpose (not read from
     // V2Constants), as in SystemsCheckSimTest.
     static final double YELLOW = 0.388, GREEN = 0.5, PURPLE = 0.722;
-    static final double GATE_OPEN = 0.7;
+    static final double GATE_OPEN = 0.72;
 
     // Script, in active ticks (0.02 s each). A sample can sit a tick off a button edge, so the
     // assertions keep two ticks clear of each edge.
@@ -123,8 +123,8 @@ class ReelHoopTeleOpSimTest {
     @Test
     void holdingYOpensTheGateAndFeedsThenLettingGoShutsIt() {
         assertEquals(GATE_OPEN, at(Y_FROM + 2)[0], 1e-9, "Y opened the gate at once");
-        assertEquals(1.0, at(Y_FROM + 2)[2], 1e-9, "Y feeds the intake at full power");
-        assertEquals(1.0, at(Y_FROM + 2)[3], 1e-9, "and the transfer");
+        assertEquals(0.9, at(Y_FROM + 2)[2], 1e-9, "Y feeds the intake at the volley feed, 0.9");
+        assertEquals(0.9, at(Y_FROM + 2)[3], 1e-9, "and the transfer");
         assertEquals(YELLOW, at(Y_FROM + 2)[1], 1e-9, "the show starts from yellow when Y opens the gate");
         assertTrue(Math.abs(at(Y_TO + 2)[0] - GATE_OPEN) > 1e-9, "letting go of Y shuts the gate (B left it shut)");
         assertEquals(0.0, at(Y_TO + 2)[2], 1e-9, "and stops the feed");
