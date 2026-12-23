@@ -1138,7 +1138,7 @@ class V2TeleOpSimTest {
         assertEquals(position, shown, 1e-9, "light chain: " + why);
     }
 
-    private static void startAt(BioHorsV2Sim sim, double x, double y, double h) {
+    static void startAt(BioHorsV2Sim sim, double x, double y, double h) {
         sim.placeAt(x, y, h);
         OpMode.blackboard.put("biohors.alliance", "RED");
         OpMode.blackboard.put("biohors.pose", new double[] {x, y, h});
@@ -1146,7 +1146,7 @@ class V2TeleOpSimTest {
     }
 
     /** Runs the teleop; returns one sample per ACTIVE loop. {@code beforeTick} sets the world. */
-    private static List<Sample> run(BioHorsV2Sim sim, int activeTicks, GamepadScript gamepads, IntConsumer beforeTick) {
+    static List<Sample> run(BioHorsV2Sim sim, int activeTicks, GamepadScript gamepads, IntConsumer beforeTick) {
         List<Sample> samples = new ArrayList<>();
         final OpModePhase[] phase = {OpModePhase.INIT};
         final int[] tick = {0};
@@ -1171,10 +1171,10 @@ class V2TeleOpSimTest {
     }
 
     /** The last run's result, for its telemetry. */
-    private static OpModeRunResult lastRun;
+    static OpModeRunResult lastRun;
 
     /** True if any telemetry transmission of the last run has a line containing {@code text}. */
-    private static boolean telemetrySaid(String text) {
+    static boolean telemetrySaid(String text) {
         for (List<String> t : lastRun.telemetry().transmissions()) for (String line : t) if (line.contains(text)) return true;
         return false;
     }
@@ -1209,7 +1209,7 @@ class V2TeleOpSimTest {
     // ------------------------------------------------------------------ MANUAL mode (double-tap X)
 
     /** Two X taps 0.2 s apart (inside V2TeleOp.DOUBLE_TAP_S), starting at {@code tick}. */
-    private static boolean doubleTap(int tick, int at) {
+    static boolean doubleTap(int tick, int at) {
         return (tick >= at && tick < at + 3) || (tick >= at + 10 && tick < at + 13);
     }
 

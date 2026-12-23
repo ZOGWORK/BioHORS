@@ -244,6 +244,51 @@ public final class V2Constants {
      *  V2TeleOp.RESET_TURRET_HOLD_S. */
     public static double LIGHT_RESET_HOLD_S = 5.0;
 
+    // ===== Hive camera (vision/: a Logitech C270 on the turret, looking the way it shoots) =====
+    // It reads the AprilTags under the hive cells: which cell is up, an x / y correction to the
+    // Pinpoint's pose, and a trim for the turret. V2 TeleOp only.
+    /** OFF until the camera is on the robot and the mount numbers below are measured. Off, the webcam
+     *  is never looked up and nothing else changes. Read at INIT: after changing it, INIT again. */
+    public static boolean HIVE_CAMERA_ENABLED = false;
+    /** The webcam's config name. The SDK's default for the first webcam; NEEDS CONFIRMATION. */
+    public static final String HIVE_CAMERA_NAME = "Webcam 1";
+    /** The lens from the turret's pivot, inches, along the way the turret shoots and to its left; and
+     *  above the tiles. PLACEHOLDER, all three: the camera is not mounted. NEEDS MEASUREMENT. */
+    public static double HIVE_CAMERA_FORWARD_IN = 3.0;
+    public static double HIVE_CAMERA_LEFT_IN = 0.0;
+    public static double HIVE_CAMERA_UP_IN = 14.0;
+    /** How far the camera looks up from level, degrees. PLACEHOLDER: a starting guess. NEEDS
+     *  MEASUREMENT: the details screen (gamepad1 back) shows the pitch and height the tags give. */
+    public static double HIVE_CAMERA_PITCH_UP_DEG = 30.0;
+    /** How far the camera looks LEFT of the way the turret shoots, degrees. PLACEHOLDER (mounted
+     *  straight). NEEDS MEASUREMENT: the turret's trim takes on any error here one for one. */
+    public static double HIVE_CAMERA_YAW_DEG = 0.0;
+    /** Use a cell only with this many of its 4 tags read. SET BY HAND: one flat tag can solve two ways. */
+    public static int HIVE_MIN_TAGS = 2;
+    /** A frame older than this is dropped, seconds. PLACEHOLDER: the C270's delay is not measured. */
+    public static double HIVE_MAX_AGE_S = 0.5;
+    /** The camera's pitch and roll, worked out from the tags, may be this far from the mount's,
+     *  degrees; past it the hive is swinging or the solve is bad. PLACEHOLDER. */
+    public static double HIVE_ANGLE_TOLERANCE_DEG = 6.0;
+    /** The same for its height, inches. PLACEHOLDER. */
+    public static double HIVE_HEIGHT_TOLERANCE_IN = 4.0;
+    /** How much of each new correction is taken, 0..1 (1 = no smoothing). PLACEHOLDER. */
+    public static double HIVE_FILTER_ALPHA = 0.25;
+    /** A position further than this from the one in use is not smoothed in, inches: it is taken only
+     *  when HIVE_SNAP_FRAMES frames in a row agree within HIVE_SNAP_AGREE_IN. PLACEHOLDER, all three. */
+    public static double HIVE_SNAP_IN = 8.0;
+    public static int HIVE_SNAP_FRAMES = 5;
+    public static double HIVE_SNAP_AGREE_IN = 4.0;
+    /** No turret trim is learned while the position is still this far off, inches: it would be wrong
+     *  by the same sideways distance. PLACEHOLDER. */
+    public static double HIVE_TRIM_MAX_POSITION_ERROR_IN = 3.0;
+    /** The trim is learned only once the turret's command has held within this many degrees for this
+     *  many seconds. PLACEHOLDER. */
+    public static double HIVE_TURRET_SETTLE_DEG = 1.5;
+    public static double HIVE_TURRET_SETTLE_S = 0.3;
+    /** The trim never goes past this, degrees either way. PLACEHOLDER. */
+    public static double HIVE_TRIM_MAX_DEG = 15.0;
+
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);
      *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21). */

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
@@ -67,6 +68,7 @@ final class DriverScreen {
                 : String.format(Locale.ROOT, "%.1f in (%s %s)", f.distanceIn, f.alliance, f.cell));
         telemetry.addData("Turret", "%+.0f deg%s", robot.turret.estimatedAngleDeg(),
                 f.nudgeDeg == 0.0 ? "" : String.format(Locale.ROOT, "  (nudged %+.0f)", f.nudgeDeg));
+        if (f.hive != null) telemetry.addData("Hive", hiveLine(f));
         String gate = f.firing ? "OPEN (Y volley)"
                 : f.bGateOpen ? (f.shooterFault ? "OPEN (B, shooter fault ignored)" : "OPEN (B)")
                 : f.shooterFault && (f.gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
@@ -110,6 +112,14 @@ final class DriverScreen {
         return shot;
     }
 
+    /** The Hive line: which cell of our hive the camera last saw up, or why it sees nothing. */
+    private static String hiveLine(TeleopFrame f) {
+        if (!f.hiveCamera.working()) return "camera " + f.hiveCamera.status();
+        FieldTargets.Cell up = f.hive.upCell(f.alliance);
+        return up == null ? "not seen yet"
+                : String.format(Locale.ROOT, "%s up (seen %.0f s ago)", up, f.hive.upAgeS(f.alliance, f.matchS));
+    }
+
     /** The calibration details, under gamepad1's back. */
     private void details(TeleopFrame f) {
         telemetry.addLine("---- details (back: hide) ----");
@@ -124,6 +134,16 @@ final class DriverScreen {
         telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f deg%s", f.pose.x(), f.pose.y(),
                 Math.toDegrees(f.pose.heading()), f.poseOk ? "" : "  INVALID");
         telemetry.addData("Pinpoint", robot.pinpointStatusText());
+        if (f.hive != null) {
+            telemetry.addData("Hive camera", "%s, %d fixes%s", f.hiveCamera.status(), f.hive.fixes(),
+                    f.hive.lastReject().isEmpty() ? "" : ", last not used: " + f.hive.lastReject());
+            telemetry.addData("Hive correction", "x %+.1f  y %+.1f in, turret %+.1f deg", f.hive.offsetXIn(),
+                    f.hive.offsetYIn(), f.hive.trimDeg());
+            // Robot still, hive at rest: copy these into V2Constants.HIVE_CAMERA_PITCH_UP_DEG / _UP_IN.
+            telemetry.addData("Hive camera mount", "pitch %.1f (set %.1f), height %.1f (set %.1f), roll %.1f",
+                    f.hive.seenPitchDeg(), V2Constants.HIVE_CAMERA_PITCH_UP_DEG, f.hive.seenHeightIn(),
+                    V2Constants.HIVE_CAMERA_UP_IN, f.hive.seenRollDeg());
+        }
         telemetry.addData("Loop", loopTimes.hasSample()
                 ? String.format(Locale.ROOT, "%.0f ms (avg %.0f, max %.0f)", loopTimes.lastMs(),
                         loopTimes.averageMs(), loopTimes.peakMs())

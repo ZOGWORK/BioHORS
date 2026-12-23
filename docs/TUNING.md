@@ -236,6 +236,25 @@ into the assets by hand (deploy no longer copies `autos/v1` or `robot.json`).
 trigger, and check with a laser or string that the shooter points at the south cell; drive north
 across the field's middle and check it swings to the north cell.
 
+## 8b. Hive camera (V2 teleop; OFF until this is done)
+
+The C270 rides the turret, looks the way it shoots, and is pitched up at the hive's tags. All the
+numbers are in `V2Constants` (`HIVE_*`) and are PLACEHOLDER. It has never run on a robot.
+
+1. Bolt the camera to the turret. In the robot configuration name it `Webcam 1`.
+2. Measure with a ruler, from the turret's pivot to the lens: `HIVE_CAMERA_FORWARD_IN` (the way it
+   shoots) and `HIVE_CAMERA_LEFT_IN`. Then `HIVE_CAMERA_UP_IN`, from the tiles to the lens.
+3. Set `HIVE_CAMERA_ENABLED` true and press INIT again. INIT shows "Hive camera: live".
+4. Pitch: park 4 to 5 ft from our hive, on the side of the cell that is UP, robot and hive still.
+   Press PLAY, then gamepad1 back for the details. "Hive camera mount" shows the pitch and height the
+   tags give: put the pitch in `HIVE_CAMERA_PITCH_UP_DEG`. The height should agree with the ruler, and
+   the roll should be near 0 (if not, the camera is bolted on crooked). Until the pitch is within
+   `HIVE_ANGLE_TOLERANCE_DEG` nothing else is used and the line says "swinging, or the mount".
+5. Sideways: shoot a few pollen at a still hive. If they all land left or right by the same amount
+   while the turret holds still, that angle is `HIVE_CAMERA_YAW_DEG`: landing RIGHT is +, landing left is -.
+6. Write down the frame rate ("live, N fps"), and the "Loop" ms with the camera on and off.
+7. Drive past the hive and watch "fixes": if it stops counting while moving, the picture is blurring.
+
 ## 9. SimLoop model numbers (so the sim matches the robot)
 
 `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/`:
