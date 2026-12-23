@@ -250,6 +250,22 @@ the wrong reason costs the team more than a plain stop does.
   flywheel and flower bar move, logged by `BioHorsV2Sim.robotComponents`), not the GIFs. Hood: fixed 18 deg
   (`V2HoodSweepTest`, physics), auto flywheel `V2Constants.AUTO_SHOOTER_RPM` 3150 for the whole auto, both V2 autos, with teleop's volley boost on every volley (SET BY HAND, the team 2026-12-13 in Panels; 3120 before that; 3000 from 2026-12-12, on the
   robot; was 2830 SET FROM SIM; the V2 sim's grip `ShotModel.V2_GRIP_EFFICIENCY` is calibrated from it). The V1 classes below stay for the V1 sim tests.
+- **V2 hive camera (2026-12-23, OFF: `V2Constants.HIVE_CAMERA_ENABLED` false; never run on a robot):** a
+  Logitech C270 (`Webcam 1`, NEEDS CONFIRMATION) meant for the turret, looking the way it shoots and pitched up,
+  in `V2TeleOp` only. Off, the webcam is never looked up and the teleop is unchanged. `vision/HiveCamera` is the
+  swappable part (a Limelight would be another implementation, made in `V2TeleOp.createHiveCamera()`);
+  `vision/WebcamHiveCamera` is the SDK's AprilTag processor (a missing webcam is only a screen line);
+  `vision/HiveVision` is the maths, no hardware: which cell is up, an x / y offset ADDED to the Pinpoint's pose
+  (never written to the Pinpoint; heading stays the Pinpoint's) and a turret trim. Not the SDK's `robotPose`: its
+  BIOBUZZ clusters are all at (0, 0, 0). A sighting counts only if the hive, taken as resting at 30 deg, puts the
+  camera at its mount's pitch, roll and height, so a swinging hive (or a WRONG MOUNT NUMBER) changes nothing.
+  PoseSanity checks the Pinpoint's own pose; hold-X clears offset and trim; MANUAL uses neither. The aim still
+  picks the cell by the robot's half of the field, not by which cell is up. The tags are on the underside, so
+  they are seen only from the side of the cell that is UP; at the 30 deg pitch, only from about 3 ft or more from the tags.
+  Every `HIVE_*` mount number and tolerance is a PLACEHOLDER; how to measure them: `docs/TUNING.md` 8b. Log keys
+  `Vision/*` (only when on); `Drive/xIn`, `yIn` are then the corrected pose. Tests: `sim/HiveVisionTest`,
+  `sim/V2HiveCameraSimTest`, on `sim/HiveCameraSim` (tags from SimLoop's own geometry; do not build them from
+  `HiveVision`, or a shared mistake passes).
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):
   - Drive: `frontLeft`, `backLeft`, `frontRight`, `backRight` (`frontLeft` and `backLeft` REVERSE in software, set by driving the V2 robot)
   - Intake: `intakeLeft`, `intakeRight`

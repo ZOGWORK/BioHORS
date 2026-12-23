@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 
@@ -31,6 +33,7 @@ final class TeleopLog {
         RlogTelemetry.record("Shooter/volleyBoostRpm", cmds.volleySequence.boostRpm());
         RlogTelemetry.record("Shot/ready", f.ready);
         RlogTelemetry.record("Shot/cell", f.alliance + " " + f.cell);
+        if (f.hive != null) recordHive(f, matchTimeS);
         RlogTelemetry.record("Robot/loopMs", f.dt * 1000.0);
         RlogTelemetry.record("Match/timeS", matchTimeS);
         RlogTelemetry.record("Loop/logBeginMs", f.logBeginMs);
@@ -41,5 +44,27 @@ final class TeleopLog {
         RlogTelemetry.record("Loop/telemetryMs", f.telemetryMs);
         RlogTelemetry.record("Loop/previousLoggingMs", previousLoggingMs);
         RlogTelemetry.endLoop();
+    }
+
+    /** The hive camera (only with V2Constants.HIVE_CAMERA_ENABLED on). */
+    private static void recordHive(TeleopFrame f, double matchTimeS) {
+        RlogTelemetry.record("Vision/working", f.hiveCamera.working());
+        RlogTelemetry.record("Vision/status", f.hiveCamera.status());
+        RlogTelemetry.record("Vision/redUp", upName(f, Alliance.RED));
+        RlogTelemetry.record("Vision/blueUp", upName(f, Alliance.BLUE));
+        RlogTelemetry.record("Vision/upAgeS", f.hive.upAgeS(f.alliance, matchTimeS));
+        RlogTelemetry.record("Vision/fixes", f.hive.fixes());
+        RlogTelemetry.record("Vision/lastReject", f.hive.lastReject());
+        RlogTelemetry.record("Vision/offsetXIn", f.hive.offsetXIn());
+        RlogTelemetry.record("Vision/offsetYIn", f.hive.offsetYIn());
+        RlogTelemetry.record("Vision/trimDeg", f.trimDeg);
+        RlogTelemetry.record("Vision/seenPitchDeg", f.hive.seenPitchDeg());
+        RlogTelemetry.record("Vision/seenRollDeg", f.hive.seenRollDeg());
+        RlogTelemetry.record("Vision/seenHeightIn", f.hive.seenHeightIn());
+    }
+
+    private static String upName(TeleopFrame f, Alliance alliance) {
+        FieldTargets.Cell up = f.hive.upCell(alliance);
+        return up == null ? "not seen" : up.name();
     }
 }

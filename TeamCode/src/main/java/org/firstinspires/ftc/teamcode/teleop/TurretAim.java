@@ -13,7 +13,8 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * robot's motion by the ball's flight time. Locked forward in MANUAL and through an X reset's hold;
  * with no usable pose it holds its last aim (the nudge still offsets it from there). With a good
  * pose it aims at the cell every loop: there is no still-robot hold (removed 2026-12-20, the team:
- * the turret drifted more with it).
+ * the turret drifted more with it). The hive camera's trim, when it is on, is added to every aim but
+ * the two locked forward.
  */
 final class TurretAim {
     /** The last aim from a good pose, degrees (forward until there is one). */
@@ -25,8 +26,10 @@ final class TurretAim {
         double nudgeDeg = cmds.nudgeDeg;
         boolean reachable = true;
         double leadDeg = 0.0;
+        double trimDeg = 0.0;
+        double cameraTrimDeg = f.hive == null ? 0.0 : f.hive.trimDeg();
         if (cmds.manual) {
-            // MANUAL: locked forward, no tracking, no nudge, no lead.
+            // MANUAL: locked forward, no tracking, no nudge, no lead, no camera trim.
             robot.turret.setAngleDeg(0.0);
         } else if (cmds.turretResetHolding()) {
             robot.turret.setAngleDeg(0.0);
@@ -34,7 +37,8 @@ final class TurretAim {
         } else if (!f.turretPoseOk) {
             // No usable pose (or a PoseSanity fault with TURRET_AIM_THROUGH_POSE_FAULT off): the
             // turret holds its last aim, and the bumpers still offset it from there.
-            reachable = robot.turret.setAngleDeg(lastAimDeg + nudgeDeg);
+            trimDeg = cameraTrimDeg;
+            reachable = robot.turret.setAngleDeg(lastAimDeg + nudgeDeg + trimDeg);
         } else {
             // Shooting on the move: aim where the cell will be relative to the ball, i.e. ahead
             // of the robot's motion by the flight time. Zero lead while the ball speed is unset.
@@ -45,9 +49,11 @@ final class TurretAim {
             leadDeg = Math.toDegrees(AimController.wrap(Math.toRadians(aimDeg - TurretController.angleToTargetDeg(
                     pose.x(), pose.y(), pose.heading(), target[0], target[1]))));
             lastAimDeg = aimDeg;
-            reachable = robot.turret.setAngleDeg(aimDeg + nudgeDeg);
+            trimDeg = cameraTrimDeg;
+            reachable = robot.turret.setAngleDeg(aimDeg + nudgeDeg + trimDeg);
         }
         f.nudgeDeg = nudgeDeg;
+        f.trimDeg = trimDeg;
         f.reachable = reachable;
         f.leadDeg = leadDeg;
     }

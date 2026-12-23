@@ -29,6 +29,9 @@ import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
 import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
 import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
+import org.firstinspires.ftc.teamcode.vision.HiveCamera;
+import org.firstinspires.ftc.teamcode.vision.HiveVision;
+import org.firstinspires.ftc.teamcode.vision.WebcamHiveCamera;
 
 import java.util.List;
 
@@ -107,6 +110,10 @@ import java.util.List;
  *     end (EndgameAlerts, timed from PLAY), and a countdown on the Shot line.
  *   - LOW BATTERY (LowBatteryWarning) and SLOW LOOP (MainHorsTeleOp.SLOW_LOOP_MS) on the Shot line.
  *   - INIT shows the pre-match check (PreMatchCheck, V2 lines) and the Pinpoint's status in words.
+ * Hive camera (vision/, OFF: V2Constants.HIVE_CAMERA_ENABLED): shows which cell of our hive is up,
+ * adds an x / y correction to the Pinpoint's pose and trims the turret, from the tags under the hive.
+ * PoseSanity still checks the Pinpoint's own pose. A hold-X reset clears the correction and the trim;
+ * MANUAL, the fail-safe, uses neither. With the camera missing the teleop runs as without it.
  * Before PLAY: dpad left = RED, dpad right = BLUE (an auto's choice and pose are picked up);
  * A switches the flower bar tuning between its stowed and down positions (the bar goes there), and
  * dpad up / down move that one back or up / forward or lower (V2Constants.FLOWER_BAR_STOWED, _DOWN);
@@ -179,17 +186,27 @@ public class V2TeleOp extends LinearOpMode {
         // Ivy's Scheduler is static: clear whatever an earlier OpMode left in it.
         Scheduler.reset();
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
-        try { runRobot(robot); }
+        HiveCamera hiveCamera = V2Constants.HIVE_CAMERA_ENABLED ? createHiveCamera() : null;
+        try { runRobot(robot, hiveCamera); }
         finally {
             try {
                 Scheduler.reset();   // drops the commands without ending them: robot.stop() stops the motors
                 robot.stop();
             }
-            finally { RlogTelemetry.stop(); }
+            finally {
+                RlogTelemetry.stop();
+                if (hiveCamera != null) hiveCamera.close();
+            }
         }
     }
 
-    private void runRobot(BioHorsV2Robot robot) {
+    /** The hive camera, asked for only with V2Constants.HIVE_CAMERA_ENABLED on. Another camera (or the
+     *  sim's) goes here. */
+    protected HiveCamera createHiveCamera() {
+        return new WebcamHiveCamera(hardwareMap);
+    }
+
+    private void runRobot(BioHorsV2Robot robot, HiveCamera hiveCamera) {
         Localizer localizer = Constants.createLocalizer(hardwareMap);
         PoseSanity poseSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
         // The robot's field velocity for the moving-shot lead, smoothed and clamped as on V1.
@@ -244,6 +261,7 @@ public class V2TeleOp extends LinearOpMode {
             robot.lights.update(false);   // check OK = purple, a failure red; green is only ready to shoot
             telemetry.addData("Check", PreMatchCheck.allOk(checks) ? "ALL OK" : "FIX BEFORE PLAY");
             for (String c : checks) telemetry.addLine("  " + c);
+            if (hiveCamera != null) telemetry.addData("Hive camera", hiveCamera.status());   // never fails the check
             telemetry.addData("Status", "Initialized -- shooter OFF, gate CLOSED");
             telemetry.update();
         }
@@ -294,6 +312,9 @@ public class V2TeleOp extends LinearOpMode {
         double ltOuttakeSinceS = 0.0;
         TeleopFrame f = new TeleopFrame();
         f.alliance = alliance;
+        HiveVision hive = hiveCamera == null ? null : new HiveVision();
+        f.hiveCamera = hiveCamera;
+        f.hive = hive;
 
         while (opModeIsActive()) {
             double dt = loopTimer.seconds();
@@ -313,6 +334,18 @@ public class V2TeleOp extends LinearOpMode {
             poseSanity.checkOffField = V2Constants.POSE_CHECK_OFF_FIELD;   // live in Panels
             if (poseUsable) poseSanity.check(pose.x(), pose.y(), sincePlay.seconds());
             boolean poseOk = poseUsable && poseSanity.fault().isEmpty();
+            // The hive camera's correction, on top of the Pinpoint's pose: PoseSanity (above) and the
+            // velocity (below) stay on the Pinpoint's own. MANUAL is the fail-safe: no camera in it.
+            Pose pinpointPose = pose;
+            if (hive != null) {
+                double nowS = sincePlay.seconds();
+                if (poseUsable) {
+                    hive.recordMotion(nowS, pose.x(), pose.y(), pose.heading(),
+                            robot.turret.commandDeg(), robot.turret.estimatedAngleDeg());
+                }
+                hive.see(hiveCamera.fresh(), nowS);
+                if (!cmds.manual) pose = new Pose(pose.x() + hive.offsetXIn(), pose.y() + hive.offsetYIn(), pose.heading());
+            }
             // The turret may aim from a pose PoseSanity doubts, as long as the Pinpoint gives one.
             boolean turretPoseOk = poseOk || (V2Constants.TURRET_AIM_THROUGH_POSE_FAULT && poseUsable);
             if (turretPoseOk) cell = FieldTargets.cellForHalf(pose.y(), cell);
@@ -337,13 +370,13 @@ public class V2TeleOp extends LinearOpMode {
                     rawVy = pv.vy;
                 } else if (lastPose != null && dt > MIN_VELOCITY_DT_S && dt < MAX_VELOCITY_DT_S
                         && Double.isFinite(lastPose.x()) && Double.isFinite(lastPose.y())) {
-                    rawVx = (pose.x() - lastPose.x()) / dt;
-                    rawVy = (pose.y() - lastPose.y()) / dt;
+                    rawVx = (pinpointPose.x() - lastPose.x()) / dt;
+                    rawVy = (pinpointPose.y() - lastPose.y()) / dt;
                 }
             }
             double[] velocity = velocityFilter.update(rawVx, rawVy);
             f.velocity = velocity;
-            lastPose = pose;
+            lastPose = pinpointPose;
 
             f.localizationMs = stageTimer.seconds() * 1000.0;
             stageTimer.reset();
@@ -404,6 +437,7 @@ public class V2TeleOp extends LinearOpMode {
                 lastPose = null;            // no velocity across the reset jump
                 velocityFilter.reset();
                 poseSanity.reset();   // the driver has put the pose right: trust it again
+                if (hive != null) hive.reset();   // and no camera correction on top of it
             }
             f.pose = pose;
 
@@ -509,6 +543,7 @@ public class V2TeleOp extends LinearOpMode {
             cues.update(ready, robot.intakeFull.isFull(), volley.firedAtSpeed(), volley.running(),
                     shooterFault, poseOk, matchS);
             battery.update(robot.batteryVolts(), dt);
+            f.matchS = matchS;
             f.leftS = EndgameAlerts.remainingS(matchS);
 
             f.cuesMs = stageTimer.seconds() * 1000.0;

@@ -4,12 +4,14 @@ import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
+import org.firstinspires.ftc.teamcode.vision.HiveCamera;
+import org.firstinspires.ftc.teamcode.vision.HiveVision;
 
 /**
  * One V2TeleOp loop's shared values: worked out once by the loop and read by its parts. TurretAim
  * reads the pose and velocity and fills in the turret's fields; DriverScreen and TeleopLog read it
- * all. Every field but {@link #alliance} (set once at PLAY: it only changes in INIT) is written every
- * loop before any part reads it.
+ * all. Every field but {@link #alliance}, {@link #hiveCamera} and {@link #hive} (set once at PLAY) is
+ * written every loop before any part reads it.
  *
  * Note the one instant that differs: {@link #pose} is the pose AFTER an X reset this loop, while
  * poseUsable, poseOk, turretPoseOk, cell, distanceIn and velocity were worked out before it (as
@@ -21,7 +23,8 @@ final class TeleopFrame {
     double dt;
 
     // ----- Pose -----
-    /** The pose, after an X reset this loop (field inches, radians CCW). */
+    /** The pose, after an X reset this loop (field inches, radians CCW): the Pinpoint's, plus the hive
+     *  camera's offset when it is on (not in MANUAL). */
     Pose pose;
     /** The Pinpoint is READY and the pose is a number. */
     boolean poseUsable;
@@ -36,6 +39,10 @@ final class TeleopFrame {
     Alliance alliance;
     FieldTargets.Cell cell;
 
+    // ----- Hive camera: both null with V2Constants.HIVE_CAMERA_ENABLED off -----
+    HiveCamera hiveCamera;
+    HiveVision hive;
+
     // ----- Driver -----
     /** Gamepad1's left trigger is held (outtake, or the chassis aim in MANUAL). */
     boolean leftTriggerHeld;
@@ -47,6 +54,8 @@ final class TeleopFrame {
     boolean reachable;
     /** The moving-shot lead, degrees, + = left. */
     double leadDeg;
+    /** The hive camera's turret trim used this loop, degrees, + = left; 0 without the camera. */
+    double trimDeg;
     /** The bumpers' nudge, degrees, + = left. */
     double nudgeDeg;
 
@@ -66,6 +75,8 @@ final class TeleopFrame {
     boolean ready;
 
     // ----- Match -----
+    /** Seconds since PLAY. */
+    double matchS;
     /** Seconds left in teleop. */
     double leftS;
 

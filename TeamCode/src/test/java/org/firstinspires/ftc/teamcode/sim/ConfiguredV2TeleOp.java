@@ -3,6 +3,15 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.teleop.V2TeleOp;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
+import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
+import org.firstinspires.ftc.teamcode.vision.HiveCamera;
+import org.firstinspires.ftc.teamcode.vision.HiveSighting;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * The V2 teleop, unchanged, with the intake-current calibration set first (as the team will set
@@ -35,6 +44,36 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
      *  can change it mid-run the way Panels does on the robot. */
     static final String SET_BAR_DOWN = "sim.v2.setFlowerBarDown";
 
+    /** V2Constants.HIVE_CAMERA_ENABLED for this run (off on the robot until the camera is mounted). */
+    static final String HIVE_ENABLED = "sim.v2.hiveCameraEnabled";
+    /** The fake hive camera: a Supplier of the sightings that have arrived, each as plain numbers
+     *  (HiveCameraSim's layout), because this class loader has its own HiveSighting. Without one, the
+     *  teleop builds its real WebcamHiveCamera. */
+    static final String HIVE_CAMERA = "sim.v2.hiveCamera";
+
+    @Override
+    protected HiveCamera createHiveCamera() {
+        if (!blackboard.containsKey(HIVE_CAMERA)) return super.createHiveCamera();
+        @SuppressWarnings("unchecked")
+        Supplier<List<double[]>> frames = (Supplier<List<double[]>>) blackboard.get(HIVE_CAMERA);
+        return new HiveCamera() {
+            @Override public List<HiveSighting> fresh() {
+                List<HiveSighting> out = new ArrayList<>();
+                for (double[] s : frames.get()) out.add(sighting(s));
+                return out;
+            }
+            @Override public boolean working() { return true; }
+            @Override public String status() { return "sim"; }
+            @Override public void close() { }
+        };
+    }
+
+    /** {alliance, cell, tags, x, y, z, the 9 rotation numbers, age}. */
+    static HiveSighting sighting(double[] s) {
+        return new HiveSighting(Alliance.values()[(int) s[0]], FieldTargets.Cell.values()[(int) s[1]], (int) s[2],
+                s[3], s[4], s[5], Arrays.copyOfRange(s, 6, 15), s[15]);
+    }
+
     @Override
     public void runOpMode() {
         double savedEmpty = V2Constants.INTAKE_EMPTY_AMPS;
@@ -48,9 +87,11 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
         boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
         boolean savedGateOnB = V2Constants.GATE_TOGGLE_ON_B;
+        boolean savedHive = V2Constants.HIVE_CAMERA_ENABLED;
         double savedBarDown = V2Constants.FLOWER_BAR_DOWN;
         blackboard.put(SET_BAR_DOWN, (java.util.function.DoubleConsumer) v -> V2Constants.FLOWER_BAR_DOWN = v);
         try {
+            if (blackboard.containsKey(HIVE_ENABLED)) V2Constants.HIVE_CAMERA_ENABLED = (Boolean) blackboard.get(HIVE_ENABLED);
             if (blackboard.containsKey(GATE_ON_B)) V2Constants.GATE_TOGGLE_ON_B = (Boolean) blackboard.get(GATE_ON_B);
             if (blackboard.containsKey(CHECK_OFF_FIELD)) V2Constants.POSE_CHECK_OFF_FIELD = (Boolean) blackboard.get(CHECK_OFF_FIELD);
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
@@ -69,6 +110,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         } finally {
             blackboard.remove(SET_BAR_DOWN);
             V2Constants.FLOWER_BAR_DOWN = savedBarDown;
+            V2Constants.HIVE_CAMERA_ENABLED = savedHive;
             V2Constants.HOOD_ENABLED = savedHood;
             V2Constants.BALL_PROBE_AT_PLAY = savedProbe;
             V2Constants.SHOOTER_ALWAYS_FULL = savedAlwaysFull;
