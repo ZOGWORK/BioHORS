@@ -257,6 +257,24 @@ nothing. It has never run on a robot.
 6. Write down the frame rate ("live, N fps"), and the "Loop" ms with the camera on and off.
 7. Drive past the hive and watch "fixes": if it stops counting while moving, the picture is blurring.
 
+## 8c. Adjustable hood and shot table (V2 teleop; OFF until this is done)
+
+`aim/ShotTable` sets the hood angle and the shooter speed from the distance to the cell. With the new
+shooter fitted:
+
+1. **Spin direction.** The ball goes up the FRONT of the wheel, so the front must move up. Check
+   `V2Constants.SHOOTER_DIRECTION` with the hood clear and no pollen, before anything else. The code
+   drives one shooter motor (`shooter`); if the second motor is fitted too, stop: it needs code first.
+2. **Gear ratio.** The table is in flywheel rpm. If the motors are not 1:1 to the wheel, fix `ticksPerRev`.
+3. **Hood servo.** With the Servo Range Test, find the position at 15 deg and at 25 deg. Put them in
+   `V2Constants.HOOD_POS_AT_15` and `HOOD_POS_AT_25`. A wrong number drives the hood into its stop.
+4. Set `V2Constants.SHOT_TABLE_ENABLED` true.
+5. Shoot from about 40, 52 and 70 in. If all are short or long by about the same, change
+   `ShotTable.RPM_SCALE` (1.02 = 2 % faster). If only one distance is off, change that row.
+
+Inside about 38 in and more than 50 deg to the side of the cell, the shot has no room for error.
+Past 60 deg to the side the table is not set for it.
+
 ## 9. SimLoop model numbers (so the sim matches the robot)
 
 `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/`:

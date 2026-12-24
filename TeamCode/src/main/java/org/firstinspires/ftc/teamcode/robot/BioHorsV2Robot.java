@@ -52,9 +52,11 @@ public class BioHorsV2Robot {
     public final FlowerBarController flowerBar;
     /** Why there is no flower bar (the hardware map's error, naming the missing servo), or null. */
     public final String flowerBarMissing;
-    /** The hood servo. Null if the config has none or V2Constants.HOOD_ENABLED is off (the hood
-     *  stays where it is). */
+    /** The hood servo. Null if the config has none or V2Constants.HOOD_ENABLED and SHOT_TABLE_ENABLED
+     *  are both off (the hood stays where it is). */
     public final Servo hood;
+    /** The angle last asked of the adjustable hood, degrees back from vertical; NaN until then. */
+    private double hoodDeg = Double.NaN;
 
     /** The Pinpoint, for its device status. Null if the config has none. */
     public final GoBildaPinpointDriver pinpoint;
@@ -107,7 +109,7 @@ public class BioHorsV2Robot {
         flowerBar = bar;
         flowerBarMissing = barMissing;
         Servo hoodServo = null;
-        if (V2Constants.HOOD_ENABLED) {   // off: the hood servo was removed (V2Constants)
+        if (V2Constants.HOOD_ENABLED || V2Constants.SHOT_TABLE_ENABLED) {   // both off: no hood servo fitted
             try {
                 hoodServo = hardwareMap.get(Servo.class, V2Constants.HOOD_NAME);
             } catch (Exception ignored) {
@@ -230,8 +232,25 @@ public class BioHorsV2Robot {
         }
     }
 
-    /** Puts the hood at a servo position, if there is a hood servo. */
+    /** Puts the hood at a servo position, if there is a hood servo. With SHOT_TABLE_ENABLED the servo
+     *  is the adjustable hood's, where a bare position could be past its end stop: it goes to
+     *  HOOD_AUTO_DEG instead. */
     public void setHood(double position) {
-        if (hood != null) hood.setPosition(position);
+        if (V2Constants.SHOT_TABLE_ENABLED) setHoodDeg(V2Constants.HOOD_AUTO_DEG);
+        else if (hood != null) hood.setPosition(position);
+    }
+
+    /** Tilts the adjustable hood to deg back from vertical, kept within HOOD_STEEP_DEG to HOOD_FLAT_DEG. */
+    public void setHoodDeg(double deg) {
+        hoodDeg = Math.max(V2Constants.HOOD_STEEP_DEG, Math.min(V2Constants.HOOD_FLAT_DEG, deg));
+        double f = (hoodDeg - V2Constants.HOOD_STEEP_DEG) / (V2Constants.HOOD_FLAT_DEG - V2Constants.HOOD_STEEP_DEG);
+        if (hood != null) {
+            hood.setPosition(V2Constants.HOOD_POS_AT_15 + f * (V2Constants.HOOD_POS_AT_25 - V2Constants.HOOD_POS_AT_15));
+        }
+    }
+
+    /** The angle last asked of the adjustable hood, degrees back from vertical; NaN if none yet. */
+    public double getHoodDeg() {
+        return hoodDeg;
     }
 }

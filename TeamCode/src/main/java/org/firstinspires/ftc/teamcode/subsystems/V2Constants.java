@@ -179,6 +179,25 @@ public final class V2Constants {
      *  HOOD_AUTO_POS). SET BY HAND (2026-12-06): a step size for the driver, not a measured angle;
      *  the hood's travel per servo unit is still NEEDS MEASUREMENT. */
     public static double HOOD_TELEOP_STEP = 0.05;
+    // ----- The adjustable hood ("Main Zeke V3.step", 2026-12-24) and its shot table (aim/ShotTable) -----
+    /** True: V2TeleOp sets the hood angle and the shooter speed from the distance (aim/ShotTable), the
+     *  hood servo is looked up, and the autos hold HOOD_AUTO_DEG. OFF until the new shooter is on the
+     *  robot AND HOOD_POS_AT_15 / HOOD_POS_AT_25 are measured: a wrong position drives the hood into
+     *  its end stop. While on, dpad up and a tap of X leave the hood alone. */
+    public static boolean SHOT_TABLE_ENABLED = false;
+    /** The hood's ends, degrees back from vertical. SPEC (the team, 2026-12-24); 25.0 MEASURED FROM CAD
+     *  in the exported pose. */
+    public static final double HOOD_STEEP_DEG = 15.0, HOOD_FLAT_DEG = 25.0;
+    /** The hood servo's position at each end. PLACEHOLDER, NEEDS MEASUREMENT: the horn's spline and
+     *  which way it turns are not in the CAD. Only the difference is known: 1:1 gears (54 T on 54 T,
+     *  MEASURED FROM CAD) on a 300 deg servo (SPEC), so 10 deg of hood is 10 / 300 = 0.0333. If the hood
+     *  goes the wrong way, swap the two numbers. */
+    public static double HOOD_POS_AT_15 = 0.5 - 5.0 / 300.0;
+    public static double HOOD_POS_AT_25 = 0.5 + 5.0 / 300.0;
+    /** The autos' hood angle while SHOT_TABLE_ENABLED, degrees back from vertical. SET FROM SIM
+     *  (ShotTableTest): scores at AUTO_SHOOTER_RPM from the auto spots' 47 to 54 in. */
+    public static double HOOD_AUTO_DEG = 19.0;
+
     /** The V2 autos' flywheel speed (two-tip and one-tip), for the whole auto; each volley adds
      *  VolleySequence's boost on top. SET BY HAND (the team, 2026-12-13, in Panels on the robot: 3150,
      *  "make the RPM higher"; before that 3120, "do the same as teleop"). Before that 3000, SET BY HAND

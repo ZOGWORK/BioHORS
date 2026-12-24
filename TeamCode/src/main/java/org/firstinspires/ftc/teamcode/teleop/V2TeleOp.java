@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.aim.AimController;
 import org.firstinspires.ftc.teamcode.aim.AimVelocityFilter;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
+import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
 import org.firstinspires.ftc.teamcode.commands.V2Commands;
@@ -452,7 +453,11 @@ public class V2TeleOp extends LinearOpMode {
             if (dpadLeftBtn.rose(gamepad1.dpad_left)) Scheduler.schedule(cmds.trimRpm(-1));
             if (dpadRightBtn.rose(gamepad1.dpad_right)) Scheduler.schedule(cmds.trimRpm(+1));
             if (dpadUpBtn.rose(gamepad1.dpad_up || gamepad2.dpad_up)) Scheduler.schedule(cmds.hoodUp());
-            robot.setHood(cmds.hoodPos);
+            // The shot table (V2Constants.SHOT_TABLE_ENABLED): the hood and the full speed follow the
+            // distance. In MANUAL, or with no pose, both sit at the table's default distance.
+            double shotDistanceIn = cmds.manual || !f.turretPoseOk ? Double.NaN : f.distanceIn;
+            if (V2Constants.SHOT_TABLE_ENABLED) robot.setHoodDeg(ShotTable.hoodDegAt(shotDistanceIn));
+            else robot.setHood(cmds.hoodPos);
             if (yBtn.rose(gamepad1.y || gamepad2.y)) Scheduler.schedule(cmds.volleyToggle());
 
             // ----- Shooter fault: no feeding into a flywheel whose speed nobody can read -----
@@ -513,8 +518,9 @@ public class V2TeleOp extends LinearOpMode {
             f.fullSpeed = fullSpeed;
             // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
             // pollen), so the 4th of a rapid fire is not short.
-            robot.shooter.setTargetRpm(fullSpeed ? cmds.fullRpm + volley.boostRpm()
-                    : Math.min(V2Constants.SHOOTER_IDLE_RPM, cmds.fullRpm));
+            double fullRpm = cmds.fullRpmAt(shotDistanceIn);
+            robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm()
+                    : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!cmds.shooterOff);
 
             robot.lights.setFault(shooterFault || !poseOk);

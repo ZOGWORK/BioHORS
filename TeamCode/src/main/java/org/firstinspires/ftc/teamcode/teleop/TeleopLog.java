@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 
 /**
@@ -27,6 +28,7 @@ final class TeleopLog {
         RlogTelemetry.record("Drive/poseOk", f.poseOk);
         RlogTelemetry.record("Turret/leadDeg", f.leadDeg);
         RlogTelemetry.record("Shot/distanceIn", f.distanceIn);
+        if (V2Constants.SHOT_TABLE_ENABLED) RlogTelemetry.record("Hood/deg", robot.getHoodDeg());
         RlogTelemetry.record("Turret/nudgeDeg", f.nudgeDeg);
         RlogTelemetry.record("Teleop/manual", cmds.manual);
         RlogTelemetry.record("Shooter/fullSpeed", f.fullSpeed);

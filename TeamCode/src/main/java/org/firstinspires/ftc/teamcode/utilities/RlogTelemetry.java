@@ -4,6 +4,7 @@ import com.bylazar.configurables.annotations.Configurable;
 
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.psilynx.psikit.core.Logger;
 import org.psilynx.psikit.core.rlog.RLOGServer;
 import org.psilynx.psikit.core.rlog.RLOGWriter;
@@ -235,7 +236,10 @@ public final class RlogTelemetry {
             Logger.recordOutput("Robot/batteryVolts", robot.batteryVolts());
             Logger.recordOutput("Robot/pinpointStatus", robot.pinpointStatusText());
             Logger.recordOutput("Field/RobotComponents", Pose3d.struct,
-                    v2Components(robot.turret.estimatedAngleDeg(), flywheelSpinRad, barDown ? FLOWER_BAR_SWING_RAD : 0.0));
+                    V2Constants.SHOT_TABLE_ENABLED
+                            ? v3Components(robot.turret.estimatedAngleDeg(), flywheelSpinRad, barDown ? FLOWER_BAR_SWING_RAD : 0.0,
+                                    Double.isNaN(robot.getHoodDeg()) ? V2Constants.HOOD_FLAT_DEG : robot.getHoodDeg())
+                            : v2Components(robot.turret.estimatedAngleDeg(), flywheelSpinRad, barDown ? FLOWER_BAR_SWING_RAD : 0.0));
         } catch (Throwable t) {
             fail(t);
         }
@@ -284,6 +288,27 @@ public final class RlogTelemetry {
                         FLYWHEEL_JOINT_IN[2], flywheelSpinRad, t),
                 // Positive about +y swings the bar's top forward and down.
                 part(FLOWER_BAR_JOINT_IN[0], FLOWER_BAR_JOINT_IN[1], FLOWER_BAR_JOINT_IN[2], barRad, 0.0)};
+    }
+
+    // The adjustable-hood robot (advantagescope/Robot_BioHORS_V3, from "Main Zeke V3.step"): the turret
+    // and the flower bar turn where V2's do; the wheel's axle moved a little. MEASURED FROM CAD.
+    public static final double[] V3_FLYWHEEL_JOINT_IN = {-0.803, 0.002, 11.314};
+
+    /**
+     * The V3 model's moving parts: V2's three, then the hood, which rides the turret and swings about
+     * the flywheel's axle (the CAD has it at HOOD_FLAT_DEG). This shooter's ball goes up the wheel's
+     * FRONT, so the wheel spins the other way from V2's.
+     */
+    public static Pose3d[] v3Components(double turretDeg, double flywheelSpinRad, double barRad, double hoodDeg) {
+        double t = Math.toRadians(turretDeg), c = Math.cos(t), s = Math.sin(t);
+        double fx = V3_FLYWHEEL_JOINT_IN[0] - TURRET_JOINT_IN[0], fy = V3_FLYWHEEL_JOINT_IN[1] - TURRET_JOINT_IN[1];
+        double ax = TURRET_JOINT_IN[0] + c * fx - s * fy, ay = TURRET_JOINT_IN[1] + s * fx + c * fy;
+        return new Pose3d[] {
+                part(TURRET_JOINT_IN[0], TURRET_JOINT_IN[1], TURRET_JOINT_IN[2], 0.0, t),
+                part(ax, ay, V3_FLYWHEEL_JOINT_IN[2], -flywheelSpinRad, t),
+                part(FLOWER_BAR_JOINT_IN[0], FLOWER_BAR_JOINT_IN[1], FLOWER_BAR_JOINT_IN[2], barRad, 0.0),
+                // A steeper hood (fewer degrees) lifts its front: negative about +y.
+                part(ax, ay, V3_FLYWHEEL_JOINT_IN[2], Math.toRadians(hoodDeg - V2Constants.HOOD_FLAT_DEG), t)};
     }
 
     /** How far the V2 bar has swung from the CAD's pose for a V2 servo position, radians: V1's

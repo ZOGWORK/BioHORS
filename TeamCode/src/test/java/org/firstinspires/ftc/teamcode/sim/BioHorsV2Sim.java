@@ -130,6 +130,8 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final PositionalServoPlant gatePlant;
     public final PositionalServoPlant turretPlant;
     public final PositionalServoPlant hoodPlant;
+    /** The same hood servo as the adjustable hood's torque servo (the turret's type: a finer deadband). */
+    public final PositionalServoPlant adjustableHoodPlant;
     public final PositionalServoPlant flowerLeftPlant;
     public final PositionalServoPlant flowerRightPlant;
 
@@ -167,6 +169,7 @@ public final class BioHorsV2Sim implements MatchRobot {
         turretRight.setPosition(V2Constants.TURRET_CENTRE_POS);
         turretPlant.setPosition(turretRawForward());
         hoodPlant = new PositionalServoPlant(hood, BioHorsSim.GATE);
+        adjustableHoodPlant = new PositionalServoPlant(hood, TURRET);
         flowerLeftPlant = new PositionalServoPlant(flowerLeft, BioHorsSim.GATE);
         flowerRightPlant = new PositionalServoPlant(flowerRight, BioHorsSim.GATE);
         // The robot starts inside the 18 in sizing cube with the flower bar folded up (STOWED), not
@@ -221,6 +224,7 @@ public final class BioHorsV2Sim implements MatchRobot {
         gatePlant.update(dt);
         turretPlant.update(dt);
         hoodPlant.update(dt);
+        adjustableHoodPlant.update(dt);
         flowerLeftPlant.update(dt);
         flowerRightPlant.update(dt);
     }
@@ -247,8 +251,16 @@ public final class BioHorsV2Sim implements MatchRobot {
         return servoDeg * V2Constants.TURRET_DEG_PER_SERVO_DEG;
     }
 
+    /** True: the robot has the adjustable-hood shooter ("Main Zeke V3.step"): its hood gearing, its exit
+     *  point (ShotModel.adjustableExit) and its 3D model. False: the fixed-hood V2. */
+    public boolean adjustableHood = false;
+
     /** The hood's true angle, degrees back from vertical: the minimum plus the servo's travel. */
     public double hoodDeg() {
+        // How this sim's hood is built: 1:1 gears on a 300 deg servo (MEASURED FROM CAD, SPEC), meshed
+        // with 20 deg at mid-travel (PLACEHOLDER), held by its stops at 15 and 25 deg. Its own numbers,
+        // so a wrong V2Constants.HOOD_POS_AT_* shows as a wrong angle here.
+        if (adjustableHood) return Math.max(15.0, Math.min(25.0, 20.0 + (adjustableHoodPlant.getPosition() - 0.5) * 300.0));
         return V2Constants.HOOD_MIN_DEG + hoodPlant.getPosition() * HOOD_TRAVEL_DEG;
     }
 
@@ -283,6 +295,10 @@ public final class BioHorsV2Sim implements MatchRobot {
         double aim = aimHeading(h);
         double px = x + Math.cos(h) * V2Constants.TURRET_X_OFFSET_IN;
         double py = y + Math.sin(h) * V2Constants.TURRET_X_OFFSET_IN;
+        if (adjustableHood) {
+            double[] e = ShotModel.adjustableExit(hoodDeg());
+            return ShotModel.launch(px, py, aim, shooterRpm(), e[0], 0.0, e[1], 90.0 - hoodDeg(), vx, vy);
+        }
         return ShotModel.launch(px, py, aim, shooterRpm(), SHOT_EXIT_FORWARD_IN, 0.0, SHOT_EXIT_UP_IN,
                 90.0 - hoodDeg(), vx, vy);
     }
@@ -301,6 +317,10 @@ public final class BioHorsV2Sim implements MatchRobot {
     // robot's own match log and the sim draw the model the same way. The sim feeds the TRUE angles.
 
     @Override public org.psilynx.psikit.core.wpi.math.Pose3d[] robotComponents(double pollenSpinRad) {
+        if (adjustableHood) {
+            return org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.v3Components(turretDeg(), pollenSpinRad,
+                    org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.flowerBarSwingRad(flowerLeftPlant.getPosition()), hoodDeg());
+        }
         return org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.v2Components(turretDeg(), pollenSpinRad,
                 org.firstinspires.ftc.teamcode.utilities.RlogTelemetry.flowerBarSwingRad(flowerLeftPlant.getPosition()));
     }

@@ -5,6 +5,7 @@ import com.pedropathing.ivy.commands.Commands;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.commands.V2Commands;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
@@ -40,6 +41,8 @@ final class V2TeleOpCommands {
     boolean gateToggledOpen = false;
     /** The shooter's full-speed rpm, trimmed by gamepad1's dpad left / right. */
     double fullRpm;
+    /** fullRpm before any trim: with the shot table on, fullRpm - startRpm is the driver's trim. */
+    private final double startRpm;
     /** The bumpers' turret nudge, degrees, + = left (CCW), like the turret's own degrees. */
     double nudgeDeg = 0.0;
     /** The hood's position (dpad up raises it; an X tap puts it back to the auto's). */
@@ -64,6 +67,7 @@ final class V2TeleOpCommands {
         this.gamepad1 = gamepad1;
         this.gamepad2 = gamepad2;
         this.fullRpm = robot.shooter.getTargetRpm();
+        this.startRpm = fullRpm;
         this.volley = V2Commands.teleopVolley(volleySequence,
                 () -> !shooterFault && robot.shooter.isAtTarget());
         this.turretResetHold = Commands.waitUntil(() -> !turretResetHolding()).requiring(robot.turret);
@@ -93,6 +97,13 @@ final class V2TeleOpCommands {
         return Commands.instant(() -> fullRpm = sign < 0
                 ? Math.max(0.0, fullRpm - MechanismConstants.SHOOTER_TRIM_STEP_RPM)
                 : fullRpm + MechanismConstants.SHOOTER_TRIM_STEP_RPM);
+    }
+
+    /** The full speed for a shot from this far (NaN: no pose): the shot table's plus the driver's dpad
+     *  trim, or fullRpm with the table off. */
+    double fullRpmAt(double distanceIn) {
+        if (!V2Constants.SHOT_TABLE_ENABLED) return fullRpm;
+        return Math.max(0.0, ShotTable.rpmAt(distanceIn) + fullRpm - startRpm);
     }
 
     /** Dpad up: the hood a step higher. */

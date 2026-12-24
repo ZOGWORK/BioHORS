@@ -27,6 +27,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String BALL_SPEED = "sim.v2.ballGroundSpeedInPerS";
     /** V2Constants.HOOD_ENABLED for this run (off on the robot: the hood servo was removed). */
     static final String HOOD_ENABLED = "sim.v2.hoodEnabled";
+    /** V2Constants.SHOT_TABLE_ENABLED for this run (off on the robot until the hood is fitted). */
+    static final String SHOT_TABLE = "sim.v2.shotTableEnabled";
     /** V2Constants.BALL_PROBE_AT_PLAY for this run (off on the robot). */
     static final String PROBE_AT_PLAY = "sim.v2.ballProbeAtPlay";
     /** V2Constants.SHOOTER_ALWAYS_FULL for this run (on on the robot). */
@@ -82,6 +84,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         String savedDir = RlogTelemetry.DIR, savedFile = RlogTelemetry.FILE_NAME;
         boolean savedLive = RlogTelemetry.LIVE_SERVER;
         boolean savedHood = V2Constants.HOOD_ENABLED;
+        boolean savedTable = V2Constants.SHOT_TABLE_ENABLED;
         boolean savedProbe = V2Constants.BALL_PROBE_AT_PLAY;
         boolean savedAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
@@ -97,6 +100,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
             if (blackboard.containsKey(ALWAYS_FULL)) V2Constants.SHOOTER_ALWAYS_FULL = (Boolean) blackboard.get(ALWAYS_FULL);
             if (blackboard.containsKey(PROBE_AT_PLAY)) V2Constants.BALL_PROBE_AT_PLAY = (Boolean) blackboard.get(PROBE_AT_PLAY);
+            if (blackboard.containsKey(SHOT_TABLE)) V2Constants.SHOT_TABLE_ENABLED = (Boolean) blackboard.get(SHOT_TABLE);
             if (blackboard.containsKey(HOOD_ENABLED)) V2Constants.HOOD_ENABLED = (Boolean) blackboard.get(HOOD_ENABLED);
             if (blackboard.containsKey(EMPTY_AMPS)) V2Constants.INTAKE_EMPTY_AMPS = (Double) blackboard.get(EMPTY_AMPS);
             if (blackboard.containsKey(FULL_AMPS)) V2Constants.INTAKE_FULL_AMPS = (Double) blackboard.get(FULL_AMPS);
@@ -112,6 +116,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             V2Constants.FLOWER_BAR_DOWN = savedBarDown;
             V2Constants.HIVE_CAMERA_ENABLED = savedHive;
             V2Constants.HOOD_ENABLED = savedHood;
+            V2Constants.SHOT_TABLE_ENABLED = savedTable;
             V2Constants.BALL_PROBE_AT_PLAY = savedProbe;
             V2Constants.SHOOTER_ALWAYS_FULL = savedAlwaysFull;
             V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = savedAimThrough;

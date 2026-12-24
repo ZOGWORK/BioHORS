@@ -83,3 +83,21 @@ cadX - 6.775, left = cadY - 6.10, up = cadZ + 4.292 (the rollers' lowest point).
 (fwd -0.209, up 7.931, about +z), flywheel (fwd -0.756, up 11.261, about its axle, riding the turret),
 flower bar (fwd 7.483, up 5.197, about +y; the CAD shows it STOWED).
 
+## The adjustable hood ("Main Zeke V3.step", 2026-12-24)
+
+Same CAD frame, drive centre and turret centre as V2 above. The export has the turret turned -16.91 deg
+and the hood at 25.0 deg. Inches, MEASURED FROM CAD unless marked.
+
+| What | Value | Where it is used |
+|---|---|---|
+| Flywheel axle | 0.594 behind the turret pivot, 11.314 above the floor | `ShotModel.adjustableExit`, `RlogTelemetry.V3_FLYWHEEL_JOINT_IN` |
+| Compression | 1.85 mm: 72 mm wheel, hood face 105.27 mm from its axle, 71.12 mm pollen | the same at every angle: the hood swings about the wheel's axle |
+| Hood range | 15 to 25 deg back from vertical (SPEC, the team) | `V2Constants.HOOD_STEEP_DEG`, `HOOD_FLAT_DEG` |
+| Hood gears | 54 T on 54 T, 1:1, from a servo above the wheel | `V2Constants.HOOD_POS_AT_15 / _25` (PLACEHOLDER: the horn's position is not in the CAD) |
+| Ball exit | at 25 deg: 1.93 forward of the pivot, 10.14 up; at 15 deg: 2.09, 10.59 (APPROX: it leaves at the hood's end) | the shot table's physics (`ShotTableTest`) |
+
+The ball goes up the wheel's FRONT, between wheel and hood. The older shooter sent it over the top, so
+this wheel turns the other way. The CAD does not show how the shooter's two motors drive the wheel.
+
+3D model: `advantagescope/Robot_BioHORS_V3` (`step_to_glb_v3.py`, then `decimate_glb.py`: `model.glb` 5 mm,
+`model_2.glb` 2.5 mm, `model_0.glb` 1.5 mm). Same joints as V2's, plus the hood about the flywheel's axle.
