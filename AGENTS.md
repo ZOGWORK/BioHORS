@@ -261,8 +261,10 @@ the wrong reason costs the team more than a plain stop does.
   camera at its mount's pitch, roll and height, so a swinging hive (or a WRONG MOUNT NUMBER) changes nothing.
   PoseSanity checks the Pinpoint's own pose; hold-X clears offset and trim; MANUAL uses neither. The aim still
   picks the cell by the robot's half of the field, not by which cell is up. The tags are on the underside, so
-  they are seen only from the side of the cell that is UP; at the 30 deg pitch, only from about 3 ft or more from the tags.
-  Every `HIVE_*` mount number and tolerance is a PLACEHOLDER; how to measure them: `docs/TUNING.md` 8b. Log keys
+  they are seen only from the side of the cell that is UP. Pitch 42 deg up (SET FROM SIM, 2026-12-23): all four of the up
+  cell's tags from every `V2ShootingZone` spot (`HiveVisionTest`), from about 2 to 6 ft from the tags; further out it
+  sees nothing, and the down cell is mostly out of view, so count on neither.
+  Every other `HIVE_*` mount number and tolerance is a PLACEHOLDER, and the real pitch must be measured; how to measure them: `docs/TUNING.md` 8b. Log keys
   `Vision/*` (only when on); `Drive/xIn`, `yIn` are then the corrected pose. Tests: `sim/HiveVisionTest`,
   `sim/V2HiveCameraSimTest`, on `sim/HiveCameraSim` (tags from SimLoop's own geometry; do not build them from
   `HiveVision`, or a shared mistake passes).

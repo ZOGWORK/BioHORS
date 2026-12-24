@@ -257,9 +257,12 @@ public final class V2Constants {
     public static double HIVE_CAMERA_FORWARD_IN = 3.0;
     public static double HIVE_CAMERA_LEFT_IN = 0.0;
     public static double HIVE_CAMERA_UP_IN = 14.0;
-    /** How far the camera looks up from level, degrees. PLACEHOLDER: a starting guess. NEEDS
-     *  MEASUREMENT: the details screen (gamepad1 back) shows the pitch and height the tags give. */
-    public static double HIVE_CAMERA_PITCH_UP_DEG = 30.0;
+    /** How far the camera looks up from level, degrees: aim the adjustable mount at this. SET FROM SIM
+     *  (HiveVisionTest): from every V2ShootingZone spot the up cell's four tags are whole in the
+     *  picture, for a lens 12-16 in up and 0-6 in ahead of the pivot; at 30 deg only from some. Past
+     *  about 6 ft from the tags they drop out of the bottom of the picture. NEEDS MEASUREMENT once
+     *  mounted: the details screen (gamepad1 back) shows the pitch and height the tags give. */
+    public static double HIVE_CAMERA_PITCH_UP_DEG = 42.0;
     /** How far the camera looks LEFT of the way the turret shoots, degrees. PLACEHOLDER (mounted
      *  straight). NEEDS MEASUREMENT: the turret's trim takes on any error here one for one. */
     public static double HIVE_CAMERA_YAW_DEG = 0.0;

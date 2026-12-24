@@ -239,9 +239,11 @@ across the field's middle and check it swings to the north cell.
 ## 8b. Hive camera (V2 teleop; OFF until this is done)
 
 The C270 rides the turret, looks the way it shoots, and is pitched up at the hive's tags. All the
-numbers are in `V2Constants` (`HIVE_*`) and are PLACEHOLDER. It has never run on a robot.
+numbers are in `V2Constants` (`HIVE_*`) and are PLACEHOLDER, but for the pitch, 42 deg up, SET FROM SIM:
+it sees the up cell's tags from every shooting spot, about 2 to 6 ft from the tags. Further away it sees
+nothing. It has never run on a robot.
 
-1. Bolt the camera to the turret. In the robot configuration name it `Webcam 1`.
+1. Bolt the camera to the turret, tilted 42 deg up from level (a phone's level app is close enough). In the robot configuration name it `Webcam 1`.
 2. Measure with a ruler, from the turret's pivot to the lens: `HIVE_CAMERA_FORWARD_IN` (the way it
    shoots) and `HIVE_CAMERA_LEFT_IN`. Then `HIVE_CAMERA_UP_IN`, from the tiles to the lens.
 3. Set `HIVE_CAMERA_ENABLED` true and press INIT again. INIT shows "Hive camera: live".
