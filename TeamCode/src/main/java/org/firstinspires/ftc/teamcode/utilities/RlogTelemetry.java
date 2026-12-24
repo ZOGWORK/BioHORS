@@ -224,6 +224,7 @@ public final class RlogTelemetry {
             Logger.recordOutput("Turret/onTarget", robot.turret.isOnTarget());
             Logger.recordOutput("Turret/reachable", robot.turret.lastCommandReachable());
             Logger.recordOutput("Intake/power", robot.intake.getPower());
+            if (V2Constants.SHOOTER_TWO_MOTORS) Logger.recordOutput("Shooter/secondMotorFault", robot.shooter.secondMotorFault());
             Logger.recordOutput("Intake/amps", robot.intakeFull.amps());
             Logger.recordOutput("Intake/full", robot.intakeFull.isFull());
             Logger.recordOutput("Transfer/power", robot.transfer.getPower());

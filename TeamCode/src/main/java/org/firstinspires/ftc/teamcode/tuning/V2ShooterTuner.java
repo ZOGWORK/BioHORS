@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.tuning.shooter.FlywheelMetrics;
@@ -72,6 +73,11 @@ public class V2ShooterTuner extends LinearOpMode {
     private static final String[] SETTINGS = {"kP", "kI", "kD", "kF", "kS", "rpmFilterAlpha",
             "derivativeAlpha", "powerSmoothingAlpha", "integralLimit", "rpmTolerance"};
 
+    /** The shooter's two motors on the wheel; second is null with V2Constants.SHOOTER_TWO_MOTORS off. */
+    private DcMotorEx first;
+    private SecondShooterMotor second;
+    private double secondUpdateS = 0.0;
+
     @Override
     public void runOpMode() {
         try {
@@ -85,6 +91,8 @@ public class V2ShooterTuner extends LinearOpMode {
         }
         DcMotorEx motor = (DcMotorEx) hardwareMap.get(DcMotor.class, V2Constants.SHOOTER_NAME);
         motor.setDirection(V2Constants.SHOOTER_DIRECTION);
+        first = motor;
+        second = SecondShooterMotor.fromConfig(hardwareMap, motor);
         ShooterController.Config work = FlywheelTunerCore.copy(MechanismConstants.V2_SHOOTER);
         work.label = "V2 (tuner)";
         work.allowReverse = false;   // the no-reverse clamp, always
@@ -117,6 +125,7 @@ public class V2ShooterTuner extends LinearOpMode {
             }
         } finally {
             motor.setPower(0.0);   // STOP always cuts the power
+            if (second != null) second.stop();
             RlogTelemetry.stop();
         }
     }
@@ -131,6 +140,15 @@ public class V2ShooterTuner extends LinearOpMode {
 
         @Override
         public void loop(FlywheelTunerCore c) {
+            if (second != null) {   // copies whatever the tuner just gave the first motor
+                double now = clock.seconds();
+                second.update(first.getPower(), Math.max(0.0, now - secondUpdateS));
+                secondUpdateS = now;
+                if (second.fault()) {
+                    abortRequested = true;
+                    telemetry.addLine("shooter2 FIGHTS shooter: check V2Constants.SHOOTER_2_DIRECTION");
+                }
+            }
             if (tuning && gamepad1.b && !pB) abortRequested = true;
             if (tuning) pB = gamepad1.b;
             show();

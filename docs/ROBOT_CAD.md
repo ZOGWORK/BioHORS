@@ -97,7 +97,8 @@ and the hood at 25.0 deg. Inches, MEASURED FROM CAD unless marked.
 | Ball exit | at 25 deg: 1.93 forward of the pivot, 10.14 up; at 15 deg: 2.09, 10.59 (APPROX: it leaves at the hood's end) | the shot table's physics (`ShotTableTest`) |
 
 The ball goes up the wheel's FRONT, between wheel and hood. The older shooter sent it over the top, so
-this wheel turns the other way. The CAD does not show how the shooter's two motors drive the wheel.
+this wheel turns the other way. Two 6000 rpm
+motors, facing opposite ways, both drive the wheel 1:1 (the team, 2026-12-24; the drive is not in the CAD).
 
 3D model: `advantagescope/Robot_BioHORS_V3` (`step_to_glb_v3.py`, then `decimate_glb.py`: `model.glb` 5 mm,
 `model_2.glb` 2.5 mm, `model_0.glb` 1.5 mm). The turret and flower bar joints are

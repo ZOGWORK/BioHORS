@@ -99,6 +99,10 @@ public final class BioHorsV2Sim implements MatchRobot {
      *  shooter is re-tuned. */
     public final HubVelocityFakeMotor shooter = new HubVelocityFakeMotor(SHOOTER_MAX_TICKS_PER_S,
             BioHorsSim.SHOOTER_RESPONSE_PER_S, BioHorsSim.SHOOTER_TICKS_PER_REV);
+    /** The adjustable-hood shooter's second motor (looked up only with SHOOTER_TWO_MOTORS). Its own
+     *  plant: the sim does not join the two shafts, so it checks the commands, not the added torque. */
+    public final FakeMotor shooter2 = new FakeMotor(SHOOTER_MAX_TICKS_PER_S, BioHorsSim.SHOOTER_RESPONSE_PER_S,
+            BioHorsSim.SHOOTER_TICKS_PER_REV);
     public final FakeServo turretLeft = new FakeServo();
     public final FakeServo turretRight = new FakeServo();
     public final FakeServo gate = new FakeServo();
@@ -151,6 +155,7 @@ public final class BioHorsV2Sim implements MatchRobot {
         hardwareMap.register(V2Constants.INTAKE_NAME, intake);
         hardwareMap.register(V2Constants.TRANSFER_NAME, transfer);
         hardwareMap.register(V2Constants.SHOOTER_NAME, shooter);
+        hardwareMap.register("shooter2", shooter2);   // literal: the config name the team will use
         hardwareMap.register(V2Constants.TURRET_LEFT_NAME, turretLeft);
         hardwareMap.register(V2Constants.TURRET_RIGHT_NAME, turretRight);
         hardwareMap.register(V2Constants.GATE_NAME, gate);

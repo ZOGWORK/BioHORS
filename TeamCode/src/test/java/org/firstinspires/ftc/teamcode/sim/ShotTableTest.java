@@ -151,6 +151,7 @@ class ShotTableTest {
             sim.adjustableHood = true;
             V2TeleOpSimTest.startAt(sim, x, y, h);
             OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, true);
+            OpMode.blackboard.put(ConfiguredV2TeleOp.TWO_MOTORS, true);   // the new shooter has both
             File root = PhysicsTipDemoTest.projectRoot();
             File assets = new File(root, "TeamCode/src/main/assets/autos");
             BiobuzzMatch match = new BiobuzzMatch(sim, PhysicsTipDemoTest.readJson(new File(assets, "biobuzz.field.json")),
@@ -172,6 +173,9 @@ class ShotTableTest {
                         if (Double.isNaN(atShot[0]) && match.launched() > 0) {
                             atShot[0] = sim.hoodDeg();
                             atShot[1] = sim.shooterRpm();
+                            assertEquals(sim.shooter.getPower(), sim.shooter2.getPower(), 1e-9, "both motors get the same power");
+                            assertTrue(sim.shooter2.getPower() > 0.3, "and it is driving");
+                            assertTrue(sim.shooter.getDirection() != sim.shooter2.getDirection(), "mounted facing each other: opposite directions");
                         }
                     })
                     .runLogged(BioHorsSim.ROBOT_CONFIG, rlog);

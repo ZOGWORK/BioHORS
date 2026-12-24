@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IndicatorLights;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.TransferBallSensor;
 import org.firstinspires.ftc.teamcode.subsystems.TransferController;
@@ -153,6 +154,7 @@ public class BioHorsV2Robot {
         pollenAboard = new TransferBallSensor(transferMotor);
         shooter = new ShooterController(MechanismConstants.V2_SHOOTER, shooterMotor, telemetry, battery);
         shooter.setVoltageSource(this::batteryVolts); // share the existing bounded-rate Hub voltage read
+        shooter.setSecondMotor(SecondShooterMotor.fromConfig(hardwareMap, (DcMotorEx) shooterMotor));
         turret = new TurretController(turretLeft, turretRight);
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         lights = new IndicatorLights(light);

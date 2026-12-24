@@ -82,6 +82,9 @@ final class DriverScreen {
         }
         // Problems show on the driver's screen whatever the view.
         if (showDetails || !gate.equals("closed")) telemetry.addData("Gate", gate);
+        if (robot.shooter.secondMotorFault()) {
+            telemetry.addData("Shooter 2", "OFF: it fights the first motor (check V2Constants.SHOOTER_2_DIRECTION)");
+        }
         if (robot.flowerBar == null) telemetry.addData("Flower bar", "MISSING: " + robot.flowerBarMissing);
         if (!showDetails && !RlogTelemetry.isRunning() && RlogTelemetry.lastError() != null) {   // details shows its own Log line
             telemetry.addData("Log", "OFF: " + RlogTelemetry.lastError());

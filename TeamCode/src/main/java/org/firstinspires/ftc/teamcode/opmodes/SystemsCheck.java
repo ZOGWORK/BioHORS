@@ -160,6 +160,7 @@ public class SystemsCheck extends LinearOpMode {
             return String.format(Locale.ROOT, "!! shooter encoder: %s (reads %.0f rpm)",
                     robot.shooter.encoderReversed() ? "reads BACKWARDS" : "silent while driven", rpm);
         }
+        if (robot.shooter.secondMotorFault()) return "!! shooter2 fights shooter: check V2Constants.SHOOTER_2_DIRECTION";
         return rpm >= SHOOTER_PASS_FRACTION * CHECK_RPM
                 ? String.format(Locale.ROOT, "OK shooter: %.0f rpm (asked %.0f)", rpm, CHECK_RPM)
                 : String.format(Locale.ROOT, "!! shooter: %.0f rpm, asked %.0f", rpm, CHECK_RPM);

@@ -41,6 +41,16 @@ public final class V2Constants {
      *  way, which was before the motor / encoder change in #110. */
     public static DcMotorSimple.Direction SHOOTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
+    // ----- The adjustable-hood shooter's second motor (SecondShooterMotor) -----
+    /** True: the shooter wheel has two motors, both 1:1 (the team, 2026-12-24), and "shooter2" copies
+     *  "shooter". OFF until the new shooter is on the robot and both directions are checked one motor at
+     *  a time. kF and the gains were tuned with ONE motor: run the V2 Shooter Tuner again with both. */
+    public static boolean SHOOTER_TWO_MOTORS = false;
+    public static final String SHOOTER_2_NAME = "shooter2";
+    /** The opposite of SHOOTER_DIRECTION: the CAD has the two motors facing opposite ways. NEEDS
+     *  CHECKING on the robot (whichever way SHOOTER_DIRECTION ends up, this is the other). */
+    public static DcMotorSimple.Direction SHOOTER_2_DIRECTION = DcMotorSimple.Direction.REVERSE;
+
     // ===== Turret gearing =====
     // Two goBILDA torque servos, each with an 80 T spur gear, both meshing ONE 20 T pinion on a hex
     // shaft. A 25 T helical gear on that same shaft drives the 100 T helical ring on the turret.

@@ -263,9 +263,12 @@ nothing. It has never run on a robot.
 shooter fitted:
 
 1. **Spin direction.** The ball goes up the FRONT of the wheel, so the front must move up. Check
-   `V2Constants.SHOOTER_DIRECTION` with the hood clear and no pollen, before anything else. The code
-   drives one shooter motor (`shooter`); if the second motor is fitted too, stop: it needs code first.
-2. **Gear ratio.** The table is in flywheel rpm. If the motors are not 1:1 to the wheel, fix `ticksPerRev`.
+   with the hood clear and no pollen, before anything else, ONE motor at a time (unplug the other's
+   power): `shooter` with `V2Constants.SHOOTER_DIRECTION`, then `shooter2` with `SHOOTER_2_DIRECTION`.
+   They face opposite ways, so the two directions must differ.
+2. **Both motors.** Set `SHOOTER_TWO_MOTORS` true, plug both in, run Systems Check: it says if they fight
+   (the code cuts `shooter2` after 0.25 s of that). Then run the V2 Shooter Tuner again: the gains and
+   kF were tuned with one motor.
 3. **Hood servo.** With the Servo Range Test, find the position at 15 deg and at 25 deg. Put them in
    `V2Constants.HOOD_POS_AT_15` and `HOOD_POS_AT_25`. A wrong number drives the hood into its stop.
 4. Set `V2Constants.SHOT_TABLE_ENABLED` true.

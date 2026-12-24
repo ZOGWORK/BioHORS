@@ -98,6 +98,7 @@ public class ShooterController {
      *  feedforward on a 6000 rpm motor, inside every shooter's rpm tolerance. */
     public static double POWER_WRITE_EPSILON = 0.002;
     private double lastWrittenPower = Double.NaN;
+    private SecondShooterMotor secondMotor; // nullable: another motor on the same wheel
     private DoubleSupplier voltageSource; // nullable: when set, used instead of reading the sensor
     private final ElapsedTime timer = new ElapsedTime();
 
@@ -147,6 +148,16 @@ public class ShooterController {
      *  the sensor every update. */
     public void setVoltageSource(DoubleSupplier source) {
         voltageSource = source;
+    }
+
+    /** Another motor on the same wheel, given this motor's power every update. */
+    public void setSecondMotor(SecondShooterMotor second) {
+        secondMotor = second;
+    }
+
+    /** True when the second motor was cut for fighting this one. */
+    public boolean secondMotorFault() {
+        return secondMotor != null && secondMotor.fault();
     }
 
     public String getLabel() {
@@ -304,6 +315,7 @@ public class ShooterController {
                 motor.setPower(smoothedOut);
                 lastWrittenPower = smoothedOut;
             }
+            if (secondMotor != null) secondMotor.update(lastWrittenPower, dt);
         } catch (Exception e) {
             if (telemetry != null) telemetry.addData(config.label + ".power", "setPower failed: " + e.getMessage());
         }
