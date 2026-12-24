@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IndicatorLights;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
+import org.firstinspires.ftc.teamcode.subsystems.PollenStack;
 import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.TransferBallSensor;
@@ -43,6 +44,10 @@ public class BioHorsV2Robot {
     public final ShooterController shooter;
     /** Any pollen aboard, from the transfer's encoder (a stand-in until a sensor is fitted). */
     public final TransferBallSensor pollenAboard;
+    /** 2 or 3 pollen aboard while collecting: eases the transfer off (V2Constants.TRANSFER_SAVER_ENABLED). */
+    public final PollenStack stack = new PollenStack();
+    private final DcMotorEx transferEncoder;
+    private final DcMotor[] driveMotors;
     public final TurretController turret;
     public final GateController gate;
     /** Daisy-chained RGB lights on one PWM port: purple, green only when ready to shoot (IndicatorLights). */
@@ -137,7 +142,9 @@ public class BioHorsV2Robot {
         backLeft.setDirection(DcMotor.Direction.REVERSE);   // MEASURED: driving the V2 robot, 2026-12-02
         frontRight.setDirection(DcMotor.Direction.FORWARD);
         backRight.setDirection(DcMotor.Direction.FORWARD);
-        for (DcMotor m : new DcMotor[] {frontLeft, backLeft, frontRight, backRight}) {
+        driveMotors = new DcMotor[] {frontLeft, backLeft, frontRight, backRight};
+        transferEncoder = transferMotor;
+        for (DcMotor m : driveMotors) {
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
             m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
@@ -169,9 +176,17 @@ public class BioHorsV2Robot {
     public void updateMechanisms(boolean updateLights) {
         intakeFull.update(intake.getPower());
         pollenAboard.update(transfer.getPower());
+        stack.update(intake.getPower(), transfer.getPower(), transferEncoder.getVelocity(), batteryVolts(), intakeFull.amps());
         shooter.update();
         turret.update();
         if (updateLights) lights.update(false);   // green means ready to shoot: callers that know pass it to lights.update
+    }
+
+    /** The drive motors roll free at zero power (practice) instead of braking (the default). */
+    public void setDriveCoast(boolean coast) {
+        for (DcMotor m : driveMotors) {
+            m.setZeroPowerBehavior(coast ? DcMotor.ZeroPowerBehavior.FLOAT : DcMotor.ZeroPowerBehavior.BRAKE);
+        }
     }
 
     /** Everything off and the turret centred. Call when the OpMode stops. */

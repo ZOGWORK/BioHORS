@@ -63,7 +63,7 @@ import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.*;
  * Alliance: set with the Choose Alliance OpMode before INIT (RED if never set). BLUE is RED's
  * point mirror.
  */
-@Autonomous(name = "🐝 V2 Two Tip", group = "V2", preselectTeleOp = "🐝 V2 TeleOp")
+@Autonomous(name = "🐝 V2 Two Tip", group = "V2", preselectTeleOp = "🐝 Comp TeleOp")
 @Configurable
 public class TwoTipV2Auto extends LinearOpMode {
 

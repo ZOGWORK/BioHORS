@@ -10,7 +10,7 @@
     "dir": "TeamCode/src/main/assets/autos",
     "commandLibrary": "ivy",
     "robotClass": "org.firstinspires.ftc.teamcode.zenith.BioHorsV2ZenithRobot",
-    "preselectTeleOp": "🐝 V2 TeleOp"
+    "preselectTeleOp": "🐝 Comp TeleOp"
   },
   "codegen": {
     "package": "org.firstinspires.ftc.teamcode.zenith",

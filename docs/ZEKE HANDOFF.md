@@ -247,7 +247,7 @@ in `enter()` and end the first state on "path done" again.
 
 ---
 
-## 7. The teleop: `teleop/V2TeleOp` ("🐝 V2 TeleOp")
+## 7. The teleop: `teleop/V2TeleOp` ("🐝 Comp TeleOp")
 
 The class Javadoc is the authoritative control list. Summary, gamepad1:
 

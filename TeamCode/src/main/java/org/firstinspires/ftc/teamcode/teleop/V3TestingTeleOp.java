@@ -1,0 +1,20 @@
+package org.firstinspires.ftc.teamcode.teleop;
+
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+/**
+ * The Comp TeleOp (V2TeleOp) for practice, easier on the battery (the team, 2026-12-24). Same
+ * buttons, with three differences:
+ *   - the drive motors coast instead of braking, so the robot rolls on when the sticks are let go;
+ *   - the shooter idles until Y (or B's open gate), instead of holding full speed with pollen aboard;
+ *   - the drive is capped at V2Constants.PRACTICE_DRIVE_SCALE.
+ * Not for matches: shots take a spin-up longer and the robot stops later.
+ */
+@TeleOp(name = "🐝 V3 Testing TeleOp")
+public class V3TestingTeleOp extends V2TeleOp {
+
+    @Override
+    protected boolean practice() {
+        return true;
+    }
+}

@@ -35,7 +35,7 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
  * Alliance: set with the Choose Alliance OpMode before INIT (RED if never set); BLUE is RED's point
  * mirror. Points in {@link V2AutoPoses} (CORNER_START, CORNER_PARK).
  */
-@Autonomous(name = "🐝 V2 Corner Park", group = "V2", preselectTeleOp = "🐝 V2 TeleOp")
+@Autonomous(name = "🐝 V2 Corner Park", group = "V2", preselectTeleOp = "🐝 Comp TeleOp")
 @Configurable
 public class CornerParkV2Auto extends LinearOpMode {
 

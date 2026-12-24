@@ -58,7 +58,7 @@ import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.START;
  * Alliance: set with the Choose Alliance OpMode before INIT (RED if never set). BLUE is RED's
  * point mirror. The end pose goes to the TeleOp through {@link PoseHandoff}.
  */
-@Autonomous(name = "🐝 V2 One Tip", group = "V2", preselectTeleOp = "🐝 V2 TeleOp")
+@Autonomous(name = "🐝 V2 One Tip", group = "V2", preselectTeleOp = "🐝 Comp TeleOp")
 public class OneTipV2Auto extends LinearOpMode {
 
     /** Where the current state is published for the sim tests and telemetry. */

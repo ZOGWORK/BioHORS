@@ -360,6 +360,35 @@ public final class V2Constants {
     /** Current smoothing per loop, 0..1 (1 = no smoothing). PLACEHOLDER. */
     public static double INTAKE_SENSE_FILTER_ALPHA = 0.3;
 
+    // ===== Saving the battery =====
+    // The numbers below come from the robot's own Pollen Load Tuner run (2026-12-12, pollen-1062224781.csv,
+    // intake and transfer at full power against the closed gate), means:
+    //   pollen           0      1      2      3      4
+    //   battery V      12.78  12.56  12.38  12.24  11.50
+    //   transfer t/s    2312   1801   1443   1367    797   (per volt, of empty: 1, 0.79, 0.64, 0.62, 0.38)
+    //   transfer A      2.28   3.66   4.72   4.81   6.30
+    //   intake A        0.94   0.95   0.98   1.54   4.47
+    // One run on one battery: NEEDS MEASUREMENT again, and on the new robot.
+    /** True: while collecting, the transfer slows with 2 pollen aboard and stops with 3 (PollenStack).
+     *  Live in Panels: false brings back full power. SET BY HAND (the team, 2026-12-24). */
+    public static boolean TRANSFER_SAVER_ENABLED = true;
+    /** The transfer's empty speed at full power, ticks/s per battery volt. CALIBRATED FROM ROBOT:
+     *  2312 at 12.78 V. */
+    public static double TRANSFER_EMPTY_TICKS_PER_S_PER_VOLT = 180.9;
+    /** Under this fraction of the empty speed, 2 pollen are aboard. CALIBRATED FROM ROBOT: midway
+     *  between 1 pollen's 0.79 and 2's 0.64. */
+    public static double STACK_TWO_SPEED_FRACTION = 0.72;
+    /** At this intake current or more, with 2 known aboard, there are 3, amps. CALIBRATED FROM ROBOT:
+     *  midway between 2 pollen's highest 1.01 A and 3 pollen's lowest 1.37 A, read with the transfer at
+     *  FULL power. NEEDS MEASUREMENT with it at STACK_TWO_TRANSFER_POWER. */
+    public static double STACK_THREE_INTAKE_AMPS = 1.19;
+    /** A count must hold this long, seconds, so a pollen passing through is not one. PLACEHOLDER. */
+    public static double STACK_HOLD_S = 0.3;
+    /** The transfer's collecting power with 2 aboard, [0, 1]. SET BY HAND (the team, 2026-12-24: "maybe 20%"). */
+    public static double STACK_TWO_TRANSFER_POWER = 0.2;
+    /** V3 Testing TeleOp's drive cap, a fraction of full power. PLACEHOLDER: a choice, not a measurement. */
+    public static double PRACTICE_DRIVE_SCALE = 0.7;
+
     // ===== Any-pollen detection from the transfer's encoder (TransferBallSensor) =====
     // A pollen in the transfer is pushed against the closed gate and slows it. Uses the intake
     // sensing's min power, settle, debounce and smoothing above.
