@@ -408,7 +408,10 @@ public class V2TeleOp extends LinearOpMode {
                 // As V1: yaw has priority, translation gets only the headroom the aim yaw leaves.
                 double a = DriveController.shapeTranslation(-gamepad1.left_stick_y) * scale;
                 double l = DriveController.shapeTranslation(gamepad1.left_stick_x) * scale;
-                double room = 1.0 - Math.abs(yaw);
+                // Practice caps the wheels themselves, turn included; the aim's gains stay as they are.
+                double cap = practice() ? Math.min(1.0, V2Constants.PRACTICE_DRIVE_SCALE) : 1.0;
+                yaw = Math.max(-cap, Math.min(cap, yaw));
+                double room = cap - Math.abs(yaw);
                 double used = Math.abs(a) + Math.abs(l);
                 if (used > room && used > 1e-9) {
                     a *= room / used;

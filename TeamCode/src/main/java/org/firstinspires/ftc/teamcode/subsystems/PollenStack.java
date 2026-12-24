@@ -20,6 +20,13 @@ import java.util.function.Supplier;
  */
 public class PollenStack {
 
+    /** PLACEHOLDER: a motor pushing outward harder than this is throwing the pollen out. */
+    private static final double OUTWARD_POWER = -0.1;
+    /** SPEC: the battery's nominal voltage, used while no reading is known. */
+    private static final double NOMINAL_VOLTS = 12.0;
+    /** PLACEHOLDER: a reading at or under this is not a real battery. */
+    private static final double MIN_REAL_VOLTS = 1.0;
+
     private final ElapsedTime collecting, twoHeld, threeHeld;
     private boolean wasCollecting, twoSeen, threeSeen;
     private boolean two, three;
@@ -46,7 +53,7 @@ public class PollenStack {
      */
     public void update(double intakePower, double transferPower, double transferTicksPerS, double batteryVolts,
                        double intakeAmps) {
-        if (intakePower < -0.1 || transferPower < -0.1) emptied();   // thrown out: start again
+        if (intakePower < OUTWARD_POWER || transferPower < OUTWARD_POWER) emptied();   // thrown out: start again
         boolean in = intakePower >= V2Constants.INTAKE_SENSE_MIN_POWER;
         if (in && !wasCollecting) collecting.reset();
         wasCollecting = in;
@@ -56,7 +63,7 @@ public class PollenStack {
             return;
         }
         if (!two && transferPower >= V2Constants.INTAKE_SENSE_MIN_POWER) {
-            double volts = batteryVolts > 1.0 ? batteryVolts : 12.0;
+            double volts = batteryVolts > MIN_REAL_VOLTS ? batteryVolts : NOMINAL_VOLTS;
             double fraction = transferTicksPerS / (transferPower * volts * V2Constants.TRANSFER_EMPTY_TICKS_PER_S_PER_VOLT);
             boolean now = fraction < V2Constants.STACK_TWO_SPEED_FRACTION;
             if (now && !twoSeen) twoHeld.reset();
