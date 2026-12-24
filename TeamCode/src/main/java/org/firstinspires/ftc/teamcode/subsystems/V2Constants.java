@@ -282,6 +282,8 @@ public final class V2Constants {
     public static double HIVE_SNAP_IN = 8.0;
     public static int HIVE_SNAP_FRAMES = 5;
     public static double HIVE_SNAP_AGREE_IN = 4.0;
+    /** Frames further apart than this are not "in a row", seconds. PLACEHOLDER. */
+    public static double HIVE_SNAP_MAX_GAP_S = 0.5;
     /** No turret trim is learned while the position is still this far off, inches: it would be wrong
      *  by the same sideways distance. PLACEHOLDER. */
     public static double HIVE_TRIM_MAX_POSITION_ERROR_IN = 3.0;

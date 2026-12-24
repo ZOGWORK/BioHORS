@@ -203,6 +203,35 @@ class HiveVisionTest {
         assertEquals(20.0, r.vision.offsetXIn(), 0.1, "snapped");
     }
 
+    /** Agreeing far frames count only in a row: a frame that fails the checks starts them over. */
+    @Test
+    void aRejectedFrameStartsTheFarCountOver() {
+        Still r = facingHive(-12.75, -55.0, Alliance.RED);
+        r.believedX -= 20.0;
+        r.frames(V2Constants.HIVE_SNAP_FRAMES - 1);
+        r.redTilt = r.blueTilt = -15.0;   // swinging
+        r.frame();
+        assertTrue(r.seen > 0 && r.vision.lastReject().contains("swinging"), "the frame was rejected: " + r.vision.lastReject());
+        r.redTilt = r.blueTilt = -30.0;
+        r.frames(V2Constants.HIVE_SNAP_FRAMES - 1);
+        assertEquals(0.0, r.vision.offsetXIn(), 0.0, "never enough in a row");
+        r.frame();
+        assertEquals(20.0, r.vision.offsetXIn(), 0.1, "enough in a row");
+    }
+
+    /** The same after a long time with no tags in view. */
+    @Test
+    void aLongGapStartsTheFarCountOver() {
+        Still r = facingHive(-12.75, -55.0, Alliance.RED);
+        r.believedX -= 20.0;
+        r.frames(V2Constants.HIVE_SNAP_FRAMES - 1);
+        r.now += 3.0;
+        r.frames(V2Constants.HIVE_SNAP_FRAMES - 1);
+        assertEquals(0.0, r.vision.offsetXIn(), 0.0, "never enough in a row");
+        r.frame();
+        assertEquals(20.0, r.vision.offsetXIn(), 0.1, "enough in a row");
+    }
+
     /** Far fixes that disagree with each other never move the pose. */
     @Test
     void farFixesThatDisagreeNeverSnap() {

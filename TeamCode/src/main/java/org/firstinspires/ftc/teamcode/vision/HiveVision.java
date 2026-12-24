@@ -99,7 +99,11 @@ public final class HiveVision {
 
     /** The camera's new sightings. */
     public void see(List<HiveSighting> sightings, double nowS) {
+        int before = fixes;
         for (HiveSighting s : sightings) see(s, nowS);
+        // Tags were seen and none passed: far frames are no longer in a row. An empty list is only a
+        // loop with no new frame, or no tags in view; takeOffset's gap limit covers that.
+        if (!sightings.isEmpty() && fixes == before) farFrames = 0;
     }
 
     private void see(HiveSighting s, double nowS) {
@@ -208,6 +212,7 @@ public final class HiveVision {
             return;
         }
         if (farFrames > 0 && takenAtS - farAtS < SAME_FRAME_S) return;
+        if (takenAtS - farAtS > V2Constants.HIVE_SNAP_MAX_GAP_S) farFrames = 0;
         farAtS = takenAtS;
         if (farFrames == 0 || Math.hypot(x - farX, y - farY) > V2Constants.HIVE_SNAP_AGREE_IN) {
             farFrames = 1;
