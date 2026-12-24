@@ -73,12 +73,18 @@ final class DriverScreen {
                 : f.bGateOpen ? (f.shooterFault ? "OPEN (B, shooter fault ignored)" : "OPEN (B)")
                 : f.shooterFault && (f.gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
                 : volley.running() ? "Y volley: spinning up" : "closed";
-        if (V2Constants.HOOD_ENABLED) {      // a fitted hood is the driver's to move
+        if (V2Constants.SHOT_TABLE_ENABLED) {   // the hood follows the distance (aim/ShotTable)
+            telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
+                    "%.1f deg from the distance", robot.getHoodDeg()));
+        } else if (V2Constants.HOOD_ENABLED) {      // a fitted hood is the driver's to move
             telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
                     "%.2f (dpad up = higher, X = back down)", cmds.hoodPos));
         }
         // Problems show on the driver's screen whatever the view.
         if (showDetails || !gate.equals("closed")) telemetry.addData("Gate", gate);
+        if (robot.shooter.secondMotorFault()) {
+            telemetry.addData("Shooter 2", "OFF: it fights the first motor (check V2Constants.SHOOTER_2_DIRECTION)");
+        }
         if (robot.flowerBar == null) telemetry.addData("Flower bar", "MISSING: " + robot.flowerBarMissing);
         if (!showDetails && !RlogTelemetry.isRunning() && RlogTelemetry.lastError() != null) {   // details shows its own Log line
             telemetry.addData("Log", "OFF: " + RlogTelemetry.lastError());
@@ -123,7 +129,7 @@ final class DriverScreen {
     /** The calibration details, under gamepad1's back. */
     private void details(TeleopFrame f) {
         telemetry.addLine("---- details (back: hide) ----");
-        if (!V2Constants.HOOD_ENABLED) telemetry.addData("Hood", "off (removed, V2Constants.HOOD_ENABLED)");
+        if (!V2Constants.HOOD_ENABLED && !V2Constants.SHOT_TABLE_ENABLED) telemetry.addData("Hood", "off (removed, V2Constants.HOOD_ENABLED)");
         if (robot.flowerBar != null) telemetry.addData("Flower bar", robot.flowerBar.position().name());
         telemetry.addData("Intake amps", "%.2f (full at %.2f)", robot.intakeFull.amps(),
                 IntakeCurrentSensor.thresholdAmps());

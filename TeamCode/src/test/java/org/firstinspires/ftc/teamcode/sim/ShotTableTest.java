@@ -1,0 +1,212 @@
+package org.firstinspires.ftc.teamcode.sim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+
+import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
+import org.firstinspires.ftc.teamcode.aim.ShotTable;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+import org.horizon36596.simloop.field.GamePieceTracker;
+import org.horizon36596.simloop.loop.RunResult;
+import org.horizon36596.simloop.opmode.OpModePhase;
+import org.horizon36596.simloop.opmode.OpModeRunner;
+import org.horizon36596.simloop.simclock.SimClockLoader;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.IntStream;
+
+/**
+ * The adjustable hood's shot table (aim/ShotTable) against real-ball physics: each shot leaves where the
+ * CAD says (ShotModel.adjustableExit) and must seat in the physics hive (BiobuzzHive). The sweep the
+ * table was read from prints with -Dsim.sweeps=true. The last test runs V2TeleOp itself with the table
+ * on and fires real volleys; its replays are build/sim/shot-table-&lt;spot&gt;.rlog.
+ */
+class ShotTableTest {
+
+    private static final double[] CELL = FieldTargets.cellAimPoint(Alliance.RED, FieldTargets.Cell.SOUTH);
+    /** The table is set for shots up to this far off the cell's straight-on (south) line, degrees. */
+    private static final int MAX_BEARING_DEG = 60;
+
+    @AfterEach
+    void clear() {
+        OpMode.blackboard.clear();
+    }
+
+    /** True if one ball from a turret pivot at (px, py) seats in RED's south cell. */
+    private static boolean seats(double[] p, double hoodDeg, double rpm, double yawErrDeg) {
+        GamePieceTracker tracker = BiobuzzHiveTest.tracker(BiobuzzHive.body(true));
+        tracker.setBodyMotion(BiobuzzHive.bodyName(true), BiobuzzHive.angleWithUp(false), 0.0);
+        double aim = Math.atan2(CELL[1] - p[1], CELL[0] - p[0]) + Math.toRadians(yawErrDeg);
+        double[] e = ShotModel.adjustableExit(hoodDeg);
+        double[] l = ShotModel.launch(p[0], p[1], aim, ShotModel.v2ExitSpeed(rpm) / ShotModel.exitSpeed(1.0),
+                e[0], 0.0, e[1], 90.0 - hoodDeg, 0, 0);
+        int id = tracker.addHeldPiece("pollen", BiobuzzHiveTest.R);
+        tracker.launch(id, "shot", l[0], l[1], l[2], l[3], l[4], l[5]);
+        for (double t = 0; t < 2.4; t += 0.02) tracker.advance(0.02);
+        return BiobuzzHive.cellName(true, false).equals(tracker.getPiece(id).getSeatedCellName());
+    }
+
+    /** A turret pivot d inches from the cell, bearing deg west of straight south; null off the shooting area. */
+    private static double[] spot(double d, double bearingDeg) {
+        double x = CELL[0] - d * Math.sin(Math.toRadians(bearingDeg)), y = CELL[1] - d * Math.cos(Math.toRadians(bearingDeg));
+        return x < -62.5 || y < -62.5 || y > -21.6 ? null : new double[] {x, y};
+    }
+
+    private static List<double[]> spots(double stepIn) {
+        List<double[]> out = new ArrayList<>();
+        for (double d = 36; d <= 71; d += stepIn) {
+            for (int b = 0; b <= MAX_BEARING_DEG; b += 10) {
+                double[] p = spot(d, b);
+                if (p != null) out.add(new double[] {p[0], p[1], d, b});
+            }
+        }
+        double[] corner = {-62.5, -62.5};
+        out.add(new double[] {corner[0], corner[1], Math.hypot(CELL[0] - corner[0], CELL[1] - corner[1]), 43});
+        return out;
+    }
+
+    /** Every spot, on the rows and between them, scores; and still does with the speed or the aim a little off. */
+    @Test
+    void theTableScoresFromTheWholeShootingAreaWithRoomForError() {
+        double[][] errors = {{0, 0, 0}, {-50, 0, 0}, {50, 0, 0}, {0, -0.5, 0}, {0, 0.5, 0}, {0, 0, -1}, {0, 0, 1}};
+        List<double[]> spots = spots(2.0);
+        List<String> missed = new ArrayList<>();
+        int perfect = 0;
+        for (double[] s : spots) {
+            double hood = ShotTable.hoodDegAt(s[2]), rpm = ShotTable.rpmAt(s[2]);
+            for (double[] e : errors) {
+                // From the side inside 38 in only the perfect shot scores: 15 deg is the hood's steepest.
+                if (e != errors[0] && s[2] < 38 && s[3] > 50) continue;
+                boolean in = seats(s, hood + e[1], rpm + e[0], e[2]);
+                if (in && e == errors[0]) perfect++;
+                if (!in) missed.add(String.format(Locale.ROOT, "%.0f in, %.0f deg side: rpm %+.0f hood %+.1f aim %+.0f",
+                        s[2], s[3], e[0], e[1], e[2]));
+            }
+        }
+        System.out.printf(Locale.ROOT, "TABLE spots %d scored %d; with errors missed %d of %d: %s%n", spots.size(), perfect,
+                missed.size(), (spots.size() - 1) * errors.length + 1, missed);
+        assertEquals(spots.size(), perfect, "the table's own shot misses: " + missed);
+        assertTrue(missed.isEmpty(), "misses with a small error: " + missed);
+    }
+
+    /** The auto's angle and speed with the new shooter, from the auto spots' distances. */
+    @Test
+    void theAutosFixedShotScoresFromItsOwnDistances() {
+        for (double d : new double[] {47, 50, 54}) {
+            for (int b : new int[] {0, 20, 40}) {
+                double[] p = spot(d, b);
+                if (p == null) continue;
+                assertTrue(seats(p, V2Constants.HOOD_AUTO_DEG, V2Constants.AUTO_SHOOTER_RPM, 0), d + " in, " + b + " deg side");
+            }
+        }
+    }
+
+    /** The angle matters: the corner's flat hood misses from close in, and the close hood is no use at the corner's speed. */
+    @Test
+    void theWrongRowMisses() {
+        assertTrue(!seats(spot(36, 0), 25, ShotTable.rpmAt(71), 0), "the corner's shot scored from 36 in");
+        assertTrue(!seats(spot(68, 40), 15, ShotTable.rpmAt(36), 0), "the close shot scored from 68 in");
+    }
+
+    @Test
+    void betweenRowsIsAStraightLineAndBeyondTheEndsHolds() {
+        assertEquals(16.0, ShotTable.hoodDegAt(42), 1e-9, "halfway from 15 (40 in) to 17 (44 in)");
+        assertEquals(3240, ShotTable.rpmAt(50), 1e-9, "3235 between 3220 and 3250, to the nearest 10");
+        assertEquals(15, ShotTable.hoodDegAt(10), 1e-9);
+        assertEquals(25, ShotTable.hoodDegAt(200), 1e-9);
+        assertEquals(3250, ShotTable.rpmAt(Double.NaN), 1e-9, "no pose: the 52 in row");
+        assertEquals(ShotTable.DISTANCE_IN.length, ShotTable.HOOD_DEG.length);
+        assertEquals(ShotTable.DISTANCE_IN.length, ShotTable.RPM.length);
+        for (int i = 1; i < ShotTable.DISTANCE_IN.length; i++) assertTrue(ShotTable.DISTANCE_IN[i] > ShotTable.DISTANCE_IN[i - 1]);
+        for (double h : ShotTable.HOOD_DEG) assertTrue(h >= V2Constants.HOOD_STEEP_DEG && h <= V2Constants.HOOD_FLAT_DEG);
+    }
+
+    /** V2TeleOp itself, table on, parked at each spot with 2 pollen: Y, and both real balls go in. */
+    @Test
+    void teleopSetsTheHoodAndSpeedFromTheDistanceAndScores() throws IOException {
+        double corner = teleop("corner", -62.5, -62.4, 0.0);
+        double middle = teleop("middle", -40.0, -50.0, 0.0);
+        double close = teleop("close", -20.0, -46.0, Math.PI / 2);
+        assertTrue(corner > middle && middle > close, "the hood flattens with distance: " + close + " " + middle + " " + corner);
+    }
+
+    /** Runs one spot; returns the hood's true angle at the first shot. */
+    private static double teleop(String name, double x, double y, double h) throws IOException {
+        double savedGrip = ShotModel.GRIP_EFFICIENCY;
+        ShotModel.GRIP_EFFICIENCY = ShotModel.V2_GRIP_EFFICIENCY;
+        try {
+            BioHorsV2Sim sim = new BioHorsV2Sim();
+            sim.adjustableHood = true;
+            V2TeleOpSimTest.startAt(sim, x, y, h);
+            OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, true);
+            OpMode.blackboard.put(ConfiguredV2TeleOp.TWO_MOTORS, true);   // the new shooter has both
+            File root = PhysicsTipDemoTest.projectRoot();
+            File assets = new File(root, "TeamCode/src/main/assets/autos");
+            BiobuzzMatch match = new BiobuzzMatch(sim, PhysicsTipDemoTest.readJson(new File(assets, "biobuzz.field.json")),
+                    PhysicsTipDemoTest.readJson(new File(assets, "robot-v2.json")), true, 2).usePhysics();
+            Path rlog = new File(root, "TeamCode/build/sim/shot-table-" + name + ".rlog").toPath();
+            Files.createDirectories(rlog.getParent());
+            double[] atShot = {Double.NaN, Double.NaN};
+            double[] pivot = {x + Math.cos(h) * V2Constants.TURRET_X_OFFSET_IN, y + Math.sin(h) * V2Constants.TURRET_X_OFFSET_IN};
+            double distance = Math.hypot(CELL[0] - pivot[0], CELL[1] - pivot[1]);
+            OpModeRunner.forTeamClass(ConfiguredV2TeleOp.CLASS, sim.hardwareMap)
+                    .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
+                    .keepBlackboard(true)
+                    .initLoopTicks(25)
+                    .activeTicks(400)
+                    .gamepads((p, t, g1, g2) -> g1.y = p == OpModePhase.ACTIVE && t >= 50 && t < 53)
+                    .eachTick(dt -> {
+                        sim.step(dt);
+                        match.step(dt);
+                        if (Double.isNaN(atShot[0]) && match.launched() > 0) {
+                            atShot[0] = sim.hoodDeg();
+                            atShot[1] = sim.shooterRpm();
+                            assertEquals(sim.shooter.getPower(), sim.shooter2.getPower(), 1e-9, "both motors get the same power");
+                            assertTrue(sim.shooter2.getPower() > 0.3, "and it is driving");
+                            assertTrue(sim.shooter.getDirection() != sim.shooter2.getDirection(), "mounted facing each other: opposite directions");
+                        }
+                    })
+                    .runLogged(BioHorsSim.ROBOT_CONFIG, rlog);
+            RunResult run = RunResult.fromRlog("shot-table-" + name, rlog, 100);
+            System.out.printf(Locale.ROOT, "TELEOP %s %.1f in: hood %.1f deg, %.0f rpm, scored %.0f of 2%n", name, distance,
+                    atShot[0], atShot[1], run.finalValue("RealOutputs/Match/scored"));
+            assertEquals(2.0, run.finalValue("RealOutputs/Match/scored"), 1e-9, name + ": both pollen in the cell");
+            assertEquals(ShotTable.hoodDegAt(distance), atShot[0], 0.7, name + ": the real hood angle (0.6 deg is the servo's deadband)");
+            assertEquals(ShotTable.rpmAt(distance), atShot[1], 80, name + ": the flywheel's speed at the first shot");
+            return atShot[0];
+        } finally {
+            ShotModel.GRIP_EFFICIENCY = savedGrip;
+        }
+    }
+
+    /** The sweep behind the table: the scoring rpm for each distance, hood angle and side (0 to 80 deg). */
+    @Test
+    @EnabledIfSystemProperty(named = "sim.sweeps", matches = "true")
+    void sweepIsPrinted() {
+        for (int d = 28; d <= 72; d += 4) {
+            for (int hood = 15; hood <= 25; hood += 2) {
+                StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "SWEEP %d in, hood %d:", d, hood));
+                for (int b = 0; b <= 80; b += 10) {
+                    double[] p = spot(d, b);
+                    int deg = hood;
+                    int[] ok = p == null ? new int[0] : IntStream.rangeClosed(130, 200).parallel().map(r -> r * 20)
+                            .filter(r -> seats(p, deg, r, 0)).sorted().toArray();
+                    row.append(String.format(Locale.ROOT, " %10s", p == null ? "-" : ok.length == 0 ? "none" : ok[0] + "-" + ok[ok.length - 1]));
+                }
+                System.out.println(row);
+            }
+        }
+    }
+}

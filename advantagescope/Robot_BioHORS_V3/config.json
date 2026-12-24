@@ -1,0 +1,46 @@
+{
+  "name": "BioHORS V3",
+  "isFTC": true,
+  "sourceUrl": "https://github.com/ZOGWORK/BioHORS/tree/main/advantagescope",
+  "rotations": [],
+  "position": [
+    0,
+    0,
+    0
+  ],
+  "cameras": [],
+  "components": [
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        0.005309,
+        -5.1e-05,
+        -0.201447
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        0.020396,
+        -5.1e-05,
+        -0.287376
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        -0.190068,
+        -0.000559,
+        -0.132004
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        0.020396,
+        -5.1e-05,
+        -0.287376
+      ]
+    }
+  ]
+}

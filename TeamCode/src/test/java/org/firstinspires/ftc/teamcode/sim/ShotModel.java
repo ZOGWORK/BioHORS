@@ -46,6 +46,23 @@ public final class ShotModel {
     public static final double NECTAR_UP_IN = 11.9;
     public static double NECTAR_PITCH_DEG = 49.0;
 
+    // The adjustable-hood shooter ("Main Zeke V3.step", 2026-12-24). MEASURED FROM CAD: the 72 mm
+    // wheel's axle is 15.09 mm behind the turret pivot and 287.37 mm above the floor. The hood swings
+    // about that axle, its face 105.27 mm out (1.85 mm of compression on a 71.12 mm pollen), so the gap
+    // is the same at every angle. The ball rides up the wheel's FRONT, between wheel and hood, and
+    // leaves where the hood ends: hood deg below level, moving hood deg forward of straight up.
+    public static final double ADJ_AXLE_FORWARD_IN = -15.09 / 25.4, ADJ_AXLE_UP_IN = 287.37 / 25.4;
+    /** The ball's centre from the axle: midway between the wheel (36 mm) and the hood (105.27 mm). */
+    public static final double ADJ_BALL_RADIUS_IN = (36.0 + 105.27) / 2.0 / 25.4;
+
+    /** Where the ball's centre leaves the adjustable hood: {forward of the turret pivot, up}, inches.
+     *  APPROX: it leaves exactly at the hood's end. */
+    public static double[] adjustableExit(double hoodDeg) {
+        double h = Math.toRadians(hoodDeg);
+        return new double[] {ADJ_AXLE_FORWARD_IN + ADJ_BALL_RADIUS_IN * Math.cos(h),
+                ADJ_AXLE_UP_IN - ADJ_BALL_RADIUS_IN * Math.sin(h)};
+    }
+
     private ShotModel() {
     }
 

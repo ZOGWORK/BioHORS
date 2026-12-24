@@ -146,13 +146,13 @@ class PhysicsTipDemoTest {
         }
     }
 
-    private static Json readJson(File file) throws IOException {
+    static Json readJson(File file) throws IOException {
         try (InputStream in = new FileInputStream(file)) {
             return Json.parse(in, file.getName());
         }
     }
 
-    private static File projectRoot() {
+    static File projectRoot() {
         File dir = new File(System.getProperty("user.dir")).getAbsoluteFile();
         while (dir != null && !new File(dir, "zenith.json").isFile()) dir = dir.getParentFile();
         if (dir == null) throw new IllegalStateException("no zenith.json above " + System.getProperty("user.dir"));
