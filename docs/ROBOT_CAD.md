@@ -100,4 +100,5 @@ The ball goes up the wheel's FRONT, between wheel and hood. The older shooter se
 this wheel turns the other way. The CAD does not show how the shooter's two motors drive the wheel.
 
 3D model: `advantagescope/Robot_BioHORS_V3` (`step_to_glb_v3.py`, then `decimate_glb.py`: `model.glb` 5 mm,
-`model_2.glb` 2.5 mm, `model_0.glb` 1.5 mm). Same joints as V2's, plus the hood about the flywheel's axle.
+`model_2.glb` 2.5 mm, `model_0.glb` 1.5 mm). The turret and flower bar joints are
+V2's; the flywheel's moved to fwd -0.803, up 11.314 (V2: -0.756, 11.261), and the hood swings about that axle.
