@@ -257,6 +257,15 @@ nothing. It has never run on a robot.
 6. Write down the frame rate ("live, N fps"), and the "Loop" ms with the camera on and off.
 7. Drive past the hive and watch "fixes": if it stops counting while moving, the picture is blurring.
 
+## 4f. Transfer saver (both teleops)
+
+While collecting, the transfer drops to `STACK_TWO_TRANSFER_POWER` with 2 pollen aboard and stops with 3
+(`PollenStack`). The thresholds are from one Pollen Load Tuner run on the old robot, both motors at full power.
+On the robot: put pollen in one at a time holding the right trigger and watch `Transfer/stackAtLeast` in the
+log. It should go 0, 0, 2, 3. If 3 comes with only 2 in, raise `STACK_THREE_INTAKE_AMPS`; if it never comes,
+lower it. If the third pollen does not move up, raise `STACK_TWO_TRANSFER_POWER`. If anything is wrong in a
+match, set `TRANSFER_SAVER_ENABLED` false in Panels.
+
 ## 8c. Adjustable hood and shot table (V2 teleop; OFF until this is done)
 
 `aim/ShotTable` sets the hood angle and the shooter speed from the distance to the cell. With the new

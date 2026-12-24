@@ -141,7 +141,7 @@ import java.util.List;
  */
 @Configurable
 // No group: ungrouped OpModes are listed first on the Driver Station.
-@TeleOp(name = "🐝 V2 TeleOp")
+@TeleOp(name = "🐝 Comp TeleOp")
 public class V2TeleOp extends LinearOpMode {
 
     private static final double TRIGGER = 0.3;
@@ -188,6 +188,7 @@ public class V2TeleOp extends LinearOpMode {
         Scheduler.reset();
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
         HiveCamera hiveCamera = V2Constants.HIVE_CAMERA_ENABLED ? createHiveCamera() : null;
+        robot.setDriveCoast(practice());
         try { runRobot(robot, hiveCamera); }
         finally {
             try {
@@ -199,6 +200,11 @@ public class V2TeleOp extends LinearOpMode {
                 if (hiveCamera != null) hiveCamera.close();
             }
         }
+    }
+
+    /** True in the V3 Testing TeleOp: easier on the battery, not for matches (see V3TestingTeleOp). */
+    protected boolean practice() {
+        return false;
     }
 
     /** The hive camera, asked for only with V2Constants.HIVE_CAMERA_ENABLED on. Another camera (or the
@@ -386,6 +392,7 @@ public class V2TeleOp extends LinearOpMode {
             boolean barDown = robot.flowerBar != null && robot.flowerBar.isDown();
             f.barDown = barDown;
             double scale = barDown ? Math.min(1.0, MainHorsTeleOp.BAR_DOWN_SPEED_CAP) : 1.0;
+            if (practice()) scale = Math.min(scale, V2Constants.PRACTICE_DRIVE_SCALE);
             // MANUAL + gamepad1 left trigger held + a usable pose: V1's chassis aim (MainHorsTeleOp),
             // turning the robot to face our hive's cell while the driver keeps the translation. With
             // a bad pose the trigger does nothing and the driver turns by hand.
@@ -401,7 +408,10 @@ public class V2TeleOp extends LinearOpMode {
                 // As V1: yaw has priority, translation gets only the headroom the aim yaw leaves.
                 double a = DriveController.shapeTranslation(-gamepad1.left_stick_y) * scale;
                 double l = DriveController.shapeTranslation(gamepad1.left_stick_x) * scale;
-                double room = 1.0 - Math.abs(yaw);
+                // Practice caps the wheels themselves, turn included; the aim's gains stay as they are.
+                double cap = practice() ? Math.min(1.0, V2Constants.PRACTICE_DRIVE_SCALE) : 1.0;
+                yaw = Math.max(-cap, Math.min(cap, yaw));
+                double room = cap - Math.abs(yaw);
                 double used = Math.abs(a) + Math.abs(l);
                 if (used > room && used > 1e-9) {
                     a *= room / used;
@@ -495,12 +505,15 @@ public class V2TeleOp extends LinearOpMode {
                 robot.intake.setPower(firing ? V2Constants.INTAKE_FEED_POWER
                         : intaking || probing ? IntakeController.INTAKE_POWER : 0.0);
                 if (firing) robot.transfer.feed();
-                else robot.transfer.setPower(intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
+                // Collecting against the shut gate: eased off with 2 or 3 aboard. An open gate feeds in full.
+                else robot.transfer.setPower(intaking && !bGateOpen ? robot.stack.transferCollectPower()
+                        : intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
             }
             robot.gate.setClosed(!(firing || bGateOpen));
             // Pollen leave through an open gate when the volley feeds or the driver runs the intake.
             if (firing || (bGateOpen && intaking)) {
                 robot.intakeFull.emptied();
+                robot.stack.emptied();
                 robot.pollenAboard.emptied();
             }
 
@@ -513,8 +526,9 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- Shooter: spinning unless dpad down turned it off; full speed always (SHOOTER_ALWAYS_FULL),
             // else with pollen aboard or a volley -----
+            // Practice: only for a shot (Y, or B's open gate), so it is not held at speed while collecting.
             boolean fullSpeed = V2Constants.SHOOTER_ALWAYS_FULL || firing || volley.running()
-                    || robot.pollenAboard.anyAboard() || robot.intakeFull.isFull();
+                    || (practice() ? bGateOpen : robot.pollenAboard.anyAboard() || robot.intakeFull.isFull());
             f.fullSpeed = fullSpeed;
             // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
             // pollen), so the 4th of a rapid fire is not short.

@@ -229,6 +229,7 @@ public final class RlogTelemetry {
             Logger.recordOutput("Intake/full", robot.intakeFull.isFull());
             Logger.recordOutput("Transfer/power", robot.transfer.getPower());
             Logger.recordOutput("Transfer/speedFraction", robot.pollenAboard.speedFraction());
+            Logger.recordOutput("Transfer/stackAtLeast", robot.stack.atLeast());
             Logger.recordOutput("Transfer/pollenAboard", robot.pollenAboard.anyAboard());
             Logger.recordOutput("Gate/closed", robot.gate.isClosed());
             Logger.recordOutput("Lights/position", robot.lights.shownPosition());
