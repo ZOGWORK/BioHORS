@@ -5,10 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.pedropathing.math.Pose;
+
 import org.firstinspires.ftc.teamcode.aim.Alliance;
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets.Cell;
+import org.firstinspires.ftc.teamcode.auto.V2ShootingZone;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.vision.HiveVision;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,6 +23,56 @@ import java.util.List;
 class HiveVisionTest {
 
     private static final double PIVOT_BEHIND_IN = 0.21;   // MEASURED FROM CAD: the turret pivot, heading 0
+
+    private static final double PITCH = V2Constants.HIVE_CAMERA_PITCH_UP_DEG;
+    private static final double LENS_UP = V2Constants.HIVE_CAMERA_UP_IN, LENS_FORWARD = V2Constants.HIVE_CAMERA_FORWARD_IN;
+
+    @AfterEach
+    void putTheMountBack() {
+        V2Constants.HIVE_CAMERA_PITCH_UP_DEG = PITCH;
+        V2Constants.HIVE_CAMERA_UP_IN = LENS_UP;
+        V2Constants.HIVE_CAMERA_FORWARD_IN = LENS_FORWARD;
+    }
+
+    /** The default pitch does its job: from every legal shooting spot, turret on the cell, the up
+     *  cell's four tags are all read and used, wherever the lens ends up in the range planned for. */
+    @Test
+    void atTheDefaultPitchEveryShootingSpotSeesAllFourTags() {
+        for (double up : new double[] {12.0, 14.0, 16.0}) {
+            for (double forward : new double[] {0.0, 3.0, 6.0}) {
+                V2Constants.HIVE_CAMERA_UP_IN = up;
+                V2Constants.HIVE_CAMERA_FORWARD_IN = forward;
+                for (Alliance hive : Alliance.values()) for (Cell cell : Cell.values()) everySpotSeesFour(hive, cell);
+            }
+        }
+    }
+
+    private static void everySpotSeesFour(Alliance hive, Cell cell) {
+        double tilt = cell == Cell.NORTH ? 30.0 : -30.0;
+        double[] aim = FieldTargets.cellAimPoint(hive, cell);
+        int spots = 0;
+        for (double x = -70.0; x <= 70.0; x += 2.0) {
+            for (double y = -70.0; y <= 70.0; y += 2.0) {
+                double toCell = Math.atan2(aim[1] - y, aim[0] - x);
+                if (!V2ShootingZone.inZone(hive, cell, new Pose(x, y, toCell))) continue;
+                spots++;
+                double[] seen = null;
+                for (double[] s : HiveCameraSim.observe(x, y, toCell, tilt, tilt)) {
+                    if (s[0] == hive.ordinal() && s[1] == cell.ordinal()) seen = s;
+                }
+                String at = hive + " " + cell + " from " + x + ", " + y + ", lens " + V2Constants.HIVE_CAMERA_UP_IN
+                        + " up " + V2Constants.HIVE_CAMERA_FORWARD_IN + " ahead";
+                assertTrue(seen != null, "sees nothing: " + at);
+                assertEquals(4.0, seen[2], 0.0, "whole tags: " + at);
+                HiveVision vision = new HiveVision();
+                List<double[]> one = new ArrayList<>();
+                one.add(seen);
+                vision.see(HiveCameraSim.sightings(one), 1.0);
+                assertEquals(cell, vision.upCell(hive), at + " " + vision.lastReject());
+            }
+        }
+        assertTrue(spots > 200, "the zone was covered: " + spots);
+    }
 
     /** A robot standing still, heading 0, that believes a pose and turret command and sees the hives. */
     private static final class Still {
@@ -77,9 +132,11 @@ class HiveVisionTest {
         }
     }
 
-    /** The cell that is DOWN, alone in the picture: its upside-down tags say the other one is up. */
+    /** The cell that is DOWN, alone in the picture: its upside-down tags say the other one is up. At a
+     *  30 deg pitch, as the default one looks over the top of it from here. */
     @Test
     void aDownCellsTagsSayTheOtherCellIsUp() {
+        V2Constants.HIVE_CAMERA_PITCH_UP_DEG = 30.0;
         Still r = facingHive(-12.75, -55.0, Alliance.RED);   // RED south up: the north cell is down
         r.now = 1.0;
         r.vision.recordMotion(0.9, r.believedX, r.believedY, 0.0, 90.0, 90.0);
@@ -97,23 +154,18 @@ class HiveVisionTest {
     /** A steeper camera nearly under a down cell: FIRST's roll test (R[1][1] > 0) says "up" there. */
     @Test
     void aSteepCameraUnderADownCellIsNotFooled() {
-        double pitch = V2Constants.HIVE_CAMERA_PITCH_UP_DEG;
         V2Constants.HIVE_CAMERA_PITCH_UP_DEG = 45.0;
-        try {
-            // RED north up, so the south cell (tags at y about -11.7) is down; the lens about 14 in south.
-            List<double[]> seen = HiveCameraSim.observe(-12.75, -28.5, Math.PI / 2, 30.0, 30.0);
-            double[] south = null;
-            for (double[] s : seen) if (s[0] == HiveCameraSim.RED && s[1] == HiveCameraSim.SOUTH) south = s;
-            assertTrue(south != null, "the down cell is in the picture");
-            assertTrue(south[6 + 4] > 0.0, "FIRST's test would call it up");
-            HiveVision vision = new HiveVision();
-            List<double[]> only = new ArrayList<>();
-            only.add(south);
-            vision.see(HiveCameraSim.sightings(only), 1.0);
-            assertEquals(Cell.NORTH, vision.upCell(Alliance.RED), vision.lastReject());
-        } finally {
-            V2Constants.HIVE_CAMERA_PITCH_UP_DEG = pitch;
-        }
+        // RED north up, so the south cell (tags at y about -11.7) is down; the lens about 14 in south.
+        List<double[]> seen = HiveCameraSim.observe(-12.75, -28.5, Math.PI / 2, 30.0, 30.0);
+        double[] south = null;
+        for (double[] s : seen) if (s[0] == HiveCameraSim.RED && s[1] == HiveCameraSim.SOUTH) south = s;
+        assertTrue(south != null, "the down cell is in the picture");
+        assertTrue(south[6 + 4] > 0.0, "FIRST's test would call it up");
+        HiveVision vision = new HiveVision();
+        List<double[]> only = new ArrayList<>();
+        only.add(south);
+        vision.see(HiveCameraSim.sightings(only), 1.0);
+        assertEquals(Cell.NORTH, vision.upCell(Alliance.RED), vision.lastReject());
     }
 
     /** From straight on and from the side: a swinging hive changes nothing. */
@@ -138,6 +190,7 @@ class HiveVisionTest {
 
     @Test
     void aFarOffPoseSnapsOnlyOnceEnoughFramesAgree() {
+        V2Constants.HIVE_CAMERA_PITCH_UP_DEG = 30.0;   // low enough to see both cells in one frame
         Still r = facingHive(-12.75, -55.0, Alliance.RED);
         r.believedX -= 20.0;
         for (int frame = 1; frame < V2Constants.HIVE_SNAP_FRAMES; frame++) {
