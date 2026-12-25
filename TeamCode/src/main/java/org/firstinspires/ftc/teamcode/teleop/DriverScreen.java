@@ -103,6 +103,8 @@ final class DriverScreen {
         String shot = f.shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
                 : cmds.shooterOff ? "shooter OFF (dpad down to turn it on)"
                 : cmds.manual ? (f.ready ? "READY (manual: aim by chassis)" : f.fullSpeed ? "spinning up (manual)" : "idle (manual)")
+                : f.searching ? "LOOKING FOR THE HIVE: drive near it, or hold X at the reset spot"
+                : f.cellDown ? "THIS CELL IS DOWN: shoot from the " + f.cell.other() + " side"
                 : !f.poseOk ? (f.turretPoseOk ? "POSE SUSPECT: turret still aiming from it, no READY ("
                         : "POSE INVALID: turret holding (") + poseProblem(f.poseUsable) + ")"
                 : !f.reachable ? "OUT OF TURRET RANGE: turn the robot"
@@ -121,6 +123,8 @@ final class DriverScreen {
     /** The Hive line: which cell of our hive the camera last saw up, or why it sees nothing. */
     private static String hiveLine(TeleopFrame f) {
         if (!f.hiveCamera.working()) return "camera " + f.hiveCamera.status();
+        // Tags in view that cannot be used: usually the mount numbers (docs/TUNING.md 8b).
+        if (f.searching && !f.hive.lastReject().isEmpty()) return "sees tags, not used: " + f.hive.lastReject();
         FieldTargets.Cell up = f.hive.upCell(f.alliance);
         return up == null ? "not seen yet"
                 : String.format(Locale.ROOT, "%s up (seen %.0f s ago)", up, f.hive.upAgeS(f.alliance, f.matchS));
@@ -143,7 +147,9 @@ final class DriverScreen {
         if (f.hive != null) {
             telemetry.addData("Hive camera", "%s, %d fixes%s", f.hiveCamera.status(), f.hive.fixes(),
                     f.hive.lastReject().isEmpty() ? "" : ", last not used: " + f.hive.lastReject());
-            telemetry.addData("Hive correction", "x %+.1f  y %+.1f in, turret %+.1f deg", f.hive.offsetXIn(),
+            if (f.hiveLocalizer != null) telemetry.addData("Hive correction", "Pinpoint turned %+.1f deg (camera pose %s)",
+                    Math.toDegrees(f.hiveLocalizer.turnRad()), f.hiveLocalizer.tracking() ? "live" : "not live");
+            else telemetry.addData("Hive correction", "x %+.1f  y %+.1f in, turret %+.1f deg", f.hive.offsetXIn(),
                     f.hive.offsetYIn(), f.hive.trimDeg());
             // Robot still, hive at rest: copy these into V2Constants.HIVE_CAMERA_PITCH_UP_DEG / _UP_IN.
             telemetry.addData("Hive camera mount", "pitch %.1f (set %.1f), height %.1f (set %.1f), roll %.1f",

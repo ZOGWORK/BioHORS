@@ -60,6 +60,13 @@ final class TeleopLog {
         RlogTelemetry.record("Vision/offsetXIn", f.hive.offsetXIn());
         RlogTelemetry.record("Vision/offsetYIn", f.hive.offsetYIn());
         RlogTelemetry.record("Vision/trimDeg", f.trimDeg);
+        if (f.hiveLocalizer != null) {
+            RlogTelemetry.record("Vision/localized", f.hiveLocalizer.localized());
+            RlogTelemetry.record("Vision/tracking", f.hiveLocalizer.tracking());
+            RlogTelemetry.record("Vision/searching", f.searching);
+            RlogTelemetry.record("Vision/cellDown", f.cellDown);
+            RlogTelemetry.record("Vision/turnDeg", Math.toDegrees(f.hiveLocalizer.turnRad()));
+        }
         RlogTelemetry.record("Vision/seenPitchDeg", f.hive.seenPitchDeg());
         RlogTelemetry.record("Vision/seenRollDeg", f.hive.seenRollDeg());
         RlogTelemetry.record("Vision/seenHeightIn", f.hive.seenHeightIn());

@@ -276,7 +276,7 @@ public final class V2Constants {
     // ===== Hive camera (vision/: a Logitech C270 on the turret, looking the way it shoots) =====
     // It reads the AprilTags under the hive cells: which cell is up, an x / y correction to the
     // Pinpoint's pose, and a trim for the turret. V2 TeleOp only.
-    /** OFF until the camera is on the robot and the mount numbers below are measured. Off, the webcam
+    /** For the Comp TeleOp; the Camera TeleOp always asks for the camera. OFF until it is on the robot and the mount numbers below are measured. Off, the webcam
      *  is never looked up and nothing else changes. Read at INIT: after changing it, INIT again. */
     public static boolean HIVE_CAMERA_ENABLED = false;
     /** The webcam's config name. The SDK's default for the first webcam; NEEDS CONFIRMATION. */
@@ -322,6 +322,19 @@ public final class V2Constants {
     public static double HIVE_TURRET_SETTLE_S = 0.3;
     /** The trim never goes past this, degrees either way. PLACEHOLDER. */
     public static double HIVE_TRIM_MAX_DEG = 15.0;
+    // Only the Camera TeleOp (teleop/CameraTeleOp, vision/HiveLocalizer) uses these.
+    /** A heading further than this from the one in use must repeat, as HIVE_SNAP_IN, degrees. PLACEHOLDER. */
+    public static double HIVE_SNAP_DEG = 8.0;
+    /** The camera vouches for the pose by itself this long after a frame it used, seconds. PLACEHOLDER. */
+    public static double HIVE_TRACK_S = 0.5;
+    /** Nothing seen for this long, and nothing else to aim from: the turret sweeps, seconds. PLACEHOLDER. */
+    public static double HIVE_LOST_S = 1.0;
+    /** The sweep's speed, degrees a second, and how far it goes each way: the turret's servos travel
+     *  about 180 deg on the robot (as TwoTipV2Auto.AUTO_TURRET_MAX_DEG). PLACEHOLDER; CARRIED OVER. */
+    public static double HIVE_SEARCH_DEG_PER_S = 60.0;
+    public static double HIVE_SEARCH_MAX_DEG = 90.0;
+    /** READY is held back when our cell was seen down this recently, seconds. PLACEHOLDER. */
+    public static double HIVE_UP_TRUST_S = 3.0;
 
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);

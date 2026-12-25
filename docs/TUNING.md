@@ -236,7 +236,14 @@ into the assets by hand (deploy no longer copies `autos/v1` or `robot.json`).
 trigger, and check with a laser or string that the shooter points at the south cell; drive north
 across the field's middle and check it swings to the north cell.
 
-## 8b. Hive camera (V2 teleop; OFF until this is done)
+## 8b. Hive camera (the Camera TeleOp; measure this before trusting it)
+
+**"🐝 Camera TeleOp"** is the Comp TeleOp plus the camera, and always turns it on. The camera corrects the
+position and the heading, so hold-X is optional: not localized, the turret sweeps until it sees a hive's tags.
+If the mount numbers below are wrong it stops on the tags but uses nothing, and the Hive line says "sees tags,
+not used" and why. `HIVE_CAMERA_ENABLED` is only for the camera in the Comp TeleOp, which corrects x / y and a small trim.
+Before the first run have a hand on STOP: the turret sweeps 90 deg each way (`HIVE_SEARCH_MAX_DEG`), so the
+camera's USB cable must reach both ends.
 
 The C270 rides the turret, looks the way it shoots, and is pitched up at the hive's tags. All the
 numbers are in `V2Constants` (`HIVE_*`) and are PLACEHOLDER, but for the pitch, 42 deg up, SET FROM SIM:
@@ -246,7 +253,7 @@ nothing. It has never run on a robot.
 1. Bolt the camera to the turret, tilted 42 deg up from level (a phone's level app is close enough). In the robot configuration name it `Webcam 1`.
 2. Measure with a ruler, from the turret's pivot to the lens: `HIVE_CAMERA_FORWARD_IN` (the way it
    shoots) and `HIVE_CAMERA_LEFT_IN`. Then `HIVE_CAMERA_UP_IN`, from the tiles to the lens.
-3. Set `HIVE_CAMERA_ENABLED` true and press INIT again. INIT shows "Hive camera: live".
+3. INIT the Camera TeleOp. It shows "Hive camera: live".
 4. Pitch: park 4 to 5 ft from our hive, on the side of the cell that is UP, robot and hive still.
    Press PLAY, then gamepad1 back for the details. "Hive camera mount" shows the pitch and height the
    tags give: put the pitch in `HIVE_CAMERA_PITCH_UP_DEG`. The height should agree with the ruler, and
