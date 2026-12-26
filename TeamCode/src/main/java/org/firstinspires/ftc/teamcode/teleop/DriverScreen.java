@@ -103,7 +103,8 @@ final class DriverScreen {
         String shot = f.shooterFault ? "SHOOTER FAULT: its encoder is not reading, no firing (check the encoder cable)"
                 : cmds.shooterOff ? "shooter OFF (dpad down to turn it on)"
                 : cmds.manual ? (f.ready ? "READY (manual: aim by chassis)" : f.fullSpeed ? "spinning up (manual)" : "idle (manual)")
-                : f.searching ? "LOOKING FOR THE HIVE: drive near it, or hold X at the reset spot"
+                : f.searching ? "LOOKING FOR THE HIVE: drive near it, or "
+                        + (f.hiveLocalizer.relocalizing() ? "touchpad to cancel" : "hold X at the reset spot")
                 : f.cellDown ? "THIS CELL IS DOWN: shoot from the " + f.cell.other() + " side"
                 : !f.poseOk ? (f.turretPoseOk ? "POSE SUSPECT: turret still aiming from it, no READY ("
                         : "POSE INVALID: turret holding (") + poseProblem(f.poseUsable) + ")"
@@ -147,8 +148,8 @@ final class DriverScreen {
         if (f.hive != null) {
             telemetry.addData("Hive camera", "%s, %d fixes%s", f.hiveCamera.status(), f.hive.fixes(),
                     f.hive.lastReject().isEmpty() ? "" : ", last not used: " + f.hive.lastReject());
-            if (f.hiveLocalizer != null) telemetry.addData("Hive correction", "Pinpoint turned %+.1f deg (camera pose %s)",
-                    Math.toDegrees(f.hiveLocalizer.turnRad()), f.hiveLocalizer.tracking() ? "live" : "not live");
+            if (f.hiveLocalizer != null) telemetry.addData("Hive correction", "Pinpoint turned %+.1f deg, turret %+.1f deg (camera pose %s)",
+                    Math.toDegrees(f.hiveLocalizer.turnRad()), f.hiveLocalizer.trimDeg(), f.hiveLocalizer.tracking() ? "live" : "not live");
             else telemetry.addData("Hive correction", "x %+.1f  y %+.1f in, turret %+.1f deg", f.hive.offsetXIn(),
                     f.hive.offsetYIn(), f.hive.trimDeg());
             // Robot still, hive at rest: copy these into V2Constants.HIVE_CAMERA_PITCH_UP_DEG / _UP_IN.

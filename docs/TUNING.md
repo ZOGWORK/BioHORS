@@ -239,7 +239,7 @@ across the field's middle and check it swings to the north cell.
 ## 8b. Hive camera (the Camera TeleOp; measure this before trusting it)
 
 **"🐝 Camera TeleOp"** is the Comp TeleOp plus the camera, and always turns it on. The camera corrects the
-position and the heading, so hold-X is optional: not localized, the turret sweeps until it sees a hive's tags.
+position and the heading, so hold-X is optional (the touchpad localizes from the camera at once, again cancels): not localized, the turret sweeps until it sees a hive's tags.
 If the mount numbers below are wrong it stops on the tags but uses nothing, and the Hive line says "sees tags,
 not used" and why. `HIVE_CAMERA_ENABLED` is only for the camera in the Comp TeleOp, which corrects x / y and a small trim.
 Before the first run have a hand on STOP: the turret sweeps 90 deg each way (`HIVE_SEARCH_MAX_DEG`), so the

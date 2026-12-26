@@ -16,8 +16,11 @@ import java.util.List;
  * Pinpoint's pose to it. So, unlike HiveVision's own x / y offset, the heading is corrected too, and
  * the Pinpoint may start anywhere. The Pinpoint itself is never written.
  *
- * The corrected heading is the one that makes the turret's COMMAND land on the target: a turret meshed
- * off its marks is in it, so there is no separate trim.
+ * One sighting cannot tell a wrong heading from a turret meshed off its marks: both turn the camera. So
+ * a small difference (within HIVE_SNAP_DEG) is taken as the turret's, {@link #trimDeg}, and leaves the
+ * heading and the driving directions alone; a big one, or the first fix with nothing localized, is taken
+ * as the heading's. In that last case a turret's own offset ends up in the heading: the aim is right while
+ * tags are in view, and the position drifts by it (6 deg: 1 in every 10 in) until they are seen again.
  *
  *   - Pinpoint good: near differences are smoothed in, a far one must repeat (as HiveVision's). The
  *     heading is only taken while the turret is settled, as a moving turret's angle is a guess.
@@ -34,8 +37,12 @@ public final class HiveLocalizer {
     private boolean pinpointAlive = true, haveRef;
     /** The correction: field = turned by turn, then shifted. */
     private double turn, shiftX, shiftY;
+    /** The turret really points this far left of its command (gears meshed off), radians. */
+    private double mesh;
 
     private boolean localized;
+    /** The driver asked for a fresh fix ({@link #relocalize}) and it has not come yet. */
+    private boolean relocalizing;
     private double lastFixS = Double.NEGATIVE_INFINITY, lastSeenS = Double.NEGATIVE_INFINITY;
     private double nowS;
 
@@ -99,7 +106,7 @@ public final class HiveLocalizer {
         double predictedH = then.heading + turn;
         boolean settled = hive.turretSettled(then);
         boolean headingKnown = settled || !pinpointAlive;
-        double h = !headingKnown ? predictedH : fix.turretDirRad
+        double h = !headingKnown ? predictedH : fix.turretDirRad - mesh
                 - Math.toRadians(settled ? then.turretCommandDeg : then.turretEstimateDeg);
         double cos = Math.cos(h), sin = Math.sin(h);
         double x = fix.pivotX - (cos * V2Constants.TURRET_X_OFFSET_IN - sin * V2Constants.TURRET_Y_OFFSET_IN);
@@ -116,8 +123,10 @@ public final class HiveLocalizer {
         if (localized && Math.hypot(x - predictedX, y - predictedY) <= V2Constants.HIVE_SNAP_IN
                 && Math.abs(turnError) <= Math.toRadians(V2Constants.HIVE_SNAP_DEG)) {
             double a = V2Constants.HIVE_FILTER_ALPHA;
-            correctTo(predictedX + a * (x - predictedX), predictedY + a * (y - predictedY), predictedH + a * turnError,
+            correctTo(predictedX + a * (x - predictedX), predictedY + a * (y - predictedY), predictedH,
                     then.x, then.y, then.heading);
+            double max = Math.toRadians(V2Constants.HIVE_TRIM_MAX_DEG);
+            mesh = Math.max(-max, Math.min(max, mesh + a * turnError));
             farFrames = 0;
             accept(fix);
             return;
@@ -153,6 +162,7 @@ public final class HiveLocalizer {
 
     private void accept(HiveVision.Fix fix) {
         localized = true;
+        relocalizing = false;
         lastFixS = Math.max(lastFixS, fix.takenAtS);
     }
 
@@ -164,10 +174,29 @@ public final class HiveLocalizer {
         turn = 0.0;
         shiftX = 0.0;
         shiftY = 0.0;
+        mesh = 0.0;
         farFrames = 0;
         lastFixS = Double.NEGATIVE_INFINITY;
         localized = true;
+        relocalizing = false;
     }
+
+    /** The driver's button: take the pose afresh from the camera, sweeping for a hive if none is in view.
+     *  Pressed again before it is found: never mind, carry on with the pose as it was. */
+    public void relocalize() {
+        if (relocalizing) {
+            relocalizing = false;
+            localized = true;
+        } else if (localized) {   // already looking, if not
+            relocalizing = true;
+            localized = false;
+            lastFixS = Double.NEGATIVE_INFINITY;
+            farFrames = 0;
+        }
+    }
+
+    /** From {@link #relocalize} until the fix (or the second press). */
+    public boolean relocalizing() { return relocalizing; }
 
     /** The robot on the field, inches and radians CCW. */
     public Pose pose() {
@@ -177,6 +206,9 @@ public final class HiveLocalizer {
 
     /** How far the Pinpoint's directions are turned to the field's, radians CCW (for its velocity). */
     public double turnRad() { return turn; }
+
+    /** Add to the turret's command, degrees, + = left. */
+    public double trimDeg() { return -Math.toDegrees(mesh); }
 
     /** A sighting was used a moment ago: the camera itself vouches for the pose. */
     public boolean tracking() { return nowS - lastFixS <= V2Constants.HIVE_TRACK_S; }
@@ -198,6 +230,6 @@ public final class HiveLocalizer {
         if (nowS - lastSeenS <= V2Constants.HIVE_LOST_S) return Math.max(-max, Math.min(max, lookDeg));
         if (commandDeg >= max) sweep = -1;
         if (commandDeg <= -max) sweep = 1;
-        return commandDeg + sweep * V2Constants.HIVE_SEARCH_DEG_PER_S * dt;
+        return Math.max(-max, Math.min(max, commandDeg + sweep * V2Constants.HIVE_SEARCH_DEG_PER_S * dt));
     }
 }

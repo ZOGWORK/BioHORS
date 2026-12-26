@@ -148,6 +148,8 @@ public class V2TeleOp extends LinearOpMode {
 
     private static final double TRIGGER = 0.3;
     private static final int LOOP_TIME_WINDOW = 50;
+    /** The rumble when a touchpad localize has worked, ms. PLACEHOLDER. */
+    private static final int RELOCALIZED_RUMBLE_MS = 400;
 
     /** One bumper press turns the turret's aim this far, degrees. SET BY HAND (the team, 2026-12-06:
      *  V1's 1 deg was too small to see on the turret). */
@@ -332,7 +334,11 @@ public class V2TeleOp extends LinearOpMode {
         HiveLocalizer hiveLocalizer = hive == null || !cameraAim() ? null
                 : new HiveLocalizer(hive, localizer.pose(), poseFromAuto);
         f.hiveLocalizer = hiveLocalizer;
-        String lastPoseFault = "";
+        // The Camera TeleOp's own jump check, which a camera fix clears. poseSanity stays latched until
+        // hold-X: it speaks for the Pinpoint's raw pose, which is what MANUAL drives by.
+        PoseSanity cameraSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
+        boolean cameraPoseFaulted = false;
+        Edge touchpadBtn = new Edge(gamepad1.touchpad || gamepad2.touchpad);
         double poseFaultAtS = 0.0;
 
         while (opModeIsActive()) {
@@ -352,10 +358,6 @@ public class V2TeleOp extends LinearOpMode {
                     && Double.isFinite(pose.heading());
             poseSanity.checkOffField = V2Constants.POSE_CHECK_OFF_FIELD;   // live in Panels
             if (poseUsable) poseSanity.check(pose.x(), pose.y(), sincePlay.seconds());
-            if (!poseSanity.fault().equals(lastPoseFault)) {
-                lastPoseFault = poseSanity.fault();
-                poseFaultAtS = sincePlay.seconds();
-            }
             boolean pinpointOk = poseUsable && poseSanity.fault().isEmpty();
             boolean poseOk = pinpointOk;
             // The hive camera's correction, on top of the Pinpoint's pose: PoseSanity (above) and the
@@ -366,11 +368,28 @@ public class V2TeleOp extends LinearOpMode {
                 List<HiveSighting> seen = hiveCamera.fresh();
                 hiveLocalizer.update(nowS, poseUsable ? pose : null, robot.turret.commandDeg(), robot.turret.estimatedAngleDeg());
                 hive.see(seen, nowS);
+                boolean wasRelocalizing = hiveLocalizer.relocalizing();
                 hiveLocalizer.see(seen);
+                if (wasRelocalizing && !hiveLocalizer.relocalizing()) {   // found: both drivers feel it
+                    gamepad1.rumble(RELOCALIZED_RUMBLE_MS);
+                    gamepad2.rumble(RELOCALIZED_RUMBLE_MS);
+                }
+                // The touchpad, either driver: localize from the camera now; again to cancel. Not in
+                // MANUAL (no camera in it), nor with the camera missing (nothing would ever be found).
+                boolean touched = touchpadBtn.rose(gamepad1.touchpad || gamepad2.touchpad);
+                if (touched && !cmds.manual && (hiveCamera.working() || hiveLocalizer.relocalizing())) hiveLocalizer.relocalize();
+                cameraSanity.checkOffField = poseSanity.checkOffField;
+                if (poseUsable) cameraSanity.check(pose.x(), pose.y(), nowS);
+                if (!cameraSanity.fault().isEmpty() && !cameraPoseFaulted) poseFaultAtS = nowS;
+                cameraPoseFaulted = !cameraSanity.fault().isEmpty();
                 // A frame taken since the Pinpoint's pose jumped has put it right.
-                if (!lastPoseFault.isEmpty() && hiveLocalizer.lastFixS() > poseFaultAtS) poseSanity.reset();
+                if (cameraPoseFaulted && hiveLocalizer.lastFixS() > poseFaultAtS) {
+                    cameraSanity.reset();
+                    cameraPoseFaulted = false;
+                }
                 if (!cmds.manual) {
                     pose = hiveLocalizer.pose();
+                    poseOk = poseUsable && !cameraPoseFaulted;
                     if (hiveLocalizer.tracking()) {   // the camera vouches for the pose, Pinpoint or not
                         poseUsable = true;
                         poseOk = true;
@@ -405,7 +424,8 @@ public class V2TeleOp extends LinearOpMode {
             // ----- Field velocity for the moving-shot lead, as on V1: the Pinpoint's own, else the
             // pose change over the loop; smoothed and clamped. None usable: zero this loop. -----
             double rawVx = Double.NaN, rawVy = Double.NaN;
-            if (pinpointOk) {
+            // In the Camera TeleOp a jump it has put right no longer stops the velocity.
+            if (pinpointOk || (hiveLocalizer != null && !cmds.manual && robot.pinpointReady() && !cameraPoseFaulted)) {
                 Velocity pv = velocityOf(localizer);
                 if (pv != null && Double.isFinite(pv.vx) && Double.isFinite(pv.vy)) {
                     rawVx = pv.vx;
@@ -489,6 +509,7 @@ public class V2TeleOp extends LinearOpMode {
                 lastPose = null;            // no velocity across the reset jump
                 velocityFilter.reset();
                 poseSanity.reset();   // the driver has put the pose right: trust it again
+                cameraSanity.reset();
                 if (hiveLocalizer != null) hiveLocalizer.reset(MainHorsTeleOp.resetPose(alliance));
                 else if (hive != null) hive.reset();   // and no camera correction on top of it
             }

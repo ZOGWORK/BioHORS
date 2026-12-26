@@ -150,8 +150,49 @@ class CameraTeleOpSimTest {
             min = Math.min(min, d);
             max = Math.max(max, d);
         }
-        assertEquals(V2Constants.HIVE_SEARCH_MAX_DEG, max, 2.0, "sweeps to the left limit");
-        assertEquals(-V2Constants.HIVE_SEARCH_MAX_DEG, min, 2.0, "and the right one");
+        assertEquals(V2Constants.HIVE_SEARCH_MAX_DEG, max, 1e-6, "sweeps to the left limit and no further");
+        assertEquals(-V2Constants.HIVE_SEARCH_MAX_DEG, min, 1e-6, "and the right one");
+    }
+
+    /** The touchpad: a pose a little wrong is taken afresh from the tags, sweeping to find them first. */
+    @Test
+    void theTouchpadLocalizesFromTheCamera() throws IOException {
+        for (boolean pressed : new boolean[] {true, false}) {
+            freshRobot();
+            // Told a pose so wrong that the tags are out of view: only a sweep can find them.
+            RunResult log = run("camera-touchpad", 60.0, new double[] {X, Y, Math.toRadians(150.0)}, 600, (p, t, g1, g2) -> {
+                if (p == OpModePhase.ACTIVE) g2.touchpad = pressed && t >= 100 && t < 105;
+            }, null);
+            assertTrue(worst(60, 100) > 30.0, "it starts out aimed well wide");
+            assertEquals(pressed, worst(450, 600) < 2.0, "pressed " + pressed + ": aim off by " + worst(450, 600));
+            if (!pressed) continue;
+            assertEquals(X, log.finalValue("RealOutputs/Drive/xIn"), 2.0, "x");
+            assertEquals(Y, log.finalValue("RealOutputs/Drive/yIn"), 2.0, "y");
+        }
+    }
+
+    /** No hive in view: it sweeps, and a second press goes back to the pose and the aim it had. */
+    @Test
+    void aSecondTouchCancelsTheSearch() throws IOException {
+        camera.blind = true;
+        RunResult log = run("camera-touchpad-cancel", 60.0, new double[] {X, Y, Math.toRadians(60.0)}, 500, (p, t, g1, g2) -> {
+            if (p == OpModePhase.ACTIVE) g1.touchpad = t >= 100 && t < 105 || t >= 250 && t < 255;
+        }, null);
+        assertTrue(worst(110, 250) > 20.0, "it swept");
+        assertTrue(telemetrySaid("touchpad to cancel"), "the screen says how to stop it");
+        assertEquals("false", log.frames().get(300).get("RealOutputs/Vision/searching"), "stopped");
+        assertEquals(0.0, worst(350, 500), 1.5, "back on the cell by the Pinpoint");
+        assertEquals(X, log.finalValue("RealOutputs/Drive/xIn"), 0.1, "with the pose it had");
+    }
+
+    /** A slow loop near the limit: one big step must not go past it (the camera's cable). */
+    @Test
+    void aSlowLoopDoesNotStepPastTheSweepLimit() {
+        org.firstinspires.ftc.teamcode.vision.HiveLocalizer lost = new org.firstinspires.ftc.teamcode.vision.HiveLocalizer(
+                new org.firstinspires.ftc.teamcode.vision.HiveVision(), new com.pedropathing.math.Pose(0, 0, 0), false);
+        double max = V2Constants.HIVE_SEARCH_MAX_DEG;
+        assertEquals(max, lost.searchDeg(max - 1.0, 0.1), 1e-9);
+        assertEquals(max - 6.0, lost.searchDeg(max, 0.1), 1e-9, "then it turns back");
     }
 
     /** Its north cell up, seen from the north; then the robot drives to the south side, where that hive
@@ -172,6 +213,39 @@ class CameraTeleOpSimTest {
             assertEquals(northUp, telemetrySaid("THIS CELL IS DOWN: shoot from the NORTH side"), "north up " + northUp);
             assertEquals(!northUp, readyBetween(log, 225, 350), "READY, north up " + northUp);
         }
+    }
+
+    /** The turret meshed 6 deg off: learned with tags in view, then 38 in driven with the camera covered.
+     *  The turret's offset must not bend the way the robot thinks it drove. */
+    @Test
+    void aTurretMeshedOffDoesNotBendTheDrive() throws IOException {
+        camera.meshErrorDeg = 6.0;
+        RunResult log = run("camera-mesh", 0.0, new double[] {X, Y, 0.0}, 600, (p, t, g1, g2) -> {
+            if (p == OpModePhase.ACTIVE) g1.left_stick_x = t >= 300 && t < 340 ? -1f : 0f;   // strafes north
+        }, tick -> camera.blind = tick < 100 || tick >= 290);
+        assertEquals(6.0, aimError[95], 1.5, "it starts out wide");
+        assertEquals(0.0, worst(250, 290), 1.5, "trimmed");
+        double drove = sim.drivePlant.getY() - Y;
+        assertTrue(drove > 25.0, "it really drove: " + drove);
+        assertEquals(sim.drivePlant.getX(), log.finalValue("RealOutputs/Drive/xIn"), 1.0, "x after " + drove + " in");
+        assertEquals(sim.drivePlant.getY(), log.finalValue("RealOutputs/Drive/yIn"), 1.0, "y");
+        assertEquals(0.0, worst(500, 600), 2.0, "still on the cell");
+    }
+
+    /** MANUAL drives by the raw Pinpoint: a jump the camera put right for itself is still a fault there. */
+    @Test
+    void afterAJumpManualDoesNotAimTheChassisByTheWrongPose() throws IOException {
+        run("camera-jump-manual", 60.0, new double[] {X, Y, Math.toRadians(60.0)}, 600, (p, t, g1, g2) -> {
+            if (p != OpModePhase.ACTIVE) return;
+            g1.x = doubleTap(t, 350);
+            g1.left_trigger = t >= 400 ? 1f : 0f;
+        }, tick -> {
+            if (tick == 200) sim.pinpoint.setPosition(new org.firstinspires.ftc.robotcore.external.navigation.Pose2D(
+                    org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.INCH, X + 25.0, Y - 5.0,
+                    org.firstinspires.ftc.robotcore.external.navigation.AngleUnit.RADIANS, Math.toRadians(60.0)));
+        });
+        assertEquals(60.0, Math.toDegrees(sim.drivePlant.getHeading()), 1.0, "the chassis did not turn");
+        assertTrue(telemetrySaid("auto-aim off: bad pose"), "the screen says why");
     }
 
     /** Driving and turning with everything healthy: the camera must not make a good aim worse. */

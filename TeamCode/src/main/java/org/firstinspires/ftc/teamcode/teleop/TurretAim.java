@@ -27,8 +27,7 @@ final class TurretAim {
         boolean reachable = true;
         double leadDeg = 0.0;
         double trimDeg = 0.0;
-        // The Camera TeleOp's corrected heading already has the trim in it.
-        double cameraTrimDeg = f.hive == null || f.hiveLocalizer != null ? 0.0 : f.hive.trimDeg();
+        double cameraTrimDeg = f.hiveLocalizer != null ? f.hiveLocalizer.trimDeg() : f.hive == null ? 0.0 : f.hive.trimDeg();
         if (cmds.manual) {
             // MANUAL: locked forward, no tracking, no nudge, no lead, no camera trim.
             robot.turret.setAngleDeg(0.0);
