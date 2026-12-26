@@ -5,6 +5,7 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.vision.HiveCamera;
+import org.firstinspires.ftc.teamcode.vision.HiveLocalizer;
 import org.firstinspires.ftc.teamcode.vision.HiveVision;
 
 /**
@@ -42,6 +43,12 @@ final class TeleopFrame {
     // ----- Hive camera: both null with V2Constants.HIVE_CAMERA_ENABLED off -----
     HiveCamera hiveCamera;
     HiveVision hive;
+    /** The Camera TeleOp's pose from the camera; null in every other teleop. */
+    HiveLocalizer hiveLocalizer;
+    /** Camera TeleOp: nothing says where the hive is, so the turret is sweeping for it. */
+    boolean searching;
+    /** Camera TeleOp: the camera has just seen that the cell we aim at is the one that is down. */
+    boolean cellDown;
 
     // ----- Driver -----
     /** Gamepad1's left trigger is held (outtake, or the chassis aim in MANUAL). */

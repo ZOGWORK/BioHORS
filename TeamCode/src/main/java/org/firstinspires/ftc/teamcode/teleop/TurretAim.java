@@ -27,13 +27,18 @@ final class TurretAim {
         boolean reachable = true;
         double leadDeg = 0.0;
         double trimDeg = 0.0;
-        double cameraTrimDeg = f.hive == null ? 0.0 : f.hive.trimDeg();
+        double cameraTrimDeg = f.hiveLocalizer != null ? f.hiveLocalizer.trimDeg() : f.hive == null ? 0.0 : f.hive.trimDeg();
         if (cmds.manual) {
             // MANUAL: locked forward, no tracking, no nudge, no lead, no camera trim.
             robot.turret.setAngleDeg(0.0);
         } else if (cmds.turretResetHolding()) {
             robot.turret.setAngleDeg(0.0);
             lastAimDeg = 0.0;
+        } else if (f.searching) {
+            // Camera TeleOp with nothing to aim from: sweep for a hive. No shot is READY meanwhile.
+            robot.turret.setAngleDeg(f.hiveLocalizer.searchDeg(robot.turret.commandDeg(), f.dt));
+            lastAimDeg = robot.turret.commandDeg();
+            reachable = false;
         } else if (!f.turretPoseOk) {
             // No usable pose (or a PoseSanity fault with TURRET_AIM_THROUGH_POSE_FAULT off): the
             // turret holds its last aim, and the bumpers still offset it from there.

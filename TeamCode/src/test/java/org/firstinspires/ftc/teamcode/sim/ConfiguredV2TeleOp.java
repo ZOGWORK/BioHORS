@@ -55,6 +55,14 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
      *  teleop builds its real WebcamHiveCamera. */
     static final String HIVE_CAMERA = "sim.v2.hiveCamera";
 
+    /** True: this run is the Camera TeleOp (V2TeleOp.cameraAim). */
+    static final String CAMERA_AIM = "sim.v2.cameraAim";
+
+    @Override
+    protected boolean cameraAim() {
+        return Boolean.TRUE.equals(blackboard.get(CAMERA_AIM));
+    }
+
     @Override
     protected HiveCamera createHiveCamera() {
         if (!blackboard.containsKey(HIVE_CAMERA)) return super.createHiveCamera();

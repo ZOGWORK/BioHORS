@@ -31,6 +31,8 @@ import org.firstinspires.ftc.teamcode.utilities.LowBatteryWarning;
 import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
 import org.firstinspires.ftc.teamcode.vision.HiveCamera;
+import org.firstinspires.ftc.teamcode.vision.HiveLocalizer;
+import org.firstinspires.ftc.teamcode.vision.HiveSighting;
 import org.firstinspires.ftc.teamcode.vision.HiveVision;
 import org.firstinspires.ftc.teamcode.vision.WebcamHiveCamera;
 
@@ -146,6 +148,8 @@ public class V2TeleOp extends LinearOpMode {
 
     private static final double TRIGGER = 0.3;
     private static final int LOOP_TIME_WINDOW = 50;
+    /** The rumble when a touchpad localize has worked, ms. PLACEHOLDER. */
+    private static final int RELOCALIZED_RUMBLE_MS = 400;
 
     /** One bumper press turns the turret's aim this far, degrees. SET BY HAND (the team, 2026-12-06:
      *  V1's 1 deg was too small to see on the turret). */
@@ -187,7 +191,7 @@ public class V2TeleOp extends LinearOpMode {
         // Ivy's Scheduler is static: clear whatever an earlier OpMode left in it.
         Scheduler.reset();
         BioHorsV2Robot robot = new BioHorsV2Robot(hardwareMap, telemetry);
-        HiveCamera hiveCamera = V2Constants.HIVE_CAMERA_ENABLED ? createHiveCamera() : null;
+        HiveCamera hiveCamera = V2Constants.HIVE_CAMERA_ENABLED || cameraAim() ? createHiveCamera() : null;
         robot.setDriveCoast(practice());
         try { runRobot(robot, hiveCamera); }
         finally {
@@ -207,7 +211,12 @@ public class V2TeleOp extends LinearOpMode {
         return false;
     }
 
-    /** The hive camera, asked for only with V2Constants.HIVE_CAMERA_ENABLED on. Another camera (or the
+    /** True in the Camera TeleOp: the camera is always asked for, and corrects the heading too. */
+    protected boolean cameraAim() {
+        return false;
+    }
+
+    /** The hive camera, asked for only with V2Constants.HIVE_CAMERA_ENABLED on (or cameraAim). Another camera (or the
      *  sim's) goes here. */
     protected HiveCamera createHiveCamera() {
         return new WebcamHiveCamera(hardwareMap);
@@ -322,6 +331,15 @@ public class V2TeleOp extends LinearOpMode {
         HiveVision hive = hiveCamera == null ? null : new HiveVision();
         f.hiveCamera = hiveCamera;
         f.hive = hive;
+        HiveLocalizer hiveLocalizer = hive == null || !cameraAim() ? null
+                : new HiveLocalizer(hive, localizer.pose(), poseFromAuto);
+        f.hiveLocalizer = hiveLocalizer;
+        // The Camera TeleOp's own jump check, which a camera fix clears. poseSanity stays latched until
+        // hold-X: it speaks for the Pinpoint's raw pose, which is what MANUAL drives by.
+        PoseSanity cameraSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
+        boolean cameraPoseFaulted = false;
+        Edge touchpadBtn = new Edge(gamepad1.touchpad || gamepad2.touchpad);
+        double poseFaultAtS = 0.0;
 
         while (opModeIsActive()) {
             double dt = loopTimer.seconds();
@@ -340,11 +358,44 @@ public class V2TeleOp extends LinearOpMode {
                     && Double.isFinite(pose.heading());
             poseSanity.checkOffField = V2Constants.POSE_CHECK_OFF_FIELD;   // live in Panels
             if (poseUsable) poseSanity.check(pose.x(), pose.y(), sincePlay.seconds());
-            boolean poseOk = poseUsable && poseSanity.fault().isEmpty();
+            boolean pinpointOk = poseUsable && poseSanity.fault().isEmpty();
+            boolean poseOk = pinpointOk;
             // The hive camera's correction, on top of the Pinpoint's pose: PoseSanity (above) and the
             // velocity (below) stay on the Pinpoint's own. MANUAL is the fail-safe: no camera in it.
             Pose pinpointPose = pose;
-            if (hive != null) {
+            if (hiveLocalizer != null) {
+                double nowS = sincePlay.seconds();
+                List<HiveSighting> seen = hiveCamera.fresh();
+                hiveLocalizer.update(nowS, poseUsable ? pose : null, robot.turret.commandDeg(), robot.turret.estimatedAngleDeg());
+                hive.see(seen, nowS);
+                boolean wasRelocalizing = hiveLocalizer.relocalizing();
+                hiveLocalizer.see(seen);
+                if (wasRelocalizing && !hiveLocalizer.relocalizing()) {   // found: both drivers feel it
+                    gamepad1.rumble(RELOCALIZED_RUMBLE_MS);
+                    gamepad2.rumble(RELOCALIZED_RUMBLE_MS);
+                }
+                // The touchpad, either driver: localize from the camera now; again to cancel. Not in
+                // MANUAL (no camera in it), nor with the camera missing (nothing would ever be found).
+                boolean touched = touchpadBtn.rose(gamepad1.touchpad || gamepad2.touchpad);
+                if (touched && !cmds.manual && (hiveCamera.working() || hiveLocalizer.relocalizing())) hiveLocalizer.relocalize();
+                cameraSanity.checkOffField = poseSanity.checkOffField;
+                if (poseUsable) cameraSanity.check(pose.x(), pose.y(), nowS);
+                if (!cameraSanity.fault().isEmpty() && !cameraPoseFaulted) poseFaultAtS = nowS;
+                cameraPoseFaulted = !cameraSanity.fault().isEmpty();
+                // A frame taken since the Pinpoint's pose jumped has put it right.
+                if (cameraPoseFaulted && hiveLocalizer.lastFixS() > poseFaultAtS) {
+                    cameraSanity.reset();
+                    cameraPoseFaulted = false;
+                }
+                if (!cmds.manual) {
+                    pose = hiveLocalizer.pose();
+                    poseOk = poseUsable && !cameraPoseFaulted;
+                    if (hiveLocalizer.tracking()) {   // the camera vouches for the pose, Pinpoint or not
+                        poseUsable = true;
+                        poseOk = true;
+                    }
+                }
+            } else if (hive != null) {
                 double nowS = sincePlay.seconds();
                 if (poseUsable) {
                     hive.recordMotion(nowS, pose.x(), pose.y(), pose.heading(),
@@ -360,9 +411,12 @@ public class V2TeleOp extends LinearOpMode {
             f.poseOk = poseOk;
             f.turretPoseOk = turretPoseOk;
             f.cell = cell;
+            f.searching = hiveLocalizer != null && !cmds.manual && hiveCamera.working() && hiveLocalizer.searching();
+            f.cellDown = hiveLocalizer != null && !cmds.manual && hive.upCell(alliance) == cell.other()
+                    && hive.upAgeS(alliance, sincePlay.seconds()) <= V2Constants.HIVE_UP_TRUST_S;
             // Floor distance from the turret pivot to the target cell's aim point, inches (NaN with no
             // finite pose): the telemetry's "Distance to cell" and the log's Shot/distanceIn.
-            boolean poseFinite = Double.isFinite(pose.x()) && Double.isFinite(pose.y()) && Double.isFinite(pose.heading());
+            boolean poseFinite = !f.searching && Double.isFinite(pose.x()) && Double.isFinite(pose.y()) && Double.isFinite(pose.heading());
             double[] cellPoint = FieldTargets.cellAimPoint(alliance, cell);
             f.distanceIn = poseFinite ? TurretController.distanceToTargetIn(pose.x(), pose.y(), pose.heading(),
                     cellPoint[0], cellPoint[1]) : Double.NaN;
@@ -370,7 +424,8 @@ public class V2TeleOp extends LinearOpMode {
             // ----- Field velocity for the moving-shot lead, as on V1: the Pinpoint's own, else the
             // pose change over the loop; smoothed and clamped. None usable: zero this loop. -----
             double rawVx = Double.NaN, rawVy = Double.NaN;
-            if (poseOk) {
+            // In the Camera TeleOp a jump it has put right no longer stops the velocity.
+            if (pinpointOk || (hiveLocalizer != null && !cmds.manual && robot.pinpointReady() && !cameraPoseFaulted)) {
                 Velocity pv = velocityOf(localizer);
                 if (pv != null && Double.isFinite(pv.vx) && Double.isFinite(pv.vy)) {
                     rawVx = pv.vx;
@@ -379,6 +434,12 @@ public class V2TeleOp extends LinearOpMode {
                         && Double.isFinite(lastPose.x()) && Double.isFinite(lastPose.y())) {
                     rawVx = (pinpointPose.x() - lastPose.x()) / dt;
                     rawVy = (pinpointPose.y() - lastPose.y()) / dt;
+                }
+                if (hiveLocalizer != null && !cmds.manual) {   // from the Pinpoint's directions to the field's
+                    double cos = Math.cos(hiveLocalizer.turnRad()), sin = Math.sin(hiveLocalizer.turnRad());
+                    double vx = cos * rawVx - sin * rawVy;
+                    rawVy = sin * rawVx + cos * rawVy;
+                    rawVx = vx;
                 }
             }
             double[] velocity = velocityFilter.update(rawVx, rawVy);
@@ -448,7 +509,9 @@ public class V2TeleOp extends LinearOpMode {
                 lastPose = null;            // no velocity across the reset jump
                 velocityFilter.reset();
                 poseSanity.reset();   // the driver has put the pose right: trust it again
-                if (hive != null) hive.reset();   // and no camera correction on top of it
+                cameraSanity.reset();
+                if (hiveLocalizer != null) hiveLocalizer.reset(MainHorsTeleOp.resetPose(alliance));
+                else if (hive != null) hive.reset();   // and no camera correction on top of it
             }
             f.pose = pose;
 
@@ -554,7 +617,7 @@ public class V2TeleOp extends LinearOpMode {
             // speed down and the boost steps the target up, and that is the volley working. One that
             // fired on the spin-up timeout, below speed, is not READY.
             boolean atSpeed = robot.shooter.isAtTarget() || volley.firedAtSpeed();
-            boolean ready = fullSpeed && !shooterFault && (cmds.manual || (poseOk && f.reachable))
+            boolean ready = fullSpeed && !shooterFault && !f.searching && !f.cellDown && (cmds.manual || (poseOk && f.reachable))
                     && atSpeed && robot.turret.isOnTarget();
             f.ready = ready;
 

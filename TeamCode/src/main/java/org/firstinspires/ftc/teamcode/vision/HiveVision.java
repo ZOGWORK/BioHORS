@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -51,10 +52,10 @@ public final class HiveVision {
 
     /** Sightings taken closer together than this are one frame, seconds. SPEC: the C270 gives at most
      *  30 frames a second at this size, 0.033 s apart. */
-    private static final double SAME_FRAME_S = 0.005;
+    static final double SAME_FRAME_S = 0.005;
 
     /** The Pinpoint's pose and the turret at one moment. */
-    private static final class Moment {
+    static final class Moment {
         final double atS, x, y, heading, turretCommandDeg, turretEstimateDeg;
 
         Moment(double atS, double x, double y, double heading, double turretCommandDeg, double turretEstimateDeg) {
@@ -66,6 +67,22 @@ public final class HiveVision {
             this.turretEstimateDeg = turretEstimateDeg;
         }
     }
+
+    /** One sighting that passed every check: the turret's pivot on the field, inches, and the way the
+     *  turret really faced, radians CCW, when the frame was taken. */
+    static final class Fix {
+        final double takenAtS, pivotX, pivotY, turretDirRad;
+
+        Fix(double takenAtS, double pivotX, double pivotY, double turretDirRad) {
+            this.takenAtS = takenAtS;
+            this.pivotX = pivotX;
+            this.pivotY = pivotY;
+            this.turretDirRad = turretDirRad;
+        }
+    }
+
+    /** The fixes from the last {@link #see} call. */
+    private final List<Fix> freshFixes = new ArrayList<>();
 
     /** The last moments, oldest first. */
     private final ArrayDeque<Moment> history = new ArrayDeque<>();
@@ -100,6 +117,7 @@ public final class HiveVision {
     /** The camera's new sightings. */
     public void see(List<HiveSighting> sightings, double nowS) {
         int before = fixes;
+        freshFixes.clear();
         for (HiveSighting s : sightings) see(s, nowS);
         // Tags were seen and none passed: far frames are no longer in a row. An empty list is only a
         // loop with no new frame, or no tags in view; takeOffset's gap limit covers that.
@@ -176,6 +194,7 @@ public final class HiveVision {
         double fwd = V2Constants.HIVE_CAMERA_FORWARD_IN, left = V2Constants.HIVE_CAMERA_LEFT_IN;
         double pivotX = camX - (fwd * Math.cos(turretDir) - left * Math.sin(turretDir));
         double pivotY = camY - (fwd * Math.sin(turretDir) + left * Math.cos(turretDir));
+        freshFixes.add(new Fix(then.atS, pivotX, pivotY, turretDir));
         double cosH = Math.cos(then.heading), sinH = Math.sin(then.heading);
         double pivotFromCentreX = cosH * V2Constants.TURRET_X_OFFSET_IN - sinH * V2Constants.TURRET_Y_OFFSET_IN;
         double pivotFromCentreY = sinH * V2Constants.TURRET_X_OFFSET_IN + cosH * V2Constants.TURRET_Y_OFFSET_IN;
@@ -231,7 +250,7 @@ public final class HiveVision {
     }
 
     /** The turret had held still, by its command and its estimate, long enough to be there. */
-    private boolean turretSettled(Moment then) {
+    boolean turretSettled(Moment then) {
         double tolerance = V2Constants.HIVE_TURRET_SETTLE_DEG;
         if (Math.abs(then.turretCommandDeg - then.turretEstimateDeg) > tolerance) return false;
         double fromS = then.atS - V2Constants.HIVE_TURRET_SETTLE_S;
@@ -244,7 +263,7 @@ public final class HiveVision {
     }
 
     /** The pose and turret at a past time, between the two loops around it; null if not kept. */
-    private Moment at(double atS) {
+    Moment at(double atS) {
         Moment before = null;
         for (Moment m : history) {
             if (m.atS >= atS) {
@@ -269,6 +288,15 @@ public final class HiveVision {
         offsetY = 0.0;
         trimDeg = 0.0;
         farFrames = 0;
+    }
+
+    List<Fix> freshFixes() { return freshFixes; }
+
+    /** Which way a sighting's tags are from the turret, degrees left of where it faced. */
+    static double bearingDeg(HiveSighting s) {
+        double pitch = Math.toRadians(V2Constants.HIVE_CAMERA_PITCH_UP_DEG);
+        return Math.toDegrees(Math.atan2(-s.xIn, s.zIn * Math.cos(pitch) + s.yIn * Math.sin(pitch)))
+                + V2Constants.HIVE_CAMERA_YAW_DEG;
     }
 
     /** Add to the Pinpoint's x, inches. */
