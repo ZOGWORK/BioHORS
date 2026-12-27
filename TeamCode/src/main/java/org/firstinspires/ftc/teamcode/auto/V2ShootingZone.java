@@ -7,7 +7,6 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
-import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
  * Where the V2 robot may shoot into a hive cell from: on its own half, outboard of the cell's outer

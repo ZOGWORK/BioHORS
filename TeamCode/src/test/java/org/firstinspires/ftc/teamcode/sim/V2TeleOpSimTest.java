@@ -524,7 +524,7 @@ class V2TeleOpSimTest {
         double before = s.get(25).turretLeft();
         double afterRight = s.get(80).turretLeft();
         double afterLeft = s.get(140).turretLeft();
-        // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/300
+        // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/350
         // of servo travel at 1:1; RIGHT is clockwise, a lower position.
         assertEquals(before - 3 * 2.0 / 350.0, afterRight, 1e-6, "three RB presses: 6 deg right");
         assertEquals(before, afterLeft, 1e-6, "three LB presses back: no nudge left");
