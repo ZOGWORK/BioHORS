@@ -23,14 +23,14 @@ class ServoRangeTestSimTest {
     @Test
     void stepsOnlyThePickedServoAndSwitchesItsPulseRange() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
-        double rightAtStart = sim.turretRight.getPosition();
-        List<double[]> ticks = new ArrayList<>();   // picked servo (turretLeft) and turretRight
+        double gateAtStart = sim.gate.getPosition();
+        List<double[]> ticks = new ArrayList<>();   // picked servo (turretLeft) and the gate
         OpModeRunResult result = OpModeRunner.forTeamClass("org.firstinspires.ftc.teamcode.opmodes.ServoRangeTest", sim.hardwareMap)
                 .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                 .initLoopTicks(10)
                 .activeTicks(60)
                 .gamepads((p, t, g1, g2) -> {
-                    // INIT: B twice then X once lands on turretRight; X once more back to turretLeft.
+                    // INIT: B twice then X once lands on the gate; X once more back to turretLeft.
                     if (p == OpModePhase.INIT) {
                         g1.b = t == 1 || t == 3;
                         g1.x = t == 5 || t == 7;
@@ -41,13 +41,13 @@ class ServoRangeTestSimTest {
                     g1.dpad_down = t == 20 || t == 25 || t == 30 || t == 35 || t == 40;
                     g1.a = t == 50;
                 })
-                .eachTick(dt -> ticks.add(new double[] {sim.turretLeft.getPosition(), sim.turretRight.getPosition()}))
+                .eachTick(dt -> ticks.add(new double[] {sim.turretLeft.getPosition(), sim.gate.getPosition()}))
                 .run();
 
         int init = 10;
         assertEquals(1.0, ticks.get(init + 15)[0], 1e-9, "two dpad ups take turretLeft from 0.5 to 1");
         assertEquals(0.0, ticks.get(init + 45)[0], 1e-9, "four downs and one more hold it at 0");
-        for (double[] t : ticks) assertEquals(rightAtStart, t[1], 1e-9, "turretRight is never driven");
+        for (double[] t : ticks) assertEquals(gateAtStart, t[1], 1e-9, "the gate is never driven");
 
         PwmControl.PwmRange r = ((PwmControl) sim.turretLeft).getPwmRange();
         assertEquals(600.0, r.usPulseLower, 1e-9, "A switched to the SDK default range");
@@ -57,6 +57,6 @@ class ServoRangeTestSimTest {
         String last = String.join("\n", screens.get(screens.size() - 1));
         assertTrue(last.contains("turretLeft"), last);
         assertTrue(last.contains("600 - 2400 us"), last);
-        assertTrue(last.contains("270 deg"), "spec 0 to 1 on the SDK range: " + last);
+        assertTrue(last.contains("315 deg"), "spec 0 to 1 on the SDK range: " + last);
     }
 }

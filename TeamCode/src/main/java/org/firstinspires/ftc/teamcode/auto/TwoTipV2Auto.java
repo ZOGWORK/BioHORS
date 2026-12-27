@@ -123,7 +123,8 @@ public class TwoTipV2Auto extends LinearOpMode {
     /** Slower than this, inches/s, counts as not moving. PLACEHOLDER. */
     public static double STUCK_SPEED_IN_PER_S = 2.0;
     /** Every auto turret command stays within this either way, degrees: on the robot the turret
-     *  travels only about +-90 (the servos about 180 deg in all). MEASURED (the team, 2026-12-13).
+     *  travelled only about +-90. MEASURED (the team, 2026-12-13) with the old goBILDA servos; kept with
+     *  the Axon until its travel is measured, and no auto needs more.
      *  The chassis turns for the rest. */
     public static double AUTO_TURRET_MAX_DEG = 90.0;
     public static final int PRELOAD = 4;             // SET BY HAND (the team, 2026-12-03)

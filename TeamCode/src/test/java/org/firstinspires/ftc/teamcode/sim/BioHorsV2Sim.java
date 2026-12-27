@@ -20,7 +20,7 @@ import java.util.function.UnaryOperator;
 /**
  * The V2 robot in SimLoop: a fake device under every name BioHorsV2Robot and pedro/Constants look
  * up (V2Constants' names, and the V1 flower bar names), a mecanum plant with V2's wheel layout, a
- * fake Pinpoint with V2's pods, the intake, transfer and shooter motors, the two turret servos, the
+ * fake Pinpoint with V2's pods, the intake, transfer and shooter motors, the turret servo, the
  * hood, the gate, the flower bar and the two RGB lights.
  *
  * Geometry is MEASURED FROM CAD ("Main Brobot.step", 2026-12-03, docs/ROBOT_CAD.md's V2 section).
@@ -69,7 +69,7 @@ public final class BioHorsV2Sim implements MatchRobot {
         @Override public double fieldHalfHeight() { return 70.674; }
     };
 
-    /** A turret servo: goBILDA torque servo, ~240 deg/s at 6 V (SPEC-derived, V2Constants) over 300 deg of travel. */
+    /** The turret servo: an Axon MAX MK2 at V2Constants' speed over its SERVO_RANGE_DEG of travel. */
     static final PositionalServoSimConfig TURRET = new PositionalServoSimConfig() {
         @Override public double timeConstant() { return 0.05; }    // PLACEHOLDER
         @Override public double maxSpeed() { return V2Constants.TURRET_SPEED_DEG_PER_S / V2Constants.SERVO_RANGE_DEG; }
@@ -104,7 +104,6 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final FakeMotor shooter2 = new FakeMotor(SHOOTER_MAX_TICKS_PER_S, BioHorsSim.SHOOTER_RESPONSE_PER_S,
             BioHorsSim.SHOOTER_TICKS_PER_REV);
     public final FakeServo turretLeft = new FakeServo();
-    public final FakeServo turretRight = new FakeServo();
     public final FakeServo gate = new FakeServo();
     public final FakeServo hood = new FakeServo();
     public static class FailingFlowerServo extends FakeServo {
@@ -134,7 +133,7 @@ public final class BioHorsV2Sim implements MatchRobot {
     public final PositionalServoPlant gatePlant;
     public final PositionalServoPlant turretPlant;
     public final PositionalServoPlant hoodPlant;
-    /** The same hood servo as the adjustable hood's torque servo (the turret's type: a finer deadband). */
+    /** The same hood servo as the adjustable hood's torque servo (the turret servo's model, near enough: a finer deadband). */
     public final PositionalServoPlant adjustableHoodPlant;
     public final PositionalServoPlant flowerLeftPlant;
     public final PositionalServoPlant flowerRightPlant;
@@ -156,8 +155,8 @@ public final class BioHorsV2Sim implements MatchRobot {
         hardwareMap.register(V2Constants.TRANSFER_NAME, transfer);
         hardwareMap.register(V2Constants.SHOOTER_NAME, shooter);
         hardwareMap.register("shooter2", shooter2);   // literal: the config name the team will use
-        hardwareMap.register(V2Constants.TURRET_LEFT_NAME, turretLeft);
-        hardwareMap.register(V2Constants.TURRET_RIGHT_NAME, turretRight);
+        // Literal: the config name the team keeps. No "turretRight": the robot has one turret servo.
+        hardwareMap.register("turretLeft", turretLeft);
         hardwareMap.register(V2Constants.GATE_NAME, gate);
         hardwareMap.register(V2Constants.HOOD_NAME, hood);
         hardwareMap.register(MechanismConstants.FLOWER_BAR_LEFT_NAME, flowerLeft);
@@ -169,9 +168,8 @@ public final class BioHorsV2Sim implements MatchRobot {
         gatePlant = new PositionalServoPlant(gate, BioHorsSim.GATE);
         turretPlant = new PositionalServoPlant(turretLeft, TURRET);
         // The robot is set up with the turret centred (every OpMode centres it when it stops), not
-        // at an end stop: start the plant and both servos there.
+        // at an end stop: start the plant and the servo there.
         turretLeft.setPosition(V2Constants.TURRET_CENTRE_POS);
-        turretRight.setPosition(V2Constants.TURRET_CENTRE_POS);
         turretPlant.setPosition(turretRawForward());
         hoodPlant = new PositionalServoPlant(hood, BioHorsSim.GATE);
         adjustableHoodPlant = new PositionalServoPlant(hood, TURRET);
@@ -237,15 +235,15 @@ public final class BioHorsV2Sim implements MatchRobot {
     /**
      * How the real turret is built: a rising PHYSICAL servo position (what the servo does with no
      * direction setting) turns the turret CLOCKWISE seen from above. MEASURED (the team,
-     * 2026-12-03: with both servos FORWARD, Turret Mesh's dpad left turned the turret right). The
-     * robot code is not told this; it is why V2Constants reverses both turret servos.
+     * 2026-12-03: with the old goBILDA servos FORWARD, Turret Mesh's dpad left turned the turret right). The
+     * robot code is not told this; it is why V2Constants reverses the turret servo.
      */
     static final boolean TURRET_RAW_RISE_TURNS_CW = true;
 
     /** The physical servo position the gears were meshed at: where Turret Mesh's INIT holds the
      *  servo with the shooter forward, given the code's direction setting. */
     static double turretRawForward() {
-        return V2Constants.TURRET_LEFT_DIRECTION == com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE
+        return V2Constants.TURRET_DIRECTION == com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE
                 ? 1.0 - V2Constants.TURRET_CENTRE_POS : V2Constants.TURRET_CENTRE_POS;
     }
 

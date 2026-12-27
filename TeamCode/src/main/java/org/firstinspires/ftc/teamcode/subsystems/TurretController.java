@@ -9,48 +9,56 @@ import org.firstinspires.ftc.teamcode.aim.AimController;
 import java.util.function.Supplier;
 
 /**
- * The V2 turret: two servos geared together onto one pinion, which turns the turret ring
- * (gearing in {@link V2Constants}). Both servos always get the same command (plus a small trim on
- * the right one), so they share the load instead of fighting.
+ * The V2 turret: one servo (an Axon MAX MK2) geared onto a pinion, which turns the turret ring
+ * (gearing in {@link V2Constants}).
  *
  * Angles are turret degrees, CCW positive seen from above, 0 = shooter pointing straight forward,
  * the same sense as field headings. If a positive command turns the turret clockwise on the robot,
- * reverse BOTH servos in V2Constants.
+ * flip TURRET_DIRECTION in V2Constants.
  *
  * A servo reports no position, so {@link #estimatedAngleDeg()} is a model: the command, reached at
  * TURRET_SPEED_DEG_PER_S. Use it only to decide when to fire.
  */
 public class TurretController {
 
-    private final Servo left;
-    private final Servo right;
+    private final Servo servo;
     private final ElapsedTime sinceUpdate;
 
     private double commandDeg = 0.0;
     private double estimatedDeg = 0.0;
     private boolean lastCommandReachable = true;
 
-    public TurretController(Servo left, Servo right) {
-        this(left, right, ElapsedTime::new);
+    public TurretController(Servo servo) {
+        this(servo, ElapsedTime::new);
     }
 
     /** With a timer factory (tests pass a simulated clock). */
-    public TurretController(Servo left, Servo right, Supplier<ElapsedTime> timers) {
-        this.left = left;
-        this.right = right;
+    public TurretController(Servo servo, Supplier<ElapsedTime> timers) {
+        this.servo = servo;
         this.sinceUpdate = timers.get();
-        left.setDirection(V2Constants.TURRET_LEFT_DIRECTION);
-        right.setDirection(V2Constants.TURRET_RIGHT_DIRECTION);
-        // The SDK's default 600-2400 us pulse gives only ~270 deg; the goBILDA servo does 300 deg
-        // on 500-2500 us, which is what SERVO_RANGE_DEG assumes.
-        PwmControl.PwmRange range =
-                new PwmControl.PwmRange(V2Constants.SERVO_PWM_LOW_US, V2Constants.SERVO_PWM_HIGH_US);
-        if (left instanceof PwmControl) ((PwmControl) left).setPwmRange(range);
-        if (right instanceof PwmControl) ((PwmControl) right).setPwmRange(range);
+        servo.setDirection(V2Constants.TURRET_DIRECTION);
+        // The SDK's default 600-2400 us pulse would lose a tenth of the travel; SERVO_RANGE_DEG is for
+        // the servo's whole 500-2500 us.
+        if (servo instanceof PwmControl) {
+            ((PwmControl) servo).setPwmRange(
+                    new PwmControl.PwmRange(V2Constants.SERVO_PWM_LOW_US, V2Constants.SERVO_PWM_HIGH_US));
+        }
         setAngleDeg(0.0);
     }
 
-    /** Servo position for a turret angle (before trim; may fall outside [0, 1]). */
+    /** The right limit, degrees: TURRET_MIN_DEG, or where the servo's measured travel ends if sooner. */
+    public static double minDeg() {
+        return Math.max(V2Constants.TURRET_MIN_DEG, -V2Constants.TURRET_CENTRE_POS
+                * V2Constants.SERVO_RANGE_DEG * V2Constants.TURRET_DEG_PER_SERVO_DEG);
+    }
+
+    /** The left limit, degrees: TURRET_MAX_DEG, or where the servo's measured travel ends if sooner. */
+    public static double maxDeg() {
+        return Math.min(V2Constants.TURRET_MAX_DEG, (1.0 - V2Constants.TURRET_CENTRE_POS)
+                * V2Constants.SERVO_RANGE_DEG * V2Constants.TURRET_DEG_PER_SERVO_DEG);
+    }
+
+    /** Servo position for a turret angle (may fall outside [0, 1]). */
     public static double servoPositionFor(double turretDeg) {
         double servoDeg = turretDeg / V2Constants.TURRET_DEG_PER_SERVO_DEG;
         return V2Constants.TURRET_CENTRE_POS + servoDeg / V2Constants.SERVO_RANGE_DEG;
@@ -59,14 +67,17 @@ public class TurretController {
     /**
      * Point the turret at {@code turretDeg}, clamped to the soft limits. Returns false when the
      * angle was outside them (the turret stops at the limit; the driver must turn the chassis).
+     * Already turned past a side, it stays on that side: a target straight behind flips between +180
+     * and -180, and following that would swing the turret almost a full turn each time.
      */
     public boolean setAngleDeg(double turretDeg) {
-        double clamped = Math.max(V2Constants.TURRET_MIN_DEG, Math.min(V2Constants.TURRET_MAX_DEG, turretDeg));
+        double clamped = Math.max(minDeg(), Math.min(maxDeg(), turretDeg));
         lastCommandReachable = clamped == turretDeg;
+        if (!lastCommandReachable && Math.abs(commandDeg) > 90.0) {
+            clamped = commandDeg > 0 ? maxDeg() : minDeg();
+        }
         commandDeg = clamped;
-        double pos = servoPositionFor(clamped);
-        left.setPosition(clip01(pos));
-        right.setPosition(clip01(pos + V2Constants.TURRET_RIGHT_TRIM_POS));
+        servo.setPosition(clip01(servoPositionFor(clamped)));
         return lastCommandReachable;
     }
 

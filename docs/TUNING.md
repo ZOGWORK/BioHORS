@@ -294,6 +294,23 @@ shooter fitted:
 Inside about 38 in and more than 50 deg to the side of the cell, the shot has no room for error.
 Past 60 deg to the side the table is not set for it.
 
+## 8d. Turret servo (one Axon MAX MK2)
+
+It needs no programming in its normal servo mode. Do these in order:
+
+1. On the bench, horn only, plug it into the port named `turretLeft` and run **Servo Range Test** (`turretLeft` is
+   already picked). Mark the horn at position 0, step to 1, measure the angle. About 350 deg is right: put
+   the real number in `V2Constants.SERVO_RANGE_DEG`. If it keeps spinning it is in continuous mode, and if it
+   turns far less its limits were changed: both need Axon's programmer (or an exchange) to fix.
+2. Take the two old servos off. INIT **Turret Mesh**, wait for the servo to stop, and mesh the gears with the
+   shooter pointing straight forward. Forward is a different servo position than before, so the old mesh is wrong.
+3. Press PLAY with a hand on STOP. Dpad left must turn the turret LEFT; if not, flip `TURRET_DIRECTION`.
+4. Walk it slowly to both limits, 170 deg each way, watching the wires (and the camera's cable). It never went
+   past 110 deg left before. If anything pulls, lower `TURRET_MAX_DEG` / raise `TURRET_MIN_DEG`.
+5. Press A, then turn it 90 deg with the dpad and bumpers and check the real angle. If it is off by a
+   proportion, step 1's number is wrong.
+6. Time a full sweep in a teleop for `TURRET_SPEED_DEG_PER_S` (240, a cautious guess).
+
 ## 9. SimLoop model numbers (so the sim matches the robot)
 
 `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/`:

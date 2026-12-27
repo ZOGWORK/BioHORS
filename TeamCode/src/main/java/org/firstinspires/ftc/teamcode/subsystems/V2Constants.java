@@ -29,8 +29,9 @@ public final class V2Constants {
      *  servo port and one PWM signal. Configure that port as a Servo named "light". */
     public static final String LIGHT_NAME = "light";
     public static final String SHOOTER_NAME = "shooter";
-    public static final String TURRET_LEFT_NAME = "turretLeft";
-    public static final String TURRET_RIGHT_NAME = "turretRight";
+    /** The turret's one servo (an Axon MAX MK2 since 2026-12-26). It keeps the old left servo's config
+     *  name, so the configuration needs no change: plug it into that port. "turretRight" is unused. */
+    public static final String TURRET_NAME = "turretLeft";
 
     // ===== Motor directions (+ power = pulling in / feeding toward the shooter) =====
     // NEEDS MEASUREMENT: run each on the robot and flip as needed.
@@ -52,11 +53,11 @@ public final class V2Constants {
     public static DcMotorSimple.Direction SHOOTER_2_DIRECTION = DcMotorSimple.Direction.REVERSE;
 
     // ===== Turret gearing =====
-    // Two goBILDA torque servos, each with an 80 T spur gear, both meshing ONE 20 T pinion on a hex
-    // shaft. A 25 T helical gear on that same shaft drives the 100 T helical ring on the turret.
-    // Both servos mesh the same pinion, so they turn the same way as each other.
-    // MEASURED (the team, 2026-12-12): two 80 T servo gears drive one 20 T pinion; the 25 T helical
-    // is on the pinion's hex shaft.
+    // One servo with an 80 T spur gear meshing a 20 T pinion on a hex shaft. A 25 T helical gear on that
+    // same shaft drives the 100 T helical ring on the turret. The Axon MAX MK2 replaced two goBILDA
+    // torque servos on the same gears (the team, 2026-12-26: "everything is the same gear ratio").
+    // MEASURED (the team, 2026-12-12): 80 T servo gear, 20 T pinion; the 25 T helical is on the
+    // pinion's hex shaft.
     public static final double SERVO_GEAR_TEETH = 80;       // MEASURED (the team, 2026-12-12)
     public static final double PINION_TEETH = 20;           // MEASURED (the team, 2026-12-12)
     public static final double HELICAL_PINION_TEETH = 25;   // MEASURED FROM CAD: STEP "25R@30.00 m=1.7325", 53.5 mm OD
@@ -65,35 +66,30 @@ public final class V2Constants {
     public static final double TURRET_DEG_PER_SERVO_DEG =
             (SERVO_GEAR_TEETH / PINION_TEETH) * (HELICAL_PINION_TEETH / TURRET_RING_TEETH);
 
-    // ===== Turret servos (goBILDA 2000-series dual-mode torque servo, servo mode) =====
-    /** Servo travel over its full 0..1 command, degrees. SPEC: 300 deg on a 500-2500 us pulse. */
-    public static final double SERVO_RANGE_DEG = 300.0;
-    public static final double SERVO_PWM_LOW_US = 500.0;    // SPEC (goBILDA 2000 series)
-    public static final double SERVO_PWM_HIGH_US = 2500.0;  // SPEC (goBILDA 2000 series)
-    /** Both servos are bolted the same way up, and a rising servo position turns the turret
-     *  CLOCKWISE on the robot, so both are REVERSED to make positive turret degrees CCW. MEASURED
-     *  (the team, 2026-12-03: Turret Mesh's dpad left turned the turret right, and the teleop's aim
-     *  went the wrong way). Reversing moves "forward" to a different physical servo position, so the
-     *  gears are meshed again at Turret Mesh's INIT after this change. */
-    public static Servo.Direction TURRET_LEFT_DIRECTION = Servo.Direction.REVERSE;
-    public static Servo.Direction TURRET_RIGHT_DIRECTION = Servo.Direction.REVERSE;
+    // ===== Turret servo (one Axon MAX MK2, in its normal servo mode) =====
+    /** Servo travel over its full 0..1 command, degrees. SPEC (goBILDA's Axon MAX MK2 page): 350 deg on
+     *  a 500-2500 us pulse, 0.175 deg per us. Axon's programmer can change it, so NEEDS MEASUREMENT:
+     *  run Servo Range Test and put the angle from position 0 to 1 here. If this is wrong, every aim
+     *  away from forward is wrong by the same proportion. */
+    public static double SERVO_RANGE_DEG = 350.0;
+    public static final double SERVO_PWM_LOW_US = 500.0;    // SPEC (Axon MAX MK2)
+    public static final double SERVO_PWM_HIGH_US = 2500.0;  // SPEC (Axon MAX MK2)
+    /** REVERSE when a rising servo position turns the turret clockwise, so that positive turret degrees
+     *  are CCW. CARRIED OVER from the goBILDA servos (MEASURED, the team, 2026-12-03); the Axon is also
+     *  listed as clockwise with a rising pulse (SPEC). NEEDS CHECKING: Turret Mesh's dpad left must turn
+     *  the turret left. */
+    public static Servo.Direction TURRET_DIRECTION = Servo.Direction.REVERSE;
 
-    /** Servo position with the shooter pointing straight forward (turret 0 deg). SET BY HAND (the
-     *  team, 2026-12-03): the 300 deg of servo travel sits from -190 to +110 deg, not +/-150, so the
-     *  auto's shots square to flower 1 (the cell about 167 deg behind, to the right) fit:
-     *  0.5 + 40 / 300. On the robot: mesh the gears so the shooter faces forward at this position. */
-    public static double TURRET_CENTRE_POS = 0.5 + 40.0 / 300.0;
-    /** Added to the RIGHT servo's position only, so the two agree and stop fighting through the
-     *  pinion. SET BY HAND on the robot: command 0 deg, unplug the right servo, read where the left
-     *  one holds the turret, plug it back and trim until the turret does not move and neither servo
-     *  hums. 0 = no trim. PLACEHOLDER. */
-    public static double TURRET_RIGHT_TRIM_POS = 0.0;
-    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward): the servo's whole
-     *  300 deg of travel, -190..+110 (servo positions 0 and 1), with the 60 deg dead zone behind on
-     *  the left. SET BY HAND (the team, 2026-12-03: wires routed for the full sweep, no margin).
-     *  NEEDS CONFIRMATION on the robot that the wires and the frame clear the shooter at both ends. */
-    public static double TURRET_MIN_DEG = -190.0;
-    public static double TURRET_MAX_DEG = 110.0;
+    /** Servo position with the shooter pointing straight forward (turret 0 deg): the servo's middle, so
+     *  it reaches as far left as right. It was 0.633 with the goBILDA servos, whose travel was too short
+     *  to be centred. On the robot: mesh the gears again at Turret Mesh's INIT. */
+    public static double TURRET_CENTRE_POS = 0.5;
+    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward). The servo reaches 175
+     *  each way (SPEC); these stop 5 deg short of its ends, leaving 20 deg straight behind that it
+     *  cannot aim at. NEEDS CONFIRMATION on the robot that the wires and the frame clear the shooter at
+     *  both ends: the left limit was +110 before. */
+    public static double TURRET_MIN_DEG = -170.0;
+    public static double TURRET_MAX_DEG = 170.0;
     /** Within this many degrees of the command counts as on target. PLACEHOLDER. */
     public static double TURRET_ON_TARGET_DEG = 2.0;
     /** True: on a PoseSanity fault (off the field, or a jump; latched until an X reset) the teleop's
@@ -109,8 +105,10 @@ public final class V2Constants {
      *  field). The V2 auto has no PoseSanity; V1's teleop keeps its own check on. */
     public static boolean POSE_CHECK_OFF_FIELD = false;
     /** How fast the turret really turns, deg/s, used only to judge when it has arrived (a servo
-     *  reports no position). SPEC-derived: goBILDA torque servo ~0.25 s per 60 deg at 6 V = 240 deg/s,
-     *  times TURRET_DEG_PER_SERVO_DEG. NEEDS MEASUREMENT: time a full sweep with the turret on. */
+     *  reports no position). CARRIED OVER from the goBILDA servos on purpose: the Axon is rated faster
+     *  (0.14 s per 60 deg at 4.8 V with no load = 428 deg/s, SPEC), but one servo now carries the whole
+     *  turret, and too high a number here fires before it has arrived. NEEDS MEASUREMENT: time a full
+     *  sweep with the turret on. */
     public static double TURRET_SPEED_DEG_PER_S = 240.0;
     /** Where the turret's pivot sits from the drive centre, inches (robot frame: +x forward, +y
      *  left). MEASURED FROM CAD ("Main Brobot.step", 2026-12-03): the 100 T ring's centre is 0.21 in
@@ -329,8 +327,8 @@ public final class V2Constants {
     public static double HIVE_TRACK_S = 0.5;
     /** Nothing seen for this long, and nothing else to aim from: the turret sweeps, seconds. PLACEHOLDER. */
     public static double HIVE_LOST_S = 1.0;
-    /** The sweep's speed, degrees a second, and how far it goes each way: the turret's servos travel
-     *  about 180 deg on the robot (as TwoTipV2Auto.AUTO_TURRET_MAX_DEG). PLACEHOLDER; CARRIED OVER. */
+    /** The sweep's speed, degrees a second, and how far it goes each way. 90 was the old
+     *  goBILDA servos' reach on the robot; it can go up once the Axon's is measured. PLACEHOLDER; CARRIED OVER. */
     public static double HIVE_SEARCH_DEG_PER_S = 60.0;
     public static double HIVE_SEARCH_MAX_DEG = 90.0;
     /** READY is held back when our cell was seen down this recently, seconds. PLACEHOLDER. */

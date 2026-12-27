@@ -8,18 +8,19 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
- * Measure how far ONE servo really turns, to check it against the spec (goBILDA 2000 series in
- * servo mode: 300 deg on a 500-2500 us pulse, 0.15 deg per us).
+ * Measure how far ONE servo really turns, to check it against the spec on a 500-2500 us pulse:
+ * the turret's Axon MAX MK2 350 deg (0.175 deg per us), a goBILDA 2000 series 300 deg (0.15 deg per
+ * us). The turret's real angle goes in V2Constants.SERVO_RANGE_DEG.
  *
- * Bench test: take the servo OFF the turret (horn only, no load), or at least unplug the other
- * turret servo, so nothing fights it. Only the picked servo is driven; its direction is left at
+ * Bench test: take the servo OFF the turret (horn only, no load): it turns past the turret's
+ * soft limits. Only the picked servo is driven; its direction is left at
  * FORWARD and no trim is added.
  *
  * INIT (gamepad1):
- *   X / B ........ pick the servo (turretLeft, turretRight, gate, flowerLeft, flowerRight)
+ *   X / B ........ pick the servo (turretLeft = the turret, gate, flowerLeft, flowerRight)
  * After PLAY (gamepad1):
  *   Dpad up / down ... next / previous position: 0, 0.25, 0.5, 0.75, 1
- *   A ................ switch the pulse range: goBILDA 500-2500 us  <->  the SDK default 600-2400 us
+ *   A ................ switch the pulse range: full 500-2500 us  <->  the SDK default 600-2400 us
  *
  * How to read it: mark the horn at position 0, step to 1, and measure the angle between. The
  * screen shows what the spec says it should be. If the real angle is far short, try another port
@@ -31,11 +32,11 @@ public class ServoRangeTest extends LinearOpMode {
 
     /** The servos this test can pick, by their Robot Controller names. */
     static final String[] NAMES = {
-            V2Constants.TURRET_LEFT_NAME, V2Constants.TURRET_RIGHT_NAME, "gate", "flowerLeft", "flowerRight"};
+            V2Constants.TURRET_NAME, "gate", "flowerLeft", "flowerRight"};
     /** The positions it steps through. */
     static final double[] POSITIONS = {0.0, 0.25, 0.5, 0.75, 1.0};
-    /** SPEC (goBILDA 2000 series, servo mode): 0.15 deg per microsecond of pulse. */
-    static final double SPEC_DEG_PER_US = 0.15;
+    /** SPEC, degrees per microsecond of pulse: goBILDA 2000 series, and the turret's Axon MAX MK2. */
+    static final double GOBILDA_DEG_PER_US = 0.15, AXON_DEG_PER_US = 0.175;
     /** SPEC: the SDK's default servo pulse range, microseconds. */
     static final double SDK_LOW_US = 600.0, SDK_HIGH_US = 2400.0;
 
@@ -48,7 +49,7 @@ public class ServoRangeTest extends LinearOpMode {
             if (gamepad1.b && !bLast) pick = (pick + 1) % NAMES.length;
             xLast = gamepad1.x;
             bLast = gamepad1.b;
-            telemetry.addLine("SERVO RANGE TEST: one servo, off the turret or with the other unplugged");
+            telemetry.addLine("SERVO RANGE TEST: one servo, off the turret");
             telemetry.addData("Servo (X / B to change)", NAMES[pick]);
             telemetry.addLine("Nothing moves until PLAY");
             telemetry.update();
@@ -90,11 +91,12 @@ public class ServoRangeTest extends LinearOpMode {
             telemetry.addData("Servo", NAMES[pick]);
             telemetry.addData("Position (dpad up / down)", "%.2f", pos);
             telemetry.addData("Pulse asked for (A to switch)", "%.0f - %.0f us (%s)",
-                    low, high, wide ? "goBILDA" : "SDK default");
+                    low, high, wide ? "full" : "SDK default");
             telemetry.addData("Pulse range on the hub", readBack(servo));
             telemetry.addData("This position's pulse", "%.0f us", pulseUs);
-            telemetry.addData("Spec: horn from position 0", "%.0f deg", (pulseUs - low) * SPEC_DEG_PER_US);
-            telemetry.addData("Spec: 0 to 1", "%.0f deg", (high - low) * SPEC_DEG_PER_US);
+            double degPerUs = NAMES[pick].equals(V2Constants.TURRET_NAME) ? AXON_DEG_PER_US : GOBILDA_DEG_PER_US;
+            telemetry.addData("Spec: horn from position 0", "%.0f deg", (pulseUs - low) * degPerUs);
+            telemetry.addData("Spec: 0 to 1", "%.0f deg", (high - low) * degPerUs);
             telemetry.addLine("Measure the horn's angle from position 0 to 1 and compare");
             telemetry.update();
         }

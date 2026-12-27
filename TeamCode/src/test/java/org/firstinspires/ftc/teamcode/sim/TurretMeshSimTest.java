@@ -12,19 +12,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Turret Mesh OpMode, unchanged, on the V2 sim: INIT holds both turret servos at the forward
+ * The Turret Mesh OpMode, unchanged, on the V2 sim: INIT holds the turret servo at the forward
  * position (where the gears are meshed), and the dpad walks the turret to each limit.
  */
 class TurretMeshSimTest {
 
     // Written out here on purpose, not read from V2Constants, so a wrong constant cannot also be
-    // the expectation: forward is 40 deg of servo travel past the servo's middle (300 deg range).
-    static final double FORWARD = 0.5 + 40.0 / 300.0;     // turret 0
-    static final double RIGHT_LIMIT = 0.0;   // turret -190 (clockwise): the servo's end, FORWARD - 190/300
-    static final double LEFT_LIMIT = 1.0;    // turret +110: the servo's other end, FORWARD + 110/300
+    // the expectation: forward is the servo's middle, on 350 deg of travel.
+    static final double FORWARD = 0.5;   // turret 0
+    static final double RIGHT_LIMIT = 0.5 - 170.0 / 350.0;   // turret -170 (clockwise)
+    static final double LEFT_LIMIT = 0.5 + 170.0 / 350.0;    // turret +170
 
     static final int INIT_TICKS = 25;
-    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 300 deg at 45 deg/s, takes 6.7 s
+    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 340 deg at 45 deg/s, takes 7.6 s
 
     @Test
     void initHoldsForwardAndTheDpadReachesEachLimit() {
@@ -44,20 +44,19 @@ class TurretMeshSimTest {
                 })
                 .eachTick(dt -> {
                     sim.step(dt);
-                    double[] s = {sim.turretLeft.getPosition(), sim.turretRight.getPosition()};
+                    double[] s = {sim.turretLeft.getPosition()};
                     (phase[0] == OpModePhase.ACTIVE ? active : init).add(s);
                 })
                 .run();
 
         assertTrue(init.size() >= INIT_TICKS - 1, "INIT ran: " + init.size());
         for (double[] s : init) {
-            assertEquals(FORWARD, s[0], 1e-9, "left servo at forward during INIT");
-            assertEquals(FORWARD, s[1], 1e-9, "right servo at forward during INIT");
+            assertEquals(FORWARD, s[0], 1e-9, "the servo at forward during INIT");
         }
         assertEquals(RIGHT_LIMIT, active.get(STAGE_TICKS - 1)[0], 1e-6, "dpad right reaches the right limit");
         assertEquals(LEFT_LIMIT, active.get(2 * STAGE_TICKS - 1)[0], 1e-6, "dpad left reaches the left limit");
         assertEquals(FORWARD, active.get(3 * STAGE_TICKS - 1)[0], 1e-6, "A comes back to forward");
         // Slow, not a jump: one tick after dpad right is pressed it has moved less than 2 deg.
-        assertTrue(FORWARD - active.get(1)[0] < 2.0 / 300.0, "walks slowly: " + active.get(1)[0]);
+        assertTrue(FORWARD - active.get(1)[0] < 2.0 / 350.0, "walks slowly: " + active.get(1)[0]);
     }
 }

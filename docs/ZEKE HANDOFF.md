@@ -119,7 +119,7 @@ reversed, in `pedro/Constants`).
 | `intake` | intake motor, stages 1-2 | `IntakeController`, `IntakeCurrentSensor` (FULL from amps) |
 | `transfer` | transfer motor | `TransferController`, `TransferBallSensor` |
 | `shooter` | one flywheel, velocity PIDF, FORWARD (the team, 2026-12-11) | `ShooterController`, gains `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT) |
-| `turretLeft` `turretRight` | two geared servos turning the turret, 1:1 overall, travel -190..+110 deg | `TurretController` |
+| `turretLeft` | one geared Axon MAX MK2 turning the turret, 1:1 overall, travel -170..+170 deg | `TurretController` |
 | `gate` | one gate servo, open 0.7 / closed 0.0 | `GateController` |
 | `flowerLeft` `flowerRight` | flower bar (stowed 1.0, down 0.1) | `FlowerBarController` |
 | `light` | two goBILDA RGB lights daisy-chained on ONE servo port, same colour always (SET BY HAND, the team 2026-12-09) | `IndicatorLights` |
@@ -213,7 +213,7 @@ when the gate opens with the flywheel at speed and the turret on target. Auto fl
    `SET BY HAND (the team, <date>: "<request>")`.
 2. If it is a shooting spot (`START`, `SCORE_NORTH`, `SCORE_SOUTH`), it must stay inside `V2ShootingZone`: own half
    with 3 in margin, outboard of the cell's outer face (|y| > 21.6), 40-58 in from the cell, and the cell within the
-   turret's -190..+110 deg for that heading. `V2AutoPosesTest` checks this.
+   turret's -170..+170 deg for that heading. `V2AutoPosesTest` checks this.
 3. Points are shared: `FLOWER_APPROACH` **is** `SCORE_NORTH`, `SCORE_PRELOAD` **is** `START`, `SCORE_SOUTH` uses
    `START.x()`. Moving one moves the other; split them if that is not wanted.
 4. Re-shape the neighbouring legs' Bezier control points if the curve now cuts a corner, the wall or the hive frame.
