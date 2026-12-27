@@ -67,13 +67,16 @@ public final class V2Constants {
             (SERVO_GEAR_TEETH / PINION_TEETH) * (HELICAL_PINION_TEETH / TURRET_RING_TEETH);
 
     // ===== Turret servo (one Axon MAX MK2, in its normal servo mode) =====
-    /** Servo travel over its full 0..1 command, degrees. SPEC (goBILDA's Axon MAX MK2 page): 350 deg on
-     *  a 500-2500 us pulse, 0.175 deg per us. Axon's programmer can change it, so NEEDS MEASUREMENT:
-     *  run Servo Range Test and put the angle from position 0 to 1 here. If this is wrong, every aim
-     *  away from forward is wrong by the same proportion. */
-    public static double SERVO_RANGE_DEG = 350.0;
-    public static final double SERVO_PWM_LOW_US = 500.0;    // SPEC (Axon MAX MK2)
-    public static final double SERVO_PWM_HIGH_US = 2500.0;  // SPEC (Axon MAX MK2)
+    /** Turret servo travel over its 0..1 command, degrees: the 600-2400 us pulse below at 0.175 deg per
+     *  us (SPEC, goBILDA's Axon MAX MK2 page). NEEDS MEASUREMENT: run Servo Range Test on 600-2400 us
+     *  and put the angle from position 0 to 1 here. If this is wrong, every aim away from forward is
+     *  wrong by the same proportion. */
+    public static double SERVO_RANGE_DEG = 315.0;
+    /** The turret servo's pulse range. NOT the Axon's full 500-2500 us: on the robot's own Axon, 2500 us
+     *  made it spin on and on, while it held still at both ends of 600-2400 us (the team, 2026-12-27,
+     *  Servo Range Test). Never widen this with the servo on the turret: it would wind up the wires. */
+    public static final double SERVO_PWM_LOW_US = 600.0;
+    public static final double SERVO_PWM_HIGH_US = 2400.0;
     /** REVERSE when a rising servo position turns the turret clockwise, so that positive turret degrees
      *  are CCW. CARRIED OVER from the goBILDA servos (MEASURED, the team, 2026-12-03); the Axon is also
      *  listed as clockwise with a rising pulse (SPEC). NEEDS CHECKING: Turret Mesh's dpad left must turn
@@ -84,12 +87,12 @@ public final class V2Constants {
      *  it reaches as far left as right. It was 0.633 with the goBILDA servos, whose travel was too short
      *  to be centred. On the robot: mesh the gears again at Turret Mesh's INIT. */
     public static double TURRET_CENTRE_POS = 0.5;
-    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward). The servo reaches 175
-     *  each way (SPEC); these stop 5 deg short of its ends, leaving 20 deg straight behind that it
-     *  cannot aim at. NEEDS CONFIRMATION on the robot that the wires and the frame clear the shooter at
-     *  both ends: the left limit was +110 before. */
-    public static double TURRET_MIN_DEG = -170.0;
-    public static double TURRET_MAX_DEG = 170.0;
+    /** Turret soft limits, degrees, CCW positive seen from above (0 = forward). The servo reaches 157.5
+     *  each way on its 600-2400 us pulse (SPEC rate); these stop 2.5 deg short of its ends, leaving 50 deg
+     *  straight behind that it cannot aim at. NEEDS CONFIRMATION on the robot that the wires and the frame
+     *  clear the shooter at both ends: the left limit was +110 with the old servos. */
+    public static double TURRET_MIN_DEG = -155.0;
+    public static double TURRET_MAX_DEG = 155.0;
     /** Within this many degrees of the command counts as on target. PLACEHOLDER. */
     public static double TURRET_ON_TARGET_DEG = 2.0;
     /** True: on a PoseSanity fault (off the field, or a jump; latched until an X reset) the teleop's

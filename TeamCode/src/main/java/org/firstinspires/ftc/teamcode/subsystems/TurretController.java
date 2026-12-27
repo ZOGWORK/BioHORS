@@ -37,8 +37,8 @@ public class TurretController {
         this.servo = servo;
         this.sinceUpdate = timers.get();
         servo.setDirection(V2Constants.TURRET_DIRECTION);
-        // The SDK's default 600-2400 us pulse would lose a tenth of the travel; SERVO_RANGE_DEG is for
-        // the servo's whole 500-2500 us.
+        // Set, not left to the SDK's default: SERVO_RANGE_DEG is for exactly this range, and past it the
+        // Axon can spin without stopping.
         if (servo instanceof PwmControl) {
             ((PwmControl) servo).setPwmRange(
                     new PwmControl.PwmRange(V2Constants.SERVO_PWM_LOW_US, V2Constants.SERVO_PWM_HIGH_US));

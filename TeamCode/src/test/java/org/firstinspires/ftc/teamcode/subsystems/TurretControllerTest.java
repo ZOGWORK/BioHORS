@@ -29,19 +29,20 @@ class TurretControllerTest {
     }
 
     @Test
-    void theServoGetsItsFullPulseRange() {
+    void theServoNeverGetsThePulseThatMakesItSpin() {
+        // 2500 us made the robot's Axon spin on and on; 600-2400 us held (2026-12-27).
         turret();
-        assertEquals(500.0, servo.getPwmRange().usPulseLower, 1e-9);
-        assertEquals(2500.0, servo.getPwmRange().usPulseUpper, 1e-9);
+        assertEquals(600.0, servo.getPwmRange().usPulseLower, 1e-9);
+        assertEquals(2400.0, servo.getPwmRange().usPulseUpper, 1e-9);
     }
 
     @Test
     void anAngleMovesTheServoByItsShareOfTheTravel() {
         TurretController t = turret();
         assertEquals(0.5, servo.getPosition(), 1e-9, "forward is the servo's middle");
-        t.setAngleDeg(35.0);
-        assertEquals(0.6, servo.getPosition(), 1e-9, "35 of 350 deg is a tenth of the travel");
-        t.setAngleDeg(-140.0);
+        t.setAngleDeg(31.5);
+        assertEquals(0.6, servo.getPosition(), 1e-9, "31.5 of 315 deg is a tenth of the travel");
+        t.setAngleDeg(-126.0);
         assertEquals(0.1, servo.getPosition(), 1e-9);
     }
 
@@ -62,11 +63,11 @@ class TurretControllerTest {
     @Test
     void aTargetStraightBehindDoesNotSwingTheTurretFromEndToEnd() {
         TurretController t = turret();
-        t.setAngleDeg(165.0);
+        t.setAngleDeg(150.0);
         assertFalse(t.setAngleDeg(179.0));
         assertFalse(t.setAngleDeg(-179.0));
         assertEquals(V2Constants.TURRET_MAX_DEG, t.commandDeg(), 1e-9, "stays at the left end");
-        assertTrue(t.setAngleDeg(-165.0), "once the right side can reach it, it goes there");
+        assertTrue(t.setAngleDeg(-150.0), "once the right side can reach it, it goes there");
         assertFalse(t.setAngleDeg(179.0));
         assertEquals(V2Constants.TURRET_MIN_DEG, t.commandDeg(), 1e-9, "stays at the right end");
     }

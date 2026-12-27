@@ -15,15 +15,15 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * it. Put the gears on with the shooter pointing straight forward.
  *
  * After PLAY (gamepad1), the turret moves slowly (SWEEP_DEG_PER_S) toward:
- *   Dpad left .... the left limit (TURRET_MAX_DEG, +170: counter-clockwise seen from above)
- *   Dpad right ... the right limit (TURRET_MIN_DEG, -170: clockwise seen from above)
+ *   Dpad left .... the left limit (TURRET_MAX_DEG, +155: counter-clockwise seen from above)
+ *   Dpad right ... the right limit (TURRET_MIN_DEG, -155: clockwise seen from above)
  *   A ............ forward (0)
  *   Bumpers ...... 5 deg left / right of where it is now
  *
  * Direction check: dpad left must turn the turret LEFT. If it turns right, flip
  * TURRET_DIRECTION in V2Constants.
  *
- * The servo goes through TurretController, so the direction, the 500-2500 us pulse range and the
+ * The servo goes through TurretController, so the direction, the 600-2400 us pulse range and the
  * soft limits are the same ones the teleop and the auto use.
  */
 @TeleOp(name = "Turret Mesh", group = "Setup")
