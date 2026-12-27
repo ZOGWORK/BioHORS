@@ -55,14 +55,14 @@ class ServoRangeTestSimTest {
 
         assertEquals(2400.0, highUs.get(init + 45), 1e-9, "the turret starts on the range it holds still on");
         PwmControl.PwmRange r = ((PwmControl) sim.turretLeft).getPwmRange();
-        assertEquals(500.0, r.usPulseLower, 1e-9, "A switched to the full range");
-        assertEquals(2500.0, r.usPulseUpper, 1e-9);
+        assertEquals(500.0, r.usPulseLower, 1e-9, "A switched to the trial range");
+        assertEquals(2450.0, r.usPulseUpper, 1e-9, "never the 2500 us the Axon spins at");
 
         List<List<String>> screens = result.telemetry().transmissions();
         String last = String.join("\n", screens.get(screens.size() - 1));
         assertTrue(last.contains("turretLeft"), last);
-        assertTrue(last.contains("WARNING"), "2500 us can spin the Axon: " + last);
-        assertTrue(last.contains("500 - 2500 us"), last);
-        assertTrue(last.contains("350 deg"), "spec 0 to 1 on the full range: " + last);
+        assertTrue(last.contains("WARNING"), "the trial range can spin the Axon: " + last);
+        assertTrue(last.contains("500 - 2450 us"), last);
+        assertTrue(last.contains("341 deg"), "spec 0 to 1 on the trial range: " + last);
     }
 }

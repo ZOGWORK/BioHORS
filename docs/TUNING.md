@@ -303,6 +303,7 @@ It needs no programming in its normal servo mode. Do these in order:
    right: put the real number in `V2Constants.SERVO_RANGE_DEG`. It must stop and hold at every position. If it
    keeps spinning on 600-2400 us, or turns far less, its settings are wrong: that needs Axon's programmer (or an
    exchange). Do not use 500-2500 us: at 2500 us our Axon spun without stopping (2026-12-27).
+   A in this test tries 500-2450 us, on the bench only: the turret stays on 600-2400 us.
 2. Take the two old servos off. INIT **Turret Mesh**, wait for the servo to stop, and mesh the gears with the
    shooter pointing straight forward. Forward is a different servo position than before, so the old mesh is wrong.
 3. Press PLAY with a hand on STOP. Dpad left must turn the turret LEFT; if not, flip `TURRET_DIRECTION`.
