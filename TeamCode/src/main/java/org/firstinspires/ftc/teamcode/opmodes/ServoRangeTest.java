@@ -13,7 +13,8 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  * us). The turret's real angle, on 600-2400 us, goes in V2Constants.SERVO_RANGE_DEG.
  *
  * The turret's servo starts on 600-2400 us, the range the turret uses; the others start on the full
- * 500-2500 us. At 2500 us the robot's own Axon spins without stopping (the team, 2026-12-27).
+ * 500-2500 us. At 2500 us the robot's own Axon spins without stopping (the team, 2026-12-27), so for
+ * the turret A goes to 500-2450 us instead: a bench trial, not a range the turret uses.
  *
  * Bench test: take the servo OFF the turret (horn only, no load): it turns past the turret's
  * soft limits. Only the picked servo is driven; its direction is left at
@@ -23,7 +24,7 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  *   X / B ........ pick the servo (turretLeft = the turret, gate, flowerLeft, flowerRight)
  * After PLAY (gamepad1):
  *   Dpad up / down ... next / previous position: 0, 0.25, 0.5, 0.75, 1
- *   A ................ switch the pulse range: full 500-2500 us  <->  600-2400 us (the SDK default)
+ *   A ................ switch the pulse range: full 500-2500 us (turret: 500-2450)  <->  600-2400 us (the SDK default)
  *
  * How to read it: mark the horn at position 0, step to 1, and measure the angle between. The
  * screen shows what the spec says it should be. If the real angle is far short, try another port
@@ -44,6 +45,9 @@ public class ServoRangeTest extends LinearOpMode {
     static final double SDK_LOW_US = 600.0, SDK_HIGH_US = 2400.0;
     /** SPEC: the full pulse range of both kinds of servo, microseconds. */
     static final double FULL_LOW_US = 500.0, FULL_HIGH_US = 2500.0;
+    /** The turret Axon's highest pulse here, microseconds: short of the 2500 it spins at. NEEDS CHECKING
+     *  on the bench that it holds still at 2450 (the team asked to try it, 2026-12-27). */
+    static final double TURRET_TRIAL_HIGH_US = 2450.0;
 
     @Override
     public void runOpMode() {
@@ -73,16 +77,17 @@ public class ServoRangeTest extends LinearOpMode {
         servo.setDirection(Servo.Direction.FORWARD);
 
         boolean turret = NAMES[pick].equals(V2Constants.TURRET_NAME);
+        double fullHigh = turret ? TURRET_TRIAL_HIGH_US : FULL_HIGH_US;
         boolean wide = !turret;
         int step = 2;   // start in the middle, 0.5
         boolean upLast = false, downLast = false, aLast = false;
-        applyRange(servo, wide);
+        applyRange(servo, wide, fullHigh);
         while (opModeIsActive()) {
             if (gamepad1.dpad_up && !upLast) step = Math.min(POSITIONS.length - 1, step + 1);
             if (gamepad1.dpad_down && !downLast) step = Math.max(0, step - 1);
             if (gamepad1.a && !aLast) {
                 wide = !wide;
-                applyRange(servo, wide);
+                applyRange(servo, wide, fullHigh);
             }
             upLast = gamepad1.dpad_up;
             downLast = gamepad1.dpad_down;
@@ -92,27 +97,27 @@ public class ServoRangeTest extends LinearOpMode {
             servo.setPosition(pos);
 
             double low = wide ? FULL_LOW_US : SDK_LOW_US;
-            double high = wide ? FULL_HIGH_US : SDK_HIGH_US;
+            double high = wide ? fullHigh : SDK_HIGH_US;
             double pulseUs = low + pos * (high - low);
             telemetry.addData("Servo", NAMES[pick]);
             telemetry.addData("Position (dpad up / down)", "%.2f", pos);
             telemetry.addData("Pulse asked for (A to switch)", "%.0f - %.0f us (%s)",
-                    low, high, wide ? "full" : "SDK default");
+                    low, high, !wide ? "SDK default" : turret ? "trial" : "full");
             telemetry.addData("Pulse range on the hub", readBack(servo));
             telemetry.addData("This position's pulse", "%.0f us", pulseUs);
             double degPerUs = turret ? AXON_DEG_PER_US : GOBILDA_DEG_PER_US;
             telemetry.addData("Spec: horn from position 0", "%.0f deg", (pulseUs - low) * degPerUs);
             telemetry.addData("Spec: 0 to 1", "%.0f deg", (high - low) * degPerUs);
-            if (turret && wide) telemetry.addLine("WARNING: the Axon may spin without stopping at 2500 us");
+            if (turret && wide) telemetry.addLine("WARNING: bench trial only. If it keeps spinning, press STOP");
             telemetry.addLine("Measure the horn's angle from position 0 to 1 and compare");
             telemetry.update();
         }
     }
 
-    private static void applyRange(Servo servo, boolean wide) {
+    private static void applyRange(Servo servo, boolean wide, double fullHigh) {
         if (!(servo instanceof PwmControl)) return;
         ((PwmControl) servo).setPwmRange(wide
-                ? new PwmControl.PwmRange(FULL_LOW_US, FULL_HIGH_US)
+                ? new PwmControl.PwmRange(FULL_LOW_US, fullHigh)
                 : new PwmControl.PwmRange(SDK_LOW_US, SDK_HIGH_US));
     }
 
