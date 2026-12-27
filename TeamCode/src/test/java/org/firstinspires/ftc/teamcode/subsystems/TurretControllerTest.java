@@ -8,58 +8,53 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.horizon36596.simloop.fakehardware.FakeServo;
 import org.horizon36596.simloop.sim.FakeTimer;
 import org.horizon36596.simloop.sim.SimElapsedTime;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The two-servo turret: gear arithmetic, angle to servo position, trim, soft limits, aiming at a
+ * The turret: gear arithmetic, angle to servo position, soft limits, aiming at a
  * field point and the arrival estimate.
  */
 class TurretControllerTest {
 
     private final FakeTimer clock = new FakeTimer();
-    private final FakeServo left = new FakeServo();
-    private final FakeServo right = new FakeServo();
-    private final double savedTrim = V2Constants.TURRET_RIGHT_TRIM_POS;
-
-    @AfterEach
-    void restore() {
-        V2Constants.TURRET_RIGHT_TRIM_POS = savedTrim;
-    }
-
+    private final FakeServo servo = new FakeServo();
     private TurretController turret() {
-        return new TurretController(left, right, SimElapsedTime.factory(clock));
+        return new TurretController(servo, SimElapsedTime.factory(clock));
     }
 
     @Test
     void theGearTrainIsOneToOne() {
-        // 80 T servo gears -> 20 T pinion (x4), 25 T helical -> 100 T ring (/4).
+        // 80 T servo gear -> 20 T pinion (x4), 25 T helical -> 100 T ring (/4).
         assertEquals(1.0, V2Constants.TURRET_DEG_PER_SERVO_DEG, 1e-12);
     }
 
     @Test
-    void bothServosGetTheFullGoBildaPulseRange() {
+    void theServoGetsItsFullPulseRange() {
         turret();
-        assertEquals(500.0, left.getPwmRange().usPulseLower, 1e-9);
-        assertEquals(2500.0, right.getPwmRange().usPulseUpper, 1e-9);
+        assertEquals(500.0, servo.getPwmRange().usPulseLower, 1e-9);
+        assertEquals(2500.0, servo.getPwmRange().usPulseUpper, 1e-9);
     }
 
     @Test
-    void anAngleMovesBothServosTogether() {
+    void anAngleMovesTheServoByItsShareOfTheTravel() {
         TurretController t = turret();
-        assertEquals(V2Constants.TURRET_CENTRE_POS, left.getPosition(), 1e-9, "starts centred");
-        t.setAngleDeg(30.0);
-        double expected = V2Constants.TURRET_CENTRE_POS + 30.0 / V2Constants.SERVO_RANGE_DEG;
-        assertEquals(expected, left.getPosition(), 1e-9);
-        assertEquals(expected, right.getPosition(), 1e-9);
+        assertEquals(0.5, servo.getPosition(), 1e-9, "forward is the servo's middle");
+        t.setAngleDeg(35.0);
+        assertEquals(0.6, servo.getPosition(), 1e-9, "35 of 350 deg is a tenth of the travel");
+        t.setAngleDeg(-140.0);
+        assertEquals(0.1, servo.getPosition(), 1e-9);
     }
 
     @Test
-    void theTrimMovesOnlyTheRightServo() {
-        V2Constants.TURRET_RIGHT_TRIM_POS = 0.01;
+    void aTargetStraightBehindDoesNotSwingTheTurretFromEndToEnd() {
         TurretController t = turret();
-        t.setAngleDeg(-45.0);
-        assertEquals(left.getPosition() + 0.01, right.getPosition(), 1e-9);
+        t.setAngleDeg(165.0);
+        assertFalse(t.setAngleDeg(179.0));
+        assertFalse(t.setAngleDeg(-179.0));
+        assertEquals(V2Constants.TURRET_MAX_DEG, t.commandDeg(), 1e-9, "stays at the left end");
+        assertTrue(t.setAngleDeg(-165.0), "once the right side can reach it, it goes there");
+        assertFalse(t.setAngleDeg(179.0));
+        assertEquals(V2Constants.TURRET_MIN_DEG, t.commandDeg(), 1e-9, "stays at the right end");
     }
 
     @Test

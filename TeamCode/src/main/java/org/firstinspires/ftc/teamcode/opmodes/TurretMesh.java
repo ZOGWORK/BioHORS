@@ -9,23 +9,22 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
- * Mesh the V2 turret gears, then check its limits. Only the two turret servos are used.
+ * Mesh the V2 turret gears, then check its limits. Only the turret servo is used.
  *
- * INIT: both servos go to the turret's forward position (TURRET_CENTRE_POS, about 0.633) and hold
+ * INIT: the servo goes to the turret's forward position (TURRET_CENTRE_POS, 0.5: its middle) and holds
  * it. Put the gears on with the shooter pointing straight forward.
  *
  * After PLAY (gamepad1), the turret moves slowly (SWEEP_DEG_PER_S) toward:
- *   Dpad left .... the left limit (TURRET_MAX_DEG, +110: counter-clockwise seen from above)
- *   Dpad right ... the right limit (TURRET_MIN_DEG, -190: clockwise seen from above)
+ *   Dpad left .... the left limit (TURRET_MAX_DEG, +170: counter-clockwise seen from above)
+ *   Dpad right ... the right limit (TURRET_MIN_DEG, -170: clockwise seen from above)
  *   A ............ forward (0)
  *   Bumpers ...... 5 deg left / right of where it is now
  *
- * Direction check: dpad left must turn the turret LEFT. If it turns right, set BOTH
- * TURRET_LEFT_DIRECTION and TURRET_RIGHT_DIRECTION to REVERSE in V2Constants, take the gears off,
- * and mesh again at INIT (forward is a different servo position once they are reversed).
+ * Direction check: dpad left must turn the turret LEFT. If it turns right, flip
+ * TURRET_DIRECTION in V2Constants.
  *
- * Both servos go through TurretController, so the directions, the 500-2500 us pulse range, the
- * right servo's trim and the soft limits are the same ones the teleop and the auto use.
+ * The servo goes through TurretController, so the direction, the 500-2500 us pulse range and the
+ * soft limits are the same ones the teleop and the auto use.
  */
 @TeleOp(name = "Turret Mesh", group = "Setup")
 public class TurretMesh extends LinearOpMode {
@@ -37,14 +36,13 @@ public class TurretMesh extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        Servo left = hardwareMap.get(Servo.class, V2Constants.TURRET_LEFT_NAME);
-        Servo right = hardwareMap.get(Servo.class, V2Constants.TURRET_RIGHT_NAME);
-        TurretController turret = new TurretController(left, right);   // goes to 0 deg (forward)
+        Servo servo = hardwareMap.get(Servo.class, V2Constants.TURRET_NAME);
+        TurretController turret = new TurretController(servo);   // goes to 0 deg (forward)
 
         while (opModeInInit()) {
             turret.setAngleDeg(0.0);
             telemetry.addLine("MESH NOW: shooter pointing straight forward");
-            addServoLines(turret, left, right);
+            addServoLine(turret, servo);
             telemetry.update();
         }
 
@@ -68,16 +66,16 @@ public class TurretMesh extends LinearOpMode {
             turret.setAngleDeg(commandDeg);
 
             telemetry.addLine("dpad left = left limit, dpad right = right limit, A = forward, bumpers = 5 deg");
-            telemetry.addLine("dpad left must turn it LEFT; if not, REVERSE both turret servos and re-mesh");
+            telemetry.addLine("dpad left must turn it LEFT; if not, flip TURRET_DIRECTION");
             telemetry.addData("Target (deg, + = left)", "%.0f", targetDeg);
-            addServoLines(turret, left, right);
+            addServoLine(turret, servo);
             telemetry.update();
         }
     }
 
-    private void addServoLines(TurretController turret, Servo left, Servo right) {
+    private void addServoLine(TurretController turret, Servo servo) {
         telemetry.addData("Turret command (deg)", "%.1f  (limits %.0f .. %.0f)",
                 turret.commandDeg(), V2Constants.TURRET_MIN_DEG, V2Constants.TURRET_MAX_DEG);
-        telemetry.addData("Servo positions", "left %.3f  right %.3f", left.getPosition(), right.getPosition());
+        telemetry.addData("Servo position", "%.3f", servo.getPosition());
     }
 }

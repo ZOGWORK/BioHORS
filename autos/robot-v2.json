@@ -92,7 +92,7 @@
       "value": 0.25,
       "provenance": "PLACEHOLDER: time to settle before launching"
     },
-    "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): one pollen shooter (72 mm Rhino wheel, 6000 rpm motor) on a turret turned by two servos (80 T -> 20 T, 25 T -> 100 T: 1:1); the 100 T ring is centred 0.21 in behind the drive centre. The turret aims on its own, so a score pose need not face the cell; the V2 autos keep it within +-90 deg of forward (TwoTipV2Auto.AUTO_TURRET_MAX_DEG, MEASURED: the servos travel about 180 deg)."
+    "provenance": "MEASURED FROM CAD (\"Main Brobot.step\", the V2 robot, 2026-12-03): one pollen shooter (72 mm Rhino wheel, 6000 rpm motor) on a turret turned by one Axon MAX MK2 servo (80 T -> 20 T, 25 T -> 100 T: 1:1); the 100 T ring is centred 0.21 in behind the drive centre. The turret aims on its own, so a score pose need not face the cell; the V2 autos keep it within +-90 deg of forward (TwoTipV2Auto.AUTO_TURRET_MAX_DEG, MEASURED with the old goBILDA servos)."
   },
   "commands": [
     {

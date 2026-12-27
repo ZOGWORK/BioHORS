@@ -90,8 +90,7 @@ public class BioHorsV2Robot {
         DcMotorEx intakeMotor = hardwareMap.get(DcMotorEx.class, V2Constants.INTAKE_NAME);
         DcMotorEx transferMotor = hardwareMap.get(DcMotorEx.class, V2Constants.TRANSFER_NAME);
         DcMotor shooterMotor = hardwareMap.get(DcMotor.class, V2Constants.SHOOTER_NAME);
-        Servo turretLeft = hardwareMap.get(Servo.class, V2Constants.TURRET_LEFT_NAME);
-        Servo turretRight = hardwareMap.get(Servo.class, V2Constants.TURRET_RIGHT_NAME);
+        Servo turretServo = hardwareMap.get(Servo.class, V2Constants.TURRET_NAME);
         Servo gateServo = hardwareMap.get(Servo.class, V2Constants.GATE_NAME);
         Servo light = hardwareMap.get(Servo.class, V2Constants.LIGHT_NAME);
 
@@ -162,7 +161,7 @@ public class BioHorsV2Robot {
         shooter = new ShooterController(MechanismConstants.V2_SHOOTER, shooterMotor, telemetry, battery);
         shooter.setVoltageSource(this::batteryVolts); // share the existing bounded-rate Hub voltage read
         shooter.setSecondMotor(SecondShooterMotor.fromConfig(hardwareMap, (DcMotorEx) shooterMotor));
-        turret = new TurretController(turretLeft, turretRight);
+        turret = new TurretController(turretServo);
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         lights = new IndicatorLights(light);
     }
