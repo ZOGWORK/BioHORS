@@ -46,6 +46,18 @@ public class TurretController {
         setAngleDeg(0.0);
     }
 
+    /** The right limit, degrees: TURRET_MIN_DEG, or where the servo's measured travel ends if sooner. */
+    public static double minDeg() {
+        return Math.max(V2Constants.TURRET_MIN_DEG, -V2Constants.TURRET_CENTRE_POS
+                * V2Constants.SERVO_RANGE_DEG * V2Constants.TURRET_DEG_PER_SERVO_DEG);
+    }
+
+    /** The left limit, degrees: TURRET_MAX_DEG, or where the servo's measured travel ends if sooner. */
+    public static double maxDeg() {
+        return Math.min(V2Constants.TURRET_MAX_DEG, (1.0 - V2Constants.TURRET_CENTRE_POS)
+                * V2Constants.SERVO_RANGE_DEG * V2Constants.TURRET_DEG_PER_SERVO_DEG);
+    }
+
     /** Servo position for a turret angle (may fall outside [0, 1]). */
     public static double servoPositionFor(double turretDeg) {
         double servoDeg = turretDeg / V2Constants.TURRET_DEG_PER_SERVO_DEG;
@@ -59,10 +71,10 @@ public class TurretController {
      * and -180, and following that would swing the turret almost a full turn each time.
      */
     public boolean setAngleDeg(double turretDeg) {
-        double clamped = Math.max(V2Constants.TURRET_MIN_DEG, Math.min(V2Constants.TURRET_MAX_DEG, turretDeg));
+        double clamped = Math.max(minDeg(), Math.min(maxDeg(), turretDeg));
         lastCommandReachable = clamped == turretDeg;
         if (!lastCommandReachable && Math.abs(commandDeg) > 90.0) {
-            clamped = commandDeg > 0 ? V2Constants.TURRET_MAX_DEG : V2Constants.TURRET_MIN_DEG;
+            clamped = commandDeg > 0 ? maxDeg() : minDeg();
         }
         commandDeg = clamped;
         servo.setPosition(clip01(servoPositionFor(clamped)));

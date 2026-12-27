@@ -39,7 +39,7 @@ public final class V2ShootingZone {
         boolean outboard = north ? pose.y() > CELL_OUTER_FACE_IN + MARGIN_IN : pose.y() < -CELL_OUTER_FACE_IN - MARGIN_IN;
         double range = Math.hypot(c[0] - pose.x(), c[1] - pose.y());
         double turretDeg = TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), c[0], c[1]);
-        boolean reachable = turretDeg >= V2Constants.TURRET_MIN_DEG && turretDeg <= V2Constants.TURRET_MAX_DEG;
+        boolean reachable = turretDeg >= TurretController.minDeg() && turretDeg <= TurretController.maxDeg();
         return ownHalf && outboard && range >= MIN_RANGE_IN && range <= MAX_RANGE_IN && reachable && hiveX != 0;
     }
 

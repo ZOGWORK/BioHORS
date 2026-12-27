@@ -52,14 +52,14 @@ public class TurretMesh extends LinearOpMode {
         while (opModeIsActive()) {
             double dt = loop.seconds();
             loop.reset();
-            if (gamepad1.dpad_left) targetDeg = V2Constants.TURRET_MAX_DEG;
-            if (gamepad1.dpad_right) targetDeg = V2Constants.TURRET_MIN_DEG;
+            if (gamepad1.dpad_left) targetDeg = TurretController.maxDeg();
+            if (gamepad1.dpad_right) targetDeg = TurretController.minDeg();
             if (gamepad1.a) targetDeg = 0.0;
             if (gamepad1.left_bumper && !lbLast) targetDeg = commandDeg + NUDGE_DEG;
             if (gamepad1.right_bumper && !rbLast) targetDeg = commandDeg - NUDGE_DEG;
             lbLast = gamepad1.left_bumper;
             rbLast = gamepad1.right_bumper;
-            targetDeg = Math.max(V2Constants.TURRET_MIN_DEG, Math.min(V2Constants.TURRET_MAX_DEG, targetDeg));
+            targetDeg = Math.max(TurretController.minDeg(), Math.min(TurretController.maxDeg(), targetDeg));
 
             double step = SWEEP_DEG_PER_S * dt;
             commandDeg += Math.max(-step, Math.min(step, targetDeg - commandDeg));
@@ -75,7 +75,7 @@ public class TurretMesh extends LinearOpMode {
 
     private void addServoLine(TurretController turret, Servo servo) {
         telemetry.addData("Turret command (deg)", "%.1f  (limits %.0f .. %.0f)",
-                turret.commandDeg(), V2Constants.TURRET_MIN_DEG, V2Constants.TURRET_MAX_DEG);
+                turret.commandDeg(), TurretController.minDeg(), TurretController.maxDeg());
         telemetry.addData("Servo position", "%.3f", servo.getPosition());
     }
 }

@@ -46,6 +46,20 @@ class TurretControllerTest {
     }
 
     @Test
+    void aShorterMeasuredTravelPullsTheLimitsIn() {
+        double saved = V2Constants.SERVO_RANGE_DEG;
+        try {
+            V2Constants.SERVO_RANGE_DEG = 300.0;
+            TurretController t = turret();
+            assertFalse(t.setAngleDeg(160.0), "the servo ends at 150");
+            assertEquals(150.0, t.commandDeg(), 1e-9);
+            assertTrue(t.setAngleDeg(-149.0));
+        } finally {
+            V2Constants.SERVO_RANGE_DEG = saved;
+        }
+    }
+
+    @Test
     void aTargetStraightBehindDoesNotSwingTheTurretFromEndToEnd() {
         TurretController t = turret();
         t.setAngleDeg(165.0);
