@@ -299,13 +299,14 @@ Past 60 deg to the side the table is not set for it.
 It needs no programming in its normal servo mode. Do these in order:
 
 1. On the bench, horn only, plug it into the port named `turretLeft` and run **Servo Range Test** (`turretLeft` is
-   already picked). Mark the horn at position 0, step to 1, measure the angle. About 350 deg is right: put
-   the real number in `V2Constants.SERVO_RANGE_DEG`. If it keeps spinning it is in continuous mode, and if it
-   turns far less its limits were changed: both need Axon's programmer (or an exchange) to fix.
+   already picked, on 600-2400 us). Mark the horn at position 0, step to 1, measure the angle. About 315 deg is
+   right: put the real number in `V2Constants.SERVO_RANGE_DEG`. It must stop and hold at every position. If it
+   keeps spinning on 600-2400 us, or turns far less, its settings are wrong: that needs Axon's programmer (or an
+   exchange). Do not use 500-2500 us: at 2500 us our Axon spun without stopping (2026-12-27).
 2. Take the two old servos off. INIT **Turret Mesh**, wait for the servo to stop, and mesh the gears with the
    shooter pointing straight forward. Forward is a different servo position than before, so the old mesh is wrong.
 3. Press PLAY with a hand on STOP. Dpad left must turn the turret LEFT; if not, flip `TURRET_DIRECTION`.
-4. Walk it slowly to both limits, 170 deg each way, watching the wires (and the camera's cable). It never went
+4. Walk it slowly to both limits, 155 deg each way, watching the wires (and the camera's cable). It never went
    past 110 deg left before. If anything pulls, lower `TURRET_MAX_DEG` / raise `TURRET_MIN_DEG`.
 5. Press A, then turn it 90 deg with the dpad and bumpers and check the real angle. If it is off by a
    proportion, step 1's number is wrong.

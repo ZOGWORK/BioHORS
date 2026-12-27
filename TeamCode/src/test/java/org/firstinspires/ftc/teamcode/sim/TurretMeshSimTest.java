@@ -18,13 +18,13 @@ import java.util.List;
 class TurretMeshSimTest {
 
     // Written out here on purpose, not read from V2Constants, so a wrong constant cannot also be
-    // the expectation: forward is the servo's middle, on 350 deg of travel.
+    // the expectation: forward is the servo's middle, on 315 deg of travel (600-2400 us).
     static final double FORWARD = 0.5;   // turret 0
-    static final double RIGHT_LIMIT = 0.5 - 170.0 / 350.0;   // turret -170 (clockwise)
-    static final double LEFT_LIMIT = 0.5 + 170.0 / 350.0;    // turret +170
+    static final double RIGHT_LIMIT = 0.5 - 155.0 / 315.0;   // turret -155 (clockwise)
+    static final double LEFT_LIMIT = 0.5 + 155.0 / 315.0;    // turret +155
 
     static final int INIT_TICKS = 25;
-    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 340 deg at 45 deg/s, takes 7.6 s
+    static final int STAGE_TICKS = 400;  // 8 s: the longest walk, 310 deg at 45 deg/s, takes 6.9 s
 
     @Test
     void initHoldsForwardAndTheDpadReachesEachLimit() {
@@ -57,6 +57,6 @@ class TurretMeshSimTest {
         assertEquals(LEFT_LIMIT, active.get(2 * STAGE_TICKS - 1)[0], 1e-6, "dpad left reaches the left limit");
         assertEquals(FORWARD, active.get(3 * STAGE_TICKS - 1)[0], 1e-6, "A comes back to forward");
         // Slow, not a jump: one tick after dpad right is pressed it has moved less than 2 deg.
-        assertTrue(FORWARD - active.get(1)[0] < 2.0 / 350.0, "walks slowly: " + active.get(1)[0]);
+        assertTrue(FORWARD - active.get(1)[0] < 2.0 / 315.0, "walks slowly: " + active.get(1)[0]);
     }
 }

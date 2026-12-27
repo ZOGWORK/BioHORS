@@ -160,13 +160,13 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
         assertEquals(V2Constants.GATE_CLOSED, s.get(240).gate(), 1e-9, "gate closed again after");
 
-        // The turret's servos get the wide 500-2500 us range; the lights must keep the SDK default
-        // 600-2400 us, or every colour on goBILDA's chart shifts.
+        // The turret's Axon spins on and on at 2500 us, so it gets 600-2400 us; the lights must keep the
+        // SDK default, 600-2400 us too, or every colour on goBILDA's chart shifts.
         Sample last = s.get(s.size() - 1);
         assertEquals(600.0, last.lightLowUs(), 1e-6, "light pulse range low");
         assertEquals(2400.0, last.lightHighUs(), 1e-6, "light pulse range high");
-        assertEquals(V2Constants.SERVO_PWM_LOW_US, last.turretLowUs(), 1e-6, "turret pulse range low");
-        assertEquals(V2Constants.SERVO_PWM_HIGH_US, last.turretHighUs(), 1e-6, "turret pulse range high");
+        assertEquals(600.0, last.turretLowUs(), 1e-6, "turret pulse range low");
+        assertEquals(2400.0, last.turretHighUs(), 1e-6, "turret pulse range high");
     }
 
     @Test
@@ -524,9 +524,9 @@ class V2TeleOpSimTest {
         double before = s.get(25).turretLeft();
         double afterRight = s.get(80).turretLeft();
         double afterLeft = s.get(140).turretLeft();
-        // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/350
+        // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/315
         // of servo travel at 1:1; RIGHT is clockwise, a lower position.
-        assertEquals(before - 3 * 2.0 / 350.0, afterRight, 1e-6, "three RB presses: 6 deg right");
+        assertEquals(before - 3 * 2.0 / 315.0, afterRight, 1e-6, "three RB presses: 6 deg right");
         assertEquals(before, afterLeft, 1e-6, "three LB presses back: no nudge left");
     }
 
@@ -541,8 +541,8 @@ class V2TeleOpSimTest {
             g2.left_bumper = tick >= 90 && tick < 93;
         }, null);
         double before = s.get(25).turretLeft();
-        assertEquals(before - 3 * 2.0 / 350.0, s.get(80).turretLeft(), 1e-6, "three gamepad2 RB presses: 6 deg right");
-        assertEquals(before - 2 * 2.0 / 350.0, s.get(140).turretLeft(), 1e-6, "one gamepad2 LB press: 2 deg back");
+        assertEquals(before - 3 * 2.0 / 315.0, s.get(80).turretLeft(), 1e-6, "three gamepad2 RB presses: 6 deg right");
+        assertEquals(before - 2 * 2.0 / 315.0, s.get(140).turretLeft(), 1e-6, "one gamepad2 LB press: 2 deg back");
     }
 
     @Test
@@ -558,7 +558,7 @@ class V2TeleOpSimTest {
             if (tick == 20) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
         });
         double held = s.get(30).turretLeft();
-        assertEquals(held - 2 * 2.0 / 350.0, s.get(90).turretLeft(), 1e-6,
+        assertEquals(held - 2 * 2.0 / 315.0, s.get(90).turretLeft(), 1e-6,
                 "two RB presses on a bad pose: 4 deg right of the held aim");
     }
 
@@ -571,7 +571,7 @@ class V2TeleOpSimTest {
             if (phase != OpModePhase.ACTIVE) return;
             g1.right_bumper = tick >= 20 && tick < 170 && (tick - 20) % 10 < 3;
         }, null);
-        assertEquals(s.get(15).turretLeft() - 20.0 / 350.0, s.get(190).turretLeft(), 1e-6,
+        assertEquals(s.get(15).turretLeft() - 20.0 / 315.0, s.get(190).turretLeft(), 1e-6,
                 "fifteen RB presses: capped at 20 deg right");
     }
 
@@ -1052,8 +1052,8 @@ class V2TeleOpSimTest {
             if (phase == OpModePhase.ACTIVE) g1.right_trigger = tick < 50 ? 1f : 0f;
         }, null);
         // The turret the last loop commanded (STOP then centres it, so not sim.turretDeg() after the
-        // run): forward is the servo's middle, 350 deg of servo per unit, 1:1 to the turret.
-        double lastLoopTurretDeg = (s.get(ticks - 1).turretLeft() - 0.5) * 350.0;
+        // run): forward is the servo's middle, 315 deg of servo per unit, 1:1 to the turret.
+        double lastLoopTurretDeg = (s.get(ticks - 1).turretLeft() - 0.5) * 315.0;
 
         RunResult log = RunResult.fromRlog("V2TeleOp", file, ticks);
         assertTrue(log.frameCount() >= ticks - 2, "about one frame per loop: " + log.frameCount());

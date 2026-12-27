@@ -24,6 +24,7 @@ class ServoRangeTestSimTest {
     void stepsOnlyThePickedServoAndSwitchesItsPulseRange() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         double gateAtStart = sim.gate.getPosition();
+        List<Double> highUs = new ArrayList<>();
         List<double[]> ticks = new ArrayList<>();   // picked servo (turretLeft) and the gate
         OpModeRunResult result = OpModeRunner.forTeamClass("org.firstinspires.ftc.teamcode.opmodes.ServoRangeTest", sim.hardwareMap)
                 .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
@@ -41,7 +42,10 @@ class ServoRangeTestSimTest {
                     g1.dpad_down = t == 20 || t == 25 || t == 30 || t == 35 || t == 40;
                     g1.a = t == 50;
                 })
-                .eachTick(dt -> ticks.add(new double[] {sim.turretLeft.getPosition(), sim.gate.getPosition()}))
+                .eachTick(dt -> {
+                    ticks.add(new double[] {sim.turretLeft.getPosition(), sim.gate.getPosition()});
+                    highUs.add(((PwmControl) sim.turretLeft).getPwmRange().usPulseUpper);
+                })
                 .run();
 
         int init = 10;
@@ -49,14 +53,16 @@ class ServoRangeTestSimTest {
         assertEquals(0.0, ticks.get(init + 45)[0], 1e-9, "four downs and one more hold it at 0");
         for (double[] t : ticks) assertEquals(gateAtStart, t[1], 1e-9, "the gate is never driven");
 
+        assertEquals(2400.0, highUs.get(init + 45), 1e-9, "the turret starts on the range it holds still on");
         PwmControl.PwmRange r = ((PwmControl) sim.turretLeft).getPwmRange();
-        assertEquals(600.0, r.usPulseLower, 1e-9, "A switched to the SDK default range");
-        assertEquals(2400.0, r.usPulseUpper, 1e-9);
+        assertEquals(500.0, r.usPulseLower, 1e-9, "A switched to the full range");
+        assertEquals(2500.0, r.usPulseUpper, 1e-9);
 
         List<List<String>> screens = result.telemetry().transmissions();
         String last = String.join("\n", screens.get(screens.size() - 1));
         assertTrue(last.contains("turretLeft"), last);
-        assertTrue(last.contains("600 - 2400 us"), last);
-        assertTrue(last.contains("315 deg"), "spec 0 to 1 on the SDK range: " + last);
+        assertTrue(last.contains("WARNING"), "2500 us can spin the Axon: " + last);
+        assertTrue(last.contains("500 - 2500 us"), last);
+        assertTrue(last.contains("350 deg"), "spec 0 to 1 on the full range: " + last);
     }
 }
