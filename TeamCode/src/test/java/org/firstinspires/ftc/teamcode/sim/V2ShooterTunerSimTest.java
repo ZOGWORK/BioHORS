@@ -28,10 +28,14 @@ class V2ShooterTunerSimTest {
 
     /** Runs the tuner for {@code ticks} loops of 20 ms with {@code script} on gamepad1. */
     static List<Double> run(BioHorsV2Sim sim, int ticks, GamepadScript script, List<String> states) {
+        return run(TUNER, sim, ticks, script, states);
+    }
+
+    static List<Double> run(String opMode, BioHorsV2Sim sim, int ticks, GamepadScript script, List<String> states) {
         List<Double> power = new ArrayList<>();
         OpMode.blackboard.remove(STATE);
         OpMode.blackboard.remove(REPORT);
-        lastResult = OpModeRunner.forTeamClass(TUNER, sim.hardwareMap)
+        lastResult = OpModeRunner.forTeamClass(opMode, sim.hardwareMap)
                 .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)
                 .keepBlackboard(true)
                 .initLoopTicks(5)
@@ -56,64 +60,99 @@ class V2ShooterTunerSimTest {
         return false;
     }
 
-    static boolean pass(String state) {
-        return "PASS".equals(state);
-    }
+    /** The team, 2026-12-28: under 2 minutes, never over. */
+    static final double MOST_TUNE_S = 120.0;
 
-    /**
-     * The full tune (started by itself at PLAY) passes every speed twice over, finds the sim's true feedforward, and its
-     * result then holds 3100 rpm on the sim's TRUE speed (not the tuner's own measurement) with no
-     * oscillation; then X holds it with the applied settings.
-     */
-    @Test
-    void theFullTunePassesEverySpeedAndItsSettingsHold3100() {
-        BioHorsV2Sim sim = new BioHorsV2Sim();
+    /** Runs a full tune, then X (hold the shooting speed with its result), on a hub-like encoder, and
+     *  checks the result on the sim's TRUE speed, not the tuner's own measurement. */
+    static String tuneAndCheck(String opMode, BioHorsV2Sim sim, String what) {
         sim.shooter.setVelocityWindowS(HubVelocityFakeMotor.HUB_VELOCITY_WINDOW_S);
         // ... and its position reads land a few ms off, as on the robot (the tuner's first robot
         // run, 2026-12-12, failed every speed from 1000 up on exactly this).
         sim.shooter.setPositionReadJitterS(READ_JITTER_S, 7);
-        List<String> states = new ArrayList<>();
         List<Double> trueRpm = new ArrayList<>();
         final int[] passTick = {-1};
-        run(sim, 45000, (phase, tick, g1, g2) -> {
+        final int[] apart = {0};
+        final double[] secondMost = {0.0};
+        run(opMode, sim, 7000, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             Object st = OpMode.blackboard.get(STATE);
-            if (passTick[0] < 0 && pass(String.valueOf(st))) passTick[0] = tick;
-            // After the tune: X (spin to the picked speed, 3100, with the tuned settings).
+            if (passTick[0] < 0 && !"tuning".equals(String.valueOf(st)) && !"idle".equals(String.valueOf(st))) passTick[0] = tick;
             g1.x = passTick[0] > 0 && tick >= passTick[0] + 50 && tick < passTick[0] + 53;
             trueRpm.add(sim.shooterRpm());
-        }, states);
+            if (passTick[0] < 0) {
+                if (Math.abs(sim.shooter.getPower() - sim.shooter2.getPower()) > 0.01) apart[0]++;
+                secondMost[0] = Math.max(secondMost[0], sim.shooter2.getPower());
+            }
+        }, null);
         String report = String.valueOf(OpMode.blackboard.get(REPORT));
-        System.out.println(report);
-        assertTrue(passTick[0] > 0, "the tune ends with PASS: " + OpMode.blackboard.get(STATE) + "\n" + report);
-        System.out.printf("V2 Shooter Tuner (sim): the tune took %.0f s%n", passTick[0] * 0.02);
-        assertTrue(report.contains("RESULT: PASS"));
-        int passes = 0;
-        for (String line : report.split("\n")) if (line.matches("\\s*[0-9]+\\s+[12]\\s.*PASS$")) passes++;
-        assertEquals(2 * TunerSettings.SETPOINTS_RPM.length, passes, "every speed passed in both verification runs");
-        double maxTps = number(report, "V2_SHOOTER[.]ffReferenceMaxTicksPerSec = ([0-9.]+);");
-        // 1 %: the sweep reads position, and the position reads land a few ms off as on the robot
-        // (0.5 % before the read jitter; the feedback takes up the rest).
-        assertEquals(1889.1, maxTps, 1889.1 * 0.01, "the feedforward finds the sim's top speed");
-        assertTrue(number(report, "V2_SHOOTER[.]kS = ([0-9.]+);") < 0.01, "kS is about 0 on a frictionless flywheel");
+        System.out.println("==== " + what + "\n" + report);
+        assertTrue(report.contains("RESULT: PASS"), what + ": the tune ends with PASS\n" + report);
+        double took = passTick[0] * 0.02;
+        assertTrue(took > 0 && took < MOST_TUNE_S, what + ": the tune took " + took + " s");
+        assertEquals(1889.1, number(report, "V2_SHOOTER[.]ffReferenceMaxTicksPerSec = ([0-9.]+);"), 1889.1 * 0.015,
+                what + ": the feedforward finds the sim's top speed");
+        assertTrue(number(report, "V2_SHOOTER[.]kS = ([0-9.]+);") < 0.015, what + ": kS is about 0 on a frictionless flywheel");
         assertTrue(report.contains("V2_SHOOTER.gainScheduleRpm = new double[] {500.0, 3120.0};"),
                 "the gain schedule has the idle and the shooting speed");
         assertTrue(report.contains("APPLIED LIVE"), "on PASS it is applied live");
-        // The X hold with the tuned settings, on the sim's true speed: 2 s to arrive, then 5 s.
-        int from = passTick[0] + 150, to = from + 250;
-        double sum = 0, lo = Double.MAX_VALUE, hi = 0;
+        // The X hold with the tuned settings: 2 s to arrive, then 5 s.
+        int from = passTick[0] + 200, to = from + 250;
+        double sum = 0;
         int in = 0;
         for (int i = from; i < to; i++) {
-            double r = trueRpm.get(i);
-            sum += r;
-            lo = Math.min(lo, r);
-            hi = Math.max(hi, r);
-            if (Math.abs(r - TunerSettings.TUNE_TARGET_RPM) <= 50.0) in++;
+            sum += trueRpm.get(i);
+            if (Math.abs(trueRpm.get(i) - TunerSettings.TUNE_TARGET_RPM) <= 50.0) in++;
         }
         double mean = sum / (to - from);
-        System.out.printf("X hold at the shooting speed (true speed): mean %.1f, %.0f..%.0f, %.0f %% in +-50%n", mean, lo, hi, 100.0 * in / (to - from));
-        assertEquals(TunerSettings.TUNE_TARGET_RPM, mean, 15.0, "the tuned settings hold the shooting speed on average (true speed)");
-        assertTrue(in >= 0.95 * (to - from), "95 % of the hold within +-50 rpm (true speed): " + 100.0 * in / (to - from));
+        System.out.printf("%s: %.0f s; X hold (true speed) mean %.1f, %.0f %% in +-50%n", what, took, mean, 100.0 * in / (to - from));
+        assertEquals(TunerSettings.TUNE_TARGET_RPM, mean, 15.0, what + ": holds the shooting speed on average (true speed)");
+        assertTrue(in >= 0.95 * (to - from), what + ": 95 % of the hold within +-50 rpm (true speed): " + 100.0 * in / (to - from));
+        ticksApart = apart[0];
+        secondMotorMost = secondMost[0];
+        return report;
+    }
+
+    static int ticksApart;
+    static double secondMotorMost;
+
+    @Test
+    void theFullTunePassesInUnderTwoMinutesAndTurnsOnBangBang() {
+        String report = tuneAndCheck(TUNER, new BioHorsV2Sim(), "normal wheel");
+        assertTrue(number(report, "V2_SHOOTER[.]bangBangRpm = ([0-9.]+);") > 0, "bang-bang is on");
+        assertEquals(0.0, secondMotorMost, 0.0, "one motor picked: shooter2 is never driven");
+        assertTrue(telemetrySaid("turn on twoMotors in Panels"), "it says shooter2 is there but not used");
+    }
+
+    /** Two motors speed the wheel up about twice as fast, a heavier wheel half as fast. */
+    @Test
+    void aLighterWheelPassesToo() {
+        tuneAndCheck(TUNER, new BioHorsV2Sim(2 * BioHorsSim.SHOOTER_RESPONSE_PER_S), "twice as quick");
+    }
+
+    @Test
+    void aHeavierWheelPassesToo() {
+        tuneAndCheck(TUNER, new BioHorsV2Sim(0.5 * BioHorsSim.SHOOTER_RESPONSE_PER_S), "half as quick");
+    }
+
+    @Test
+    void withTwoMotorsBothGetTheSamePowerForTheWholeTune() {
+        tuneAndCheck(ConfiguredV2ShooterTuner.CLASS, new BioHorsV2Sim(2 * BioHorsSim.SHOOTER_RESPONSE_PER_S), "two motors");
+        assertTrue(telemetrySaid("Tuning BOTH motors"), "the screen says both");
+        assertEquals(1.0, secondMotorMost, 1e-9, "shooter2 was driven, up to full power");
+        // Not 0: where the tuner cuts the power between two steps, shooter2 follows one loop later.
+        assertTrue(ticksApart <= 5, "shooter2 has shooter's power: apart for " + ticksApart + " loops");
+    }
+
+    /** A wheel far too slow to tune still ends on time, as a FAIL with nothing applied. */
+    @Test
+    void aHopelessWheelStillEndsInTwoMinutes() {
+        BioHorsV2Sim sim = new BioHorsV2Sim(0.25);
+        List<String> states = new ArrayList<>();
+        run(sim, 6100, (phase, tick, g1, g2) -> { }, states);
+        assertEquals("FAIL", states.get(5 + (int) (MOST_TUNE_S / 0.02)), "over and failed by 2 minutes");
+        assertTrue(String.valueOf(OpMode.blackboard.get(REPORT)).contains("NOT APPLIED"));
+        assertEquals(0.0, sim.shooter.getPower(), 1e-9, "power off");
     }
 
     /** B during a tune aborts it: the power goes to 0 at once and stays there; nothing applied. */

@@ -105,6 +105,9 @@ public final class MechanismConstants {
         V2_SHOOTER.kP = 0.02;     // SET BY HAND (the team, 2026-12-12; Panels 0.03 rang, autotune 0.010865)
         V2_SHOOTER.kI = 0.000000; // CALIBRATED FROM ROBOT (autotune, unchanged)
         V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
+        // Bang-bang spin-up and shot recovery (the team, 2026-12-28): full power from this far below the
+        // target. SET FROM SIM; the V2 Shooter Tuner picks it on the robot. NEEDS CHECKING there.
+        V2_SHOOTER.bangBangRpm = 100.0;
         // Gain schedule by target rpm (ShooterController.Config.gainScheduleRpm): soft feedback at the
         // 500 idle, the gains above from 2500 rpm up (NaN = the plain kP / kI / kD, so Panels edits of
         // those still apply there; the auto's 3000 and teleop's 3120 are unchanged), linear between. The team (2026-12-12): the shooter "tweaks out" when slow.
@@ -158,6 +161,8 @@ public final class MechanismConstants {
         // SET BY HAND (2026-12-12: the V2 shooter motor ran very hot; its logs showed the power at -1
         // to +1, reverse up to 12 % of the time): never reverse power on a flywheel, it coasts down.
         c.allowReverse = false;
+        c.bangBangRpm = 0.0;           // off: the PIDF alone (V2_SHOOTER turns it on)
+        c.bangBangMinTargetRpm = 1000.0; // SET BY HAND: over the 500 idle, under every shooting speed
     }
 
     // ===== Teleop flywheel speed by distance to the hive cell (aim/DistanceSpeedTable) =====

@@ -72,8 +72,9 @@ public final class PanelsPages {
         number("V2_SHOOTER.targetRpm", () -> Shooter.targetRpm, v -> Shooter.targetRpm = v, () -> s.targetRpm, v -> s.targetRpm = v);
         number("V2_SHOOTER.kF", () -> Shooter.kF, v -> Shooter.kF = v, () -> s.kF, v -> s.kF = v);
         number("V2_SHOOTER.kP", () -> Shooter.kP, v -> Shooter.kP = v, () -> s.kP, v -> s.kP = v);
-        number("V2_SHOOTER.kI", () -> Shooter.kI, v -> Shooter.kI = v, () -> s.kI, v -> s.kI = v);
         number("V2_SHOOTER.kD", () -> Shooter.kD, v -> Shooter.kD = v, () -> s.kD, v -> s.kD = v);
+        number("V2_SHOOTER.bangBangRpm", () -> Shooter.bangBangRpm, v -> Shooter.bangBangRpm = v,
+                () -> s.bangBangRpm, v -> s.bangBangRpm = v);
         number("V2_SHOOTER.kS", () -> Shooter.kS, v -> Shooter.kS = v, () -> s.kS, v -> s.kS = v);
         number("SHOOTER_TWO_MOTORS (1 = true)", () -> num(Shooter.twoMotors), v -> Shooter.twoMotors = v != 0.0,
                 () -> num(V2Constants.SHOOTER_TWO_MOTORS), v -> V2Constants.SHOOTER_TWO_MOTORS = v != 0.0);

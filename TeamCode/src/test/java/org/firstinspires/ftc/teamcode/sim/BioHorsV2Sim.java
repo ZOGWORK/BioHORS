@@ -97,12 +97,10 @@ public final class BioHorsV2Sim implements MatchRobot {
      *  50 ms, about 43 rpm steps, as the robot's log shows). Exact by default: at the hub's steps
      *  the full-speed gains (kP 0.02, kD 0.000602) ring around 3150, as on the robot, until the
      *  shooter is re-tuned. */
-    public final HubVelocityFakeMotor shooter = new HubVelocityFakeMotor(SHOOTER_MAX_TICKS_PER_S,
-            BioHorsSim.SHOOTER_RESPONSE_PER_S, BioHorsSim.SHOOTER_TICKS_PER_REV);
+    public final HubVelocityFakeMotor shooter;
     /** The adjustable-hood shooter's second motor (looked up only with SHOOTER_TWO_MOTORS). Its own
      *  plant: the sim does not join the two shafts, so it checks the commands, not the added torque. */
-    public final FakeMotor shooter2 = new FakeMotor(SHOOTER_MAX_TICKS_PER_S, BioHorsSim.SHOOTER_RESPONSE_PER_S,
-            BioHorsSim.SHOOTER_TICKS_PER_REV);
+    public final FakeMotor shooter2;
     public final FakeServo turretServo = new FakeServo();
     public final FakeServo gate = new FakeServo();
     public final FakeServo hood = new FakeServo();
@@ -142,6 +140,13 @@ public final class BioHorsV2Sim implements MatchRobot {
     public UnaryOperator<double[]> blocker;
 
     public BioHorsV2Sim() {
+        this(BioHorsSim.SHOOTER_RESPONSE_PER_S);
+    }
+
+    /** With a heavier or lighter shooter wheel: how fast it follows its power, 1/s. */
+    public BioHorsV2Sim(double shooterResponsePerS) {
+        shooter = new HubVelocityFakeMotor(SHOOTER_MAX_TICKS_PER_S, shooterResponsePerS, BioHorsSim.SHOOTER_TICKS_PER_REV);
+        shooter2 = new FakeMotor(SHOOTER_MAX_TICKS_PER_S, shooterResponsePerS, BioHorsSim.SHOOTER_TICKS_PER_REV);
         for (int i = 0; i < 4; i++) {
             driveMotors[i] = new FakeMotor(BioHorsSim.DRIVE_MAX_TICKS_PER_S, BioHorsSim.DRIVE_RESPONSE_PER_S,
                     BioHorsSim.DRIVE_TICKS_PER_REV);

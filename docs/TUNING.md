@@ -319,16 +319,22 @@ Laptop on the robot's Wi-Fi, Panels open (`http://192.168.43.1:8001`), the **Sho
 showing `target` and `shooter`. Run **Shooter Live Tuning**, press X. Every number applies in the next loop.
 
 1. Set `targetRpm`.
-2. `kF` with `kP`, `kI`, `kD` at 0: raise or lower it until the speed settles near the target. Two motors reach
+2. `kF` with `kP`, `kD` and `bangBangRpm` at 0: raise or lower it until the speed settles near the target. Two motors reach
    a different top speed than one, so expect it to move from 1.0.
-3. `kP`: put it back and raise it until the speed starts to ring, then go down by a third.
+3. `kP`: put it and `bangBangRpm` back, and raise `kP` until the speed starts to ring, then go down by a third.
 4. Hold the right trigger to collect 4 pollen, then hold Y to shoot. "Lowest while feeding" is the dip. If it recovers
    too slowly, a little more `kP`; if it overshoots, a little `kD`.
 5. Compare the two motors' amps at speed. Clearly different: find out why (a rubbing gear, a bad cable)
    before lowering `shooter2Power`.
-6. Copy the "CHANGED" lines from the Driver Station into the code: a restart loses them.
+6. `bangBangRpm`: full power while the wheel is more than this far under the target (a spin-up, a shot's dip), none
+   while it is that far over. Speed jumps back and forth past the target: raise it. 0 turns it off. Keep it at 100
+   or more: the encoder reads in steps of about 43 rpm.
+7. Copy the "CHANGED" lines from the Driver Station into the code: a restart loses them.
 
-The V2 Shooter Tuner does the same job by itself. After it, reload Panels to see its numbers.
+The V2 Shooter Tuner does the same job by itself, in under 2 minutes, bang-bang included (robot on blocks, no pollen,
+a battery over 11.5 V). For two motors turn on `twoMotors` BEFORE its INIT; the screen says "Tuning BOTH motors".
+Going from one motor to two, run it again: the wheel answers faster, so one motor's `kP` rings. After it, reload
+Panels to see its numbers, and paste its block into the code. `kI` is not on the page; the tuner sets it.
 
 ## 9. SimLoop model numbers (so the sim matches the robot)
 

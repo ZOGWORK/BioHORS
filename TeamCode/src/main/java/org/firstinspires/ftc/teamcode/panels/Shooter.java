@@ -22,8 +22,9 @@ public final class Shooter {
     /** Feedforward: 1 = the power the measured top speed says the target needs. Tune this one first. */
     @Sorter(sort = 2) public static double kF = MechanismConstants.V2_SHOOTER.kF;
     @Sorter(sort = 3) public static double kP = MechanismConstants.V2_SHOOTER.kP;
-    @Sorter(sort = 4) public static double kI = MechanismConstants.V2_SHOOTER.kI;
-    @Sorter(sort = 5) public static double kD = MechanismConstants.V2_SHOOTER.kD;
+    @Sorter(sort = 4) public static double kD = MechanismConstants.V2_SHOOTER.kD;
+    /** Full power while the wheel is more than this many rpm too slow, no power this many too fast. 0 = off. */
+    @Sorter(sort = 5) public static double bangBangRpm = MechanismConstants.V2_SHOOTER.bangBangRpm;
     /** Power that only overcomes friction. */
     @Sorter(sort = 6) public static double kS = MechanismConstants.V2_SHOOTER.kS;
     /** Use `shooter2`. The match OpModes read this and the directions at INIT; Shooter Live Tuning live. */
