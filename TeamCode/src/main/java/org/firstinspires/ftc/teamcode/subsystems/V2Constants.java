@@ -41,9 +41,11 @@ public final class V2Constants {
 
     // ----- The adjustable-hood shooter's second motor (SecondShooterMotor) -----
     /** True: the shooter wheel has two motors, both 1:1 (the team, 2026-12-24), and "shooter2" copies
-     *  "shooter". OFF until the new shooter is on the robot and both directions are checked one motor at
-     *  a time. kF and the gains were tuned with ONE motor: run the V2 Shooter Tuner again with both. */
-    public static boolean SHOOTER_TWO_MOTORS = false;
+     *  "shooter". ON since 2026-12-28 (the team: shooter2 is on the robot and in its configuration): every
+     *  OpMode that builds the robot now needs "shooter2" there. The directions still NEED CHECKING, one
+     *  motor at a time (Shooter Live Tuning, docs/TUNING.md 8c), and kF and the gains were tuned with ONE
+     *  motor: run the V2 Shooter Tuner again. */
+    public static boolean SHOOTER_TWO_MOTORS = true;
     public static final String SHOOTER_2_NAME = "shooter2";
     /** The opposite of SHOOTER_DIRECTION: the CAD has the two motors facing opposite ways. NEEDS
      *  CHECKING on the robot (whichever way SHOOTER_DIRECTION ends up, this is the other). */

@@ -68,6 +68,7 @@ class ShooterLiveTuningSimTest {
             g1.y = k >= 500 && k < 530;
             g1.b = k == 880;
         }, (k, page) -> {
+            if (k == 90) page.accept("twoMotors", false);   // on by default
             if (k == 300) page.accept("twoMotors", true);
             if (k == 320) page.accept("targetRpm", 2800.0);
             if (k == 440) page.accept("shooter2Power", 0.5);
