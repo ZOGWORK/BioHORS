@@ -330,7 +330,7 @@ class CameraTeleOpSimTest {
                     })
                     .eachTick(dt -> {
                         robot.step(dt);
-                        if (phase[0] == OpModePhase.ACTIVE) turret[row][n[0]++] = robot.turretLeft.getPosition();
+                        if (phase[0] == OpModePhase.ACTIVE) turret[row][n[0]++] = robot.turretServo.getPosition();
                     }).run();
             assertEquals(200, n[0]);
         }

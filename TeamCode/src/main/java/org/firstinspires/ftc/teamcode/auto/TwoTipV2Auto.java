@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
@@ -64,7 +62,6 @@ import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.*;
  * point mirror.
  */
 @Autonomous(name = "🐝 V2 Two Tip", group = "V2", preselectTeleOp = "🐝 Comp TeleOp")
-@Configurable
 public class TwoTipV2Auto extends LinearOpMode {
 
     /** Where the current state is published for the sim tests and telemetry. */

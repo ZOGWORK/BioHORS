@@ -65,7 +65,7 @@ advantagescope/Robot_BioHORS_V2   the 3D robot model for AdvantageScope (built f
 ```
 
 Stack: FTC SDK 12.0.0 (do not downgrade: SimLoop needs it), PedroPathing 3.0.2 (`com.pedropathing:revhub:3.0.2`),
-SimLoop `v0.2.0-alpha.2` (test only), Panels `@Configurable` (static fields tunable live from the dashboard).
+SimLoop `v0.2.0-alpha.2` (test only), Panels (live tuning; only the four pages in `panels/` are `@Configurable`).
 
 ---
 
@@ -119,7 +119,7 @@ reversed, in `pedro/Constants`).
 | `intake` | intake motor, stages 1-2 | `IntakeController`, `IntakeCurrentSensor` (FULL from amps) |
 | `transfer` | transfer motor | `TransferController`, `TransferBallSensor` |
 | `shooter` | one flywheel, velocity PIDF, FORWARD (the team, 2026-12-11) | `ShooterController`, gains `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT) |
-| `turretLeft` | one geared Axon MAX MK2 turning the turret, 1:1 overall, travel -155..+155 deg | `TurretController` |
+| `turretServo` | one geared Axon MAX MK2 turning the turret, 1:1 overall, travel -155..+155 deg | `TurretController` |
 | `gate` | one gate servo, open 0.7 / closed 0.0 | `GateController` |
 | `flowerLeft` `flowerRight` | flower bar (stowed 1.0, down 0.1) | `FlowerBarController` |
 | `light` | two goBILDA RGB lights daisy-chained on ONE servo port, same colour always (SET BY HAND, the team 2026-12-09) | `IndicatorLights` |
@@ -282,8 +282,8 @@ Sim test: `V2TeleOpSimTest` (drives `V2TeleOp` with a `GamepadScript`).
 
 ## 8. Tuning values and where they live
 
-- **Everything V2** is in `subsystems/V2Constants.java`, labelled. Many are `public static` (not final) so Panels can
-  change them live; a live change is lost on restart, so copy the final value back into code.
+- **Everything V2** is in `subsystems/V2Constants.java`, labelled. The ones on the
+  four Panels pages (`panels/`) change live; a live change is lost on restart, so copy the final value back into code.
 - Shooter PIDF: `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT 2026-12-11: kP 0.010865, kI 0, kD 0.000602, 1889.1 ticks/s at 12 V; Photo 2 paste-ready block; kP 0.02 and kF 1.0 SET BY HAND, the team 2026-12-12 (the Panels-tuned 0.03 is above the autotune's Ku 0.0291 and rang in sim: watch for ringing), target 3150 rpm SET BY HAND, the team 2026-12-12), re-tune with "V2 AutoTune Shooter".
 - Drive limits: `pedro/Constants` (`MAX_FORWARD_IN_PER_S` etc., MEASURED by the Pedro Foresight tuner).
 - Volley timing: `zenith/ScoreCommand` (`FEED_S_PER_PIECE` 0.4, `FEED_EXTRA_S` 0.2, `SPINUP_TIMEOUT_S` 2.0, all

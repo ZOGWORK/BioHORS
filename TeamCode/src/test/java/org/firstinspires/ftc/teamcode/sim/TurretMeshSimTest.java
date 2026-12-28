@@ -44,7 +44,7 @@ class TurretMeshSimTest {
                 })
                 .eachTick(dt -> {
                     sim.step(dt);
-                    double[] s = {sim.turretLeft.getPosition()};
+                    double[] s = {sim.turretServo.getPosition()};
                     (phase[0] == OpModePhase.ACTIVE ? active : init).add(s);
                 })
                 .run();

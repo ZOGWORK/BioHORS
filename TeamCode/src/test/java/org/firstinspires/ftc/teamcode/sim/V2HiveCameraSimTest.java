@@ -160,7 +160,7 @@ class V2HiveCameraSimTest {
             if (phase == OpModePhase.ACTIVE) g1.x = doubleTap(tick, 300);
         }, null);
         for (int i = 330; i < 500; i++) {
-            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "locked forward, tick " + i);
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "locked forward, tick " + i);
         }
         RunResult log = RunResult.fromRlog("hive manual", file, 500);
         assertEquals(X - 4.0, log.finalValue("RealOutputs/Drive/xIn"), 0.01, "MANUAL uses the Pinpoint alone");
@@ -200,7 +200,7 @@ class V2HiveCameraSimTest {
     private static void assertSameRun(List<V2TeleOpSimTest.Sample> a, List<V2TeleOpSimTest.Sample> b) {
         assertEquals(a.size(), b.size());
         for (int i = 0; i < a.size(); i++) {
-            assertEquals(a.get(i).turretLeft(), b.get(i).turretLeft(), 0.0, "turret, tick " + i);
+            assertEquals(a.get(i).turretServo(), b.get(i).turretServo(), 0.0, "turret, tick " + i);
             assertEquals(a.get(i).light(), b.get(i).light(), 0.0, "light, tick " + i);
             assertEquals(a.get(i).shooterRpm(), b.get(i).shooterRpm(), 0.0, "shooter, tick " + i);
         }

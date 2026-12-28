@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 
+import org.firstinspires.ftc.teamcode.panels.PanelsPages;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
@@ -80,6 +81,7 @@ public class V2ShooterTuner extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        PanelsPages.sync();
         try {
             battery = hardwareMap.voltageSensor.iterator().next();
         } catch (Exception ignored) {

@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 /**
  * The adjustable-hood shooter's second motor, on the same wheel as the first (1:1 both, the team,
- * 2026-12-24). It copies the first motor's power; only the first motor's encoder closes the speed loop.
+ * 2026-12-24). It copies the first motor's power (times V2Constants.SHOOTER_2_POWER); only the first motor's encoder closes the speed loop.
  *
  * Two motors on one wheel must push the same way. If V2Constants.SHOOTER_2_DIRECTION is wrong they
  * fight: near-stall current in both. So while driven, this motor is switched off, for the rest of the
@@ -55,7 +55,7 @@ public class SecondShooterMotor {
         boolean opposite = Math.abs(v1) > deadTicksPerS && Math.abs(v2) > deadTicksPerS && v1 * v2 < 0;
         fightingS = driven && (opposite || Math.abs(v1) < deadTicksPerS) ? fightingS + Math.min(dt, MAX_LOOP_S) : 0.0;
         if (fightingS >= FIGHT_S) fault = true;
-        write(fault ? 0.0 : firstPower);
+        write(fault ? 0.0 : firstPower * Math.max(0.0, Math.min(1.0, V2Constants.SHOOTER_2_POWER)));
     }
 
     public void stop() {

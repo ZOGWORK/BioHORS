@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
@@ -19,6 +17,7 @@ import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
 import org.firstinspires.ftc.teamcode.commands.V2Commands;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.panels.PanelsPages;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.DriveController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
@@ -141,7 +140,6 @@ import java.util.List;
  * Driver Station) and TeleopLog (the match log), each given the loop's shared values in one
  * TeleopFrame, and called in the order this loop always ran them.
  */
-@Configurable
 // No group: ungrouped OpModes are listed first on the Driver Station.
 @TeleOp(name = "🐝 Comp TeleOp")
 public class V2TeleOp extends LinearOpMode {
@@ -262,6 +260,7 @@ public class V2TeleOp extends LinearOpMode {
                         tuneDown ? "  <- dpad tunes: just above the floor, never pressing on it" : "");
                 telemetry.addLine("  A = tune stow / down, dpad up = back or up, dpad down = forward or lower;"
                         + " copy into V2Constants");
+                PanelsPages.sync();
                 robot.flowerBar.update();   // a Panels edit moves the bar at once
             }
             Alliance picked = gamepad1.dpad_left ? Alliance.RED : gamepad1.dpad_right ? Alliance.BLUE : alliance;
@@ -356,7 +355,7 @@ public class V2TeleOp extends LinearOpMode {
             Pose pose = localizer.pose();
             boolean poseUsable = robot.pinpointReady() && Double.isFinite(pose.x()) && Double.isFinite(pose.y())
                     && Double.isFinite(pose.heading());
-            poseSanity.checkOffField = V2Constants.POSE_CHECK_OFF_FIELD;   // live in Panels
+            poseSanity.checkOffField = V2Constants.POSE_CHECK_OFF_FIELD;   
             if (poseUsable) poseSanity.check(pose.x(), pose.y(), sincePlay.seconds());
             boolean pinpointOk = poseUsable && poseSanity.fault().isEmpty();
             boolean poseOk = pinpointOk;

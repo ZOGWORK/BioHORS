@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.utilities;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
@@ -37,7 +35,6 @@ import java.util.function.DoubleSupplier;
  * Off the robot (the sim tests on a PC) there is no /sdcard/FIRST, so it stays off unless a test
  * points DIR somewhere real.
  */
-@Configurable
 public final class RlogTelemetry {
 
     /** SET BY HAND: turn the whole log off. */

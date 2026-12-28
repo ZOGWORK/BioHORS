@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -14,7 +12,6 @@ import com.qualcomm.robotcore.hardware.Servo;
  *
  * Every number carries a provenance label (see AGENTS.md). Nothing V2-specific is measured yet.
  */
-@Configurable
 public final class V2Constants {
 
     private V2Constants() {
@@ -29,9 +26,9 @@ public final class V2Constants {
      *  servo port and one PWM signal. Configure that port as a Servo named "light". */
     public static final String LIGHT_NAME = "light";
     public static final String SHOOTER_NAME = "shooter";
-    /** The turret's one servo (an Axon MAX MK2 since 2026-12-26). It keeps the old left servo's config
-     *  name, so the configuration needs no change: plug it into that port. "turretRight" is unused. */
-    public static final String TURRET_NAME = "turretLeft";
+    /** The turret's one servo (an Axon MAX MK2 since 2026-12-26). It was "turretLeft" until 2026-12-28,
+     *  but it sits on the right: the robot's configuration must say "turretServo" too. */
+    public static final String TURRET_NAME = "turretServo";
 
     // ===== Motor directions (+ power = pulling in / feeding toward the shooter) =====
     // NEEDS MEASUREMENT: run each on the robot and flip as needed.
@@ -51,6 +48,9 @@ public final class V2Constants {
     /** The opposite of SHOOTER_DIRECTION: the CAD has the two motors facing opposite ways. NEEDS
      *  CHECKING on the robot (whichever way SHOOTER_DIRECTION ends up, this is the other). */
     public static DcMotorSimple.Direction SHOOTER_2_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    /** shooter2's power as a fraction of shooter's, [0, 1]. 1 = the same. SET BY HAND: lower it only if
+     *  shooter2 runs hotter or draws clearly more amps than shooter (Shooter Live Tuning shows both). */
+    public static double SHOOTER_2_POWER = 1.0;
 
     // ===== Turret gearing =====
     // One servo with an 80 T spur gear meshing a 20 T pinion on a hex shaft. A 25 T helical gear on that
@@ -166,8 +166,9 @@ public final class V2Constants {
     }
 
     // ===== Hood (adjustable shot angle, "Speed Servo" on 50 T gears in the CAD) =====
-    /** Config name of the hood servo. Optional: without it the hood stays where it is. */
-    public static final String HOOD_NAME = "hood";
+    /** Config name of the hood servo, as in the robot's own configuration (read 2026-12-27). Optional:
+     *  without it the hood stays where it is. */
+    public static final String HOOD_NAME = "hoodServo";
     /** OFF (the team, 2026-12-08): the hood servo was taken off the robot. While false the robot
      *  never looks up or moves a hood servo, and dpad up / a tap of X do nothing to it. Set it back
      *  to true if a hood servo goes back on. */
@@ -265,7 +266,7 @@ public final class V2Constants {
     public static double LIGHT_PARK_BLINK_STEP_S = 1.0;
     /** Each colour of the shot blink, seconds: a teleop volley that fired at speed blinks green twice
      *  (green, purple, green, purple) and then shows purple (the team, 2026-12-14). The step length
-     *  is PLACEHOLDER: the team asked for two blinks, not a speed; change it in Panels. */
+     *  is PLACEHOLDER: the team asked for two blinks, not a speed; change it here. */
     public static double LIGHT_SHOT_BLINK_STEP_S = 0.15;
     // Five colours (the team): purple, green, blue, red (2026-12-12), and yellow only in the park
     // blink (2026-12-13). No white. Brightness cannot be set: the PWM signal picks the colour only.

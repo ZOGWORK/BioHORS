@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.aim.Alliance;
@@ -14,7 +12,6 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretController;
  * shot is set for, and with the cell inside the turret's reach. The V2 auto opens the gate only
  * here, wherever the robot is facing.
  */
-@Configurable
 public final class V2ShootingZone {
 
     /** SPEC (BIOBUZZ manual Fig 9-10, the field file): a cell's outer face, inches from the pivot in y. */

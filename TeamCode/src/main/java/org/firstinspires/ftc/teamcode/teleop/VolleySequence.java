@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.function.Supplier;
@@ -27,7 +25,6 @@ import java.util.function.Supplier;
  *   <li>FIRE: gates requested for FIRE_WINDOW_S, then back to IDLE.</li>
  * </ul>
  */
-@Configurable
 public class VolleySequence {
 
     public enum Phase { IDLE, SPIN_UP, FIRE }

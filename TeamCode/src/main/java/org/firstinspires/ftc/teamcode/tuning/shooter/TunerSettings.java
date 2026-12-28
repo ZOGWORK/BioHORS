@@ -1,12 +1,9 @@
 package org.firstinspires.ftc.teamcode.tuning.shooter;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 /**
  * The shooter tuner's settings: what it tunes at, how it searches, and the pass bar. Live in
  * Panels. Speeds are flywheel rpm, times seconds, powers [0, 1].
  */
-@Configurable
 public final class TunerSettings {
 
     private TunerSettings() {

@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 /**
@@ -14,7 +12,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
  *
  * Nothing here is measured yet. Do not treat any value as tuned.
  */
-@Configurable
 public final class MechanismConstants {
 
     private MechanismConstants() {
@@ -50,7 +47,7 @@ public final class MechanismConstants {
     private static final double GOBILDA_6000_FREE_SPEED_TICKS_PER_SEC = 2800.0; // SPEC (no load, 12 V)
 
     /** Pollen shooter. Used in auto and teleop. */
-    // Not final, so Panels lists it (see V2_SHOOTER). Never reassign it; edit its values.
+    // Never reassign it; edit its values.
     public static ShooterController.Config POLLEN_SHOOTER = new ShooterController.Config();
 
     /**
@@ -62,13 +59,12 @@ public final class MechanismConstants {
     public static double AUTO_POLLEN_RPM = 3100.0;
 
     /** Nectar shooter. Teleop / endgame only. Runs at its own (different) speed. */
-    // Not final, so Panels lists it (see V2_SHOOTER). Never reassign it; edit its values.
+    // Never reassign it; edit its values.
     public static ShooterController.Config NECTAR_SHOOTER = new ShooterController.Config();
     /** The V2 robot's one shooter (`shooter`, BioHorsV2Robot): V1's pollen settings, with its own
      *  gains from the V2 Auto-Tune. V1's POLLEN_SHOOTER stays as it was for the V1 sim tests. */
-    // Not final, so Panels lists it and its kP / kI / kD / kF / kS can be tuned live (the shooter reads
-    // them every loop). targetRpm is copied when the robot is built (ShooterController's constructor):
-    // a live edit to it applies at the next INIT. Never reassign this field; edit its values.
+    // Tuned live from Panels' Shooter page (panels/Shooter): the gains are read every loop, and so is
+    // targetRpm in V2 TeleOp. Never reassign this field; edit its values.
     public static ShooterController.Config V2_SHOOTER = new ShooterController.Config();
 
     static {

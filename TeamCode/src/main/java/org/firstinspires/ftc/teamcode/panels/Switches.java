@@ -1,0 +1,23 @@
+package org.firstinspires.ftc.teamcode.panels;
+
+import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.configurables.annotations.Sorter;
+
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+
+/** Panels page: things to turn on or off without a new build. See {@link PanelsPages}. */
+@Configurable
+public final class Switches {
+
+    private Switches() {
+    }
+
+    /** The transfer slows with 2 pollen aboard and stops with 3. */
+    @Sorter(sort = 1) public static boolean transferSaver = V2Constants.TRANSFER_SAVER_ENABLED;
+    /** Teleop holds full shooting speed the whole time instead of idling. */
+    @Sorter(sort = 2) public static boolean shooterAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
+    /** B opens and shuts the gate. */
+    @Sorter(sort = 3) public static boolean gateOnB = V2Constants.GATE_TOGGLE_ON_B;
+    /** Hood angle and speed from the distance. Only once both hood positions are measured; read at INIT. */
+    @Sorter(sort = 4) public static boolean shotTable = V2Constants.SHOT_TABLE_ENABLED;
+}

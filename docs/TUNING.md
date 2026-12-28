@@ -271,22 +271,22 @@ While collecting, the transfer drops to `STACK_TWO_TRANSFER_POWER` with 2 pollen
 On the robot: put pollen in one at a time holding the right trigger and watch `Transfer/stackAtLeast` in the
 log. It should go 0, 0, 2, 3. If 3 comes with only 2 in, raise `STACK_THREE_INTAKE_AMPS`; if it never comes,
 lower it. If the third pollen does not move up, raise `STACK_TWO_TRANSFER_POWER`. If anything is wrong in a
-match, set `TRANSFER_SAVER_ENABLED` false in Panels.
+match, turn `transferSaver` off on Panels' **Switches** page.
 
 ## 8c. Adjustable hood and shot table (V2 teleop; OFF until this is done)
 
 `aim/ShotTable` sets the hood angle and the shooter speed from the distance to the cell. With the new
 shooter fitted:
 
-1. **Spin direction.** The ball goes up the FRONT of the wheel, so the front must move up. Check
-   with the hood clear and no pollen, before anything else, ONE motor at a time (unplug the other's
-   power): `shooter` with `V2Constants.SHOOTER_DIRECTION`, then `shooter2` with `SHOOTER_2_DIRECTION`.
-   They face opposite ways, so the two directions must differ.
-2. **Both motors.** Set `SHOOTER_TWO_MOTORS` true, plug both in, run Systems Check: it says if they fight
-   (the code cuts `shooter2` after 0.25 s of that). Then run the V2 Shooter Tuner again: the gains and
-   kF were tuned with one motor.
-3. **Hood servo.** With the Servo Range Test, find the position at 15 deg and at 25 deg. Put them in
-   `V2Constants.HOOD_POS_AT_15` and `HOOD_POS_AT_25`. A wrong number drives the hood into its stop.
+1. **Spin direction, one motor at a time.** Run **Shooter Live Tuning**, hood clear, no pollen. Hold dpad
+   left (only `shooter`), then dpad right (only `shooter2`). The ball goes up the FRONT of the wheel, so the
+   front must move up both times. If not, flip `shooterReversed` or `shooter2Reversed` on Panels' **Shooter**
+   page. They face opposite ways, so the two must differ. (Nothing needs unplugging.)
+2. **Both motors.** Turn `twoMotors` on, on the same page, and press X. If they fight, the code cuts
+   `shooter2` after 0.25 s and the screen says so. Then tune (8e). To keep it, set `SHOOTER_TWO_MOTORS` true.
+3. **Hood servo.** With the Servo Range Test (pick `hoodServo`; leave it on 600-2400 us), find the position at
+   15 deg and at 25 deg with the bumpers, 0.01 a press. It starts at 0.5: fit the horn so that is inside the
+   hood's travel. Put them in `V2Constants.HOOD_POS_AT_15` and `HOOD_POS_AT_25`. A wrong number drives the hood into its stop.
 4. Set `V2Constants.SHOT_TABLE_ENABLED` true.
 5. Shoot from about 40, 52 and 70 in. If all are short or long by about the same, change
    `ShotTable.RPM_SCALE` (1.02 = 2 % faster). If only one distance is off, change that row.
@@ -298,7 +298,7 @@ Past 60 deg to the side the table is not set for it.
 
 It needs no programming in its normal servo mode. Do these in order:
 
-1. On the bench, horn only, plug it into the port named `turretLeft` and run **Servo Range Test** (`turretLeft` is
+1. On the bench, horn only, plug it into the port named `turretServo` and run **Servo Range Test** (`turretServo` is
    already picked, on 600-2400 us). Mark the horn at position 0, step to 1, measure the angle. About 315 deg is
    right: put the real number in `V2Constants.SERVO_RANGE_DEG`. It must stop and hold at every position. If it
    keeps spinning on 600-2400 us, or turns far less, its settings are wrong: that needs Axon's programmer (or an
@@ -312,6 +312,23 @@ It needs no programming in its normal servo mode. Do these in order:
 5. Press A, then turn it 90 deg with the dpad and bumpers and check the real angle. If it is off by a
    proportion, step 1's number is wrong.
 6. Time a full sweep in a teleop for `TURRET_SPEED_DEG_PER_S` (240, a cautious guess).
+
+## 8e. Tuning the shooter by hand, live (one or two motors)
+
+Laptop on the robot's Wi-Fi, Panels open (`http://192.168.43.1:8001`), the **Shooter** page open and the graph
+showing `target` and `shooter`. Run **Shooter Live Tuning**, press X. Every number applies in the next loop.
+
+1. Set `targetRpm`.
+2. `kF` with `kP`, `kI`, `kD` at 0: raise or lower it until the speed settles near the target. Two motors reach
+   a different top speed than one, so expect it to move from 1.0.
+3. `kP`: put it back and raise it until the speed starts to ring, then go down by a third.
+4. Hold the right trigger to collect 4 pollen, then hold Y to shoot. "Lowest while feeding" is the dip. If it recovers
+   too slowly, a little more `kP`; if it overshoots, a little `kD`.
+5. Compare the two motors' amps at speed. Clearly different: find out why (a rubbing gear, a bad cable)
+   before lowering `shooter2Power`.
+6. Copy the "CHANGED" lines from the Driver Station into the code: a restart loses them.
+
+The V2 Shooter Tuner does the same job by itself. After it, reload Panels to see its numbers.
 
 ## 9. SimLoop model numbers (so the sim matches the robot)
 

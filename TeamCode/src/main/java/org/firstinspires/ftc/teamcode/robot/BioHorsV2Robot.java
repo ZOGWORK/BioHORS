@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.robot;
 
-import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -12,6 +11,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.panels.PanelsPages;
 import org.firstinspires.ftc.teamcode.subsystems.DriveController;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerBarController;
 import org.firstinspires.ftc.teamcode.subsystems.GateController;
@@ -28,13 +28,12 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
- * The V2 robot's hardware: mecanum drive, ONE pollen shooter on a two-servo turret, an intake
+ * The V2 robot's hardware: mecanum drive, ONE pollen shooter on a turret, an intake
  * motor and a transfer motor. Built from one HardwareMap by the V2 teleop and the sim tests.
  *
  * The V1 robot (two shooters, two gates, flower bar) stays in {@link BioHorsRobot} until the
  * autos move over.
  */
-@Configurable
 public class BioHorsV2Robot {
 
     public final DriveController drive;
@@ -71,7 +70,7 @@ public class BioHorsV2Robot {
      *  the bulk read, a few ms). The shooter's voltage-compensated feedforward uses it, so a faster
      *  read follows battery sag sooner (logs, 2026-12-12: 13.1 V down to about 10 V under load).
      *  SET BY HAND (the team, 2026-12-12: faster voltage compensation for the feedforward): 0.1 s,
-     *  10 Hz; was V1's 0.25 s (BioHorsRobot.BATTERY_READ_PERIOD_S, unchanged). Live in Panels. */
+     *  10 Hz; was V1's 0.25 s (BioHorsRobot.BATTERY_READ_PERIOD_S, unchanged). */
     public static double BATTERY_READ_PERIOD_S = 0.1;
     private final VoltageSensor batterySensor;
     private final ElapsedTime sinceBatteryRead = new ElapsedTime();
@@ -79,6 +78,7 @@ public class BioHorsV2Robot {
     private double cachedVolts = Double.NaN;
 
     public BioHorsV2Robot(HardwareMap hardwareMap, Telemetry telemetry) {
+        PanelsPages.sync();   // values typed into Panels since the last OpMode
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
@@ -173,6 +173,7 @@ public class BioHorsV2Robot {
 
     /** Teleop supplies its own single light decision after match/ready cues are known. */
     public void updateMechanisms(boolean updateLights) {
+        PanelsPages.sync();
         intakeFull.update(intake.getPower());
         pollenAboard.update(transfer.getPower());
         stack.update(intake.getPower(), transfer.getPower(), transferEncoder.getVelocity(), batteryVolts(), intakeFull.amps());

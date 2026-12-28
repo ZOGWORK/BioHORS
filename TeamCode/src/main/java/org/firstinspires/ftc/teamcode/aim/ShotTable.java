@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.aim;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 /**
  * The adjustable hood's shot table: how far the turret pivot is from the cell's aim point (inches,
  * TurretController.distanceToTargetIn) to a hood angle and a flywheel speed. Straight lines between
@@ -13,7 +11,6 @@ import com.bylazar.configurables.annotations.Configurable;
  * should hold on the robot. The speeds rest on ShotModel.V2_GRIP_EFFICIENCY, which was matched to the
  * OLD shooter: NEEDS MEASUREMENT. Shoot from two or three distances, then set RPM_SCALE.
  */
-@Configurable
 public final class ShotTable {
 
     /** Turret pivot to the cell's aim point, inches, ascending. */
