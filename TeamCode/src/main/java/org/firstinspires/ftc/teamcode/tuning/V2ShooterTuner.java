@@ -31,7 +31,7 @@ import java.util.Locale;
  * V2 Shooter Tuner: tunes and tests the V2 robot's one shooter (`shooter`). ROBOT ON BLOCKS, NO
  * POLLEN. Everything is on gamepad1 and on the Driver Station:
  *   PLAY         starts the full automatic tune BY ITSELF (every setting, at every
- *                TunerSettings.SETPOINTS_RPM in order), about 8 minutes, through to the PASS/FAIL
+ *                TunerSettings.SETPOINTS_RPM, and bang-bang), under 2 minutes, through to the PASS/FAIL
  *                table and the paste-ready block with no input; progress and an ETA on screen
  *   A            runs it again; on PASS the result is applied live to
  *                MechanismConstants.V2_SHOOTER (V2 TeleOp uses it until the app restarts; NOT
@@ -72,12 +72,13 @@ public class V2ShooterTuner extends LinearOpMode {
     private boolean pA, pB, pX, pY, pUp, pDown, pLeft, pRight, pLb, pRb, pBack;
 
     private static final String[] SETTINGS = {"kP", "kI", "kD", "kF", "kS", "rpmFilterAlpha",
-            "derivativeAlpha", "powerSmoothingAlpha", "integralLimit", "rpmTolerance"};
+            "derivativeAlpha", "powerSmoothingAlpha", "integralLimit", "rpmTolerance", "bangBangRpm"};
 
     /** The shooter's two motors on the wheel; second is null with V2Constants.SHOOTER_TWO_MOTORS off. */
     private DcMotorEx first;
     private SecondShooterMotor second;
     private double secondUpdateS = 0.0;
+    private String motors = "";
 
     @Override
     public void runOpMode() {
@@ -95,6 +96,7 @@ public class V2ShooterTuner extends LinearOpMode {
         motor.setDirection(V2Constants.SHOOTER_DIRECTION);
         first = motor;
         second = SecondShooterMotor.fromConfig(hardwareMap, motor);
+        motors = motorsLine();
         ShooterController.Config work = FlywheelTunerCore.copy(MechanismConstants.V2_SHOOTER);
         work.label = "V2 (tuner)";
         work.allowReverse = false;   // the no-reverse clamp, always
@@ -106,7 +108,8 @@ public class V2ShooterTuner extends LinearOpMode {
         telemetry.setAutoClear(true);
         while (!isStarted() && !isStopRequested()) {
             telemetry.addLine("V2 SHOOTER TUNER: robot on blocks, NO POLLEN.");
-            telemetry.addLine("PLAY starts the full tune by itself (500 idle, 3120 shooting), about 4 min; B aborts.");
+            telemetry.addLine(motors);
+            telemetry.addLine("PLAY starts the full tune by itself (500 idle, 3120 shooting), under 2 min; B aborts.");
             controls();
             telemetry.update();
             idle();
@@ -265,6 +268,7 @@ public class V2ShooterTuner extends LinearOpMode {
             case "kF": nv = v + 0.01 * dir; break;
             case "kS": nv = Math.max(0.0, v + 0.005 * dir); break;
             case "integralLimit": nv = Math.max(0.0, v + 10.0 * dir); break;
+            case "bangBangRpm": nv = Math.max(0.0, v + 25.0 * dir); break;
             case "rpmTolerance": nv = Math.max(5.0, v + 5.0 * dir); break;
             default: nv = Math.max(0.05, Math.min(1.0, v + 0.05 * dir)); break;   // the alphas
         }
@@ -291,6 +295,7 @@ public class V2ShooterTuner extends LinearOpMode {
             case "derivativeAlpha": return c.derivativeAlpha;
             case "powerSmoothingAlpha": return c.powerSmoothingAlpha;
             case "integralLimit": return c.integralLimit;
+            case "bangBangRpm": return c.bangBangRpm;
             default: return c.rpmTolerance;
         }
     }
@@ -306,6 +311,7 @@ public class V2ShooterTuner extends LinearOpMode {
             case "derivativeAlpha": c.derivativeAlpha = v; break;
             case "powerSmoothingAlpha": c.powerSmoothingAlpha = v; break;
             case "integralLimit": c.integralLimit = v; break;
+            case "bangBangRpm": c.bangBangRpm = v; break;
             default: c.rpmTolerance = v; break;
         }
     }
@@ -328,6 +334,7 @@ public class V2ShooterTuner extends LinearOpMode {
             double eta = core.etaS();
             telemetry.addData("Progress", "%.0f %%, about %s left", 100 * core.progress(),
                     Double.isNaN(eta) ? "?" : String.format(Locale.ROOT, "%d:%02d", (int) eta / 60, (int) eta % 60));
+            telemetry.addLine(motors);
             telemetry.addLine("B = abort");
         } else {
             controls();
@@ -344,7 +351,7 @@ public class V2ShooterTuner extends LinearOpMode {
         }
         ShooterController.Config c = core.config();
         telemetry.addData("Editing", "%s = %.7f (bumpers pick, dpad left/right nudge)", SETTINGS[settingIdx], get(c, SETTINGS[settingIdx]));
-        telemetry.addData("Gains", "kP %.6f kI %.7f kD %.7f kF %.2f kS %.4f%s", c.kP, c.kI, c.kD, c.kF, c.kS,
+        telemetry.addData("Gains", "kP %.6f kI %.7f kD %.7f kF %.2f kS %.4f bang-bang %.0f rpm%s", c.kP, c.kI, c.kD, c.kF, c.kS, c.bangBangRpm,
                 c.gainScheduleRpm == null ? "" : " (scheduled by speed)");
         if (!handNote.isEmpty()) telemetry.addLine(handNote);
         for (String l : lastLines) telemetry.addLine(l);
@@ -360,6 +367,14 @@ public class V2ShooterTuner extends LinearOpMode {
                 panels = null;
             }
         }
+    }
+
+    /** One motor or two: the gains only fit the number they were tuned with. */
+    private String motorsLine() {
+        if (second != null) return "Tuning BOTH motors (shooter + shooter2)";
+        return hardwareMap.tryGet(DcMotorEx.class, V2Constants.SHOOTER_2_NAME) == null ? "Tuning ONE motor (shooter)"
+                : "Tuning ONE motor, but shooter2 is in the configuration: for both, turn on twoMotors in Panels"
+                + " (Shooter page), then INIT again";
     }
 
     private void controls() {

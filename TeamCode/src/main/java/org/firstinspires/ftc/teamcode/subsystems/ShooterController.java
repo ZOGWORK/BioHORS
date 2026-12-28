@@ -9,7 +9,8 @@ import java.util.function.DoubleSupplier;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 /**
- * One shooter: a single encoder motor under a custom PIDF velocity loop.
+ * One shooter: a single encoder motor under a custom PIDF velocity loop, with an optional bang-bang
+ * spin-up and recovery ({@link Config#bangBangRpm}).
  *
  * The robot has TWO of these, fully independent -- one for pollen, one for
  * nectar -- each with its own target RPM and gains. The gains live in a
@@ -73,6 +74,15 @@ public class ShooterController {
         public boolean allowReverse;
 
         /**
+         * Bang-bang: more than this many rpm below the target the power is full, more than this many
+         * above it is 0, both at once (no powerSmoothingAlpha, the integral frozen). Inside, the PIDF
+         * holds the speed. Only for targets of bangBangMinTargetRpm or more: at a slow idle full
+         * power passes the target before the encoder shows it. 0 = off, the PIDF alone.
+         */
+        public double bangBangRpm;
+        public double bangBangMinTargetRpm;
+
+        /**
          * Gain schedule by TARGET rpm, ascending. Null or empty: kP, kI and kD above for every
          * target. Otherwise the feedback gains come from these tables, linear between points and
          * held beyond the ends; kF and kS stay single values. A NaN entry means the plain kP / kI /
@@ -112,6 +122,7 @@ public class ShooterController {
     private double encoderSilentS = 0.0;
     private double encoderBackwardS = 0.0;
     private boolean encoderFault = false;
+    private boolean bangBang = false;
     private boolean encoderReversed = false;
     private boolean lastAtTarget = false;
     private boolean justReachedTargetFlag = false;
@@ -201,6 +212,11 @@ public class ShooterController {
 
     public double getCurrentRpm() {
         return currentRpm;
+    }
+
+    /** True while the last update was bang-bang (full power or none), not the PIDF. */
+    public boolean isBangBang() {
+        return bangBang;
     }
 
     public double getLastAppliedPower() {
@@ -298,10 +314,21 @@ public class ShooterController {
         if (out < minOut && error < 0) integralSum = integralBefore;
         out = Math.max(minOut, Math.min(1.0, out));
 
+        // Bang-bang far from the target. Not on a dead encoder, whose speed means nothing.
+        boolean wasBangBang = bangBang;
+        bangBang = shooterOn && !encoderFault && config.bangBangRpm > 0
+                && targetRpm > 0 && targetRpm >= config.bangBangMinTargetRpm && Math.abs(error) > config.bangBangRpm;
+        if (bangBang) {
+            out = error > 0 ? 1.0 : 0.0;
+            integralSum = integralBefore;
+        }
+
         if (!shooterOn) out = 0.0;
 
         // Power smoothing (alpha = 1 => no smoothing).
         double smoothedOut = config.powerSmoothingAlpha * out + (1.0 - config.powerSmoothingAlpha) * lastAppliedPower;
+        // Into and out of bang-bang at once: a smoothed tail of full power would overshoot.
+        if (shooterOn && (bangBang || wasBangBang)) smoothedOut = out;
         // Switched off: the smoothed tail ends at a real zero, not a residue under POWER_WRITE_EPSILON.
         if (out == 0.0 && Math.abs(smoothedOut) < POWER_WRITE_EPSILON) smoothedOut = 0.0;
 

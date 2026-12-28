@@ -23,16 +23,19 @@ import java.util.Locale;
  *   2. Feedforward: open-loop sweep, each point held until its mean speed settles; a least-squares
  *      line of (power x volts / 12) against speed gives the top speed at 12 V and kS. A poor fit
  *      (r squared under FIT_MIN_R2) stops the tune.
- *   3. Filters at TUNE_TARGET_RPM with a gentle provisional kP: rpmFilterAlpha, then
- *      powerSmoothingAlpha, the least smoothing unless more cuts the ripple enough.
- *   4. Per setpoint: kP over a grid of loop gains, scored by the real use (a step in from 500, or
- *      from half the setpoint, plus a shot at the shot setpoints), hard rejects for overshoot,
- *      ripple and oscillation; the best backed off by KP_MARGIN. Then kD if it cuts the ripple,
- *      derivativeAlpha with it at the main target, then kI only if a mean error is left.
+ *   3. Gains per setpoint, the shooting speed first. A trial is one short power cut (a "shot") at
+ *      speed and the recovery from it: about 2 s, no spin-down and spin-up. kP climbs a grid of loop
+ *      gains with bang-bang off; the HIGHEST that holds steady and scores near the best wins, backed
+ *      off by KP_MARGIN. Then kD if it cuts the ripple, kI only if a mean error is left.
+ *   4. Bang-bang: spin-ups into the shooting speed with each band; the quickest to settle wins.
  *   5. The gains become a schedule by target rpm (ShooterController.Config.gainSchedule*); the
  *      main target's are also the plain kP / kI / kD. rpmTolerance from the measured ripple.
- *   6. Verification, VERIFY_REPEATS times: each setpoint held HOLD_S, shots at the shot setpoints,
- *      a burst at the main target. Every one must pass, or the result is FAIL.
+ *   6. Verification: each setpoint held HOLD_S, a shot at the shot setpoints, a burst at the main
+ *      target. A miss backs that speed's gains off and tries again while there is time.
+ * The filters (rpmFilterAlpha, powerSmoothingAlpha, derivativeAlpha) are kept as they are.
+ *
+ * Time: the searches stop at SEARCH_BUDGET_S with the best so far, and the whole tune ends at
+ * MAX_TUNE_S whatever happens (a FAIL, nothing applied).
  *
  * Speed for scoring is the encoder position change over a window (TunerSettings.SCORE_WINDOW_*),
  * not the hub's velocity, which moves in steps of about 43 rpm on a 28-tick encoder.
@@ -59,6 +62,13 @@ public final class FlywheelTunerCore {
     static final class Aborted extends RuntimeException {
         Aborted() {
             super("aborted");
+        }
+    }
+
+    /** Thrown inside a tune at MAX_TUNE_S. */
+    static final class TimeUp extends RuntimeException {
+        TimeUp() {
+            super("time up");
         }
     }
 
@@ -92,6 +102,8 @@ public final class FlywheelTunerCore {
         public double startVolts;
         public ShooterTuning.Feedforward ff;
         public double fitRmsTps;
+        /** The whole tune, seconds. */
+        public double tookS;
         public final List<SetpointResult> setpoints = new ArrayList<>();
         public final List<Check> checks = new ArrayList<>();
         public final List<String> report = new ArrayList<>();
@@ -106,12 +118,11 @@ public final class FlywheelTunerCore {
 
     private String phase = "idle";
 
-    // Progress through a tune, in expected seconds per stage. SET FROM SIM (2026-12-12, the 478 s
-    // sim tune): the sweep about 15 s, the two filters about 35 s, each speed's search about 55 s,
-    // each verification check about 8 s. The ETA scales the rest by the pace so far.
-    static final double SWEEP_WEIGHT_S = 15.0;
-    static final double FILTERS_WEIGHT_S = 35.0;
-    static final double SETPOINT_WEIGHT_S = 55.0;
+    // Progress through a tune, in expected seconds per stage. SET FROM SIM (2026-12-28). The ETA
+    // scales the rest by the pace so far.
+    static final double SWEEP_WEIGHT_S = 7.0;
+    static final double SETPOINT_WEIGHT_S = 25.0;
+    static final double BANG_WEIGHT_S = 12.0;
     static final double CHECK_WEIGHT_S = 8.0;
     private double progressDone = 0.0;
     private double progressTotal = 1.0;
@@ -176,7 +187,8 @@ public final class FlywheelTunerCore {
         if (!tuneRunning) return Double.NaN;
         double elapsed = host.seconds() - tuneStartS;
         double rest = progressTotal - progressDone;
-        return progressDone > 0 ? elapsed / progressDone * rest : rest;
+        double pace = progressDone > 0 ? elapsed / progressDone * rest : rest;
+        return Math.max(0.0, Math.min(pace, TunerSettings.MAX_TUNE_S - elapsed));
     }
 
     private void done(double weightS) {
@@ -259,18 +271,24 @@ public final class FlywheelTunerCore {
 
     /** Mean of the hub's velocity over the last {@code window} seconds, ticks/s. */
     private double hubTicksPerSecondOver(double window) {
+        return hubTicksPerSecondBetween(window, 0.0);
+    }
+
+    /** Mean of the hub's velocity over [now - older, now - newer], ticks/s (0 with no sample there). */
+    private double hubTicksPerSecondBetween(double older, double newer) {
         if (histCount < 1) return 0.0;
-        int last = (histStart + histCount - 1) % HIST;
-        double now = histT[last];
+        double now = histT[(histStart + histCount - 1) % HIST];
         double sum = 0.0;
         int n = 0;
         for (int k = histCount - 1; k >= 0; k--) {
             int idx = (histStart + k) % HIST;
-            if (now - histT[idx] > window) break;
+            double age = now - histT[idx];
+            if (age > older) break;
+            if (age < newer) continue;
             sum += histVel[idx];
             n++;
         }
-        return sum / n;
+        return n == 0 ? 0.0 : sum / n;
     }
 
     private void record(double t, double ticks, double ticksPerSecond) {
@@ -288,38 +306,40 @@ public final class FlywheelTunerCore {
         histScore[idx] = 0.0;
     }
 
-    /** Mean speed over the last {@code window} seconds, ticks/s (0 before there is any history). */
+    /** Mean speed over the last {@code window} seconds from the encoder position, ticks/s (0 before
+     *  there is any history). */
     private double ticksPerSecondOver(double window) {
-        return ticksPerSecondBetween(window, 0.0);
-    }
-
-    /** Mean speed over [now - older, now - newer], ticks/s. */
-    private double ticksPerSecondBetween(double older, double newer) {
         if (histCount < 2) return 0.0;
         int last = (histStart + histCount - 1) % HIST;
-        double now = histT[last];
-        int a = -1, b = -1;
+        int a = histStart;
         for (int k = histCount - 1; k >= 0; k--) {
             int idx = (histStart + k) % HIST;
-            double age = now - histT[idx];
-            if (b < 0 && age >= newer) b = idx;
-            if (age >= older) {
+            if (histT[last] - histT[idx] >= window) {
                 a = idx;
                 break;
             }
         }
-        if (a < 0) a = histStart;
-        if (b < 0 || a == b) return 0.0;
-        double span = histT[b] - histT[a];
-        return span > 0 ? (histPos[b] - histPos[a]) / span : 0.0;
+        double span = histT[last] - histT[a];
+        return span > 0 ? (histPos[last] - histPos[a]) / span : 0.0;
+    }
+
+    /** One loop of a tune: stops it if the host says so, or at MAX_TUNE_S. */
+    private void tuneStep() {
+        if (!host.keepGoing()) throw new Aborted();
+        if (host.seconds() - tuneStartS >= TunerSettings.MAX_TUNE_S) throw new TimeUp();
+        step();
+    }
+
+    /** True once the searches must stop with what they have. */
+    private boolean searchTimeUp() {
+        return host.seconds() - tuneStartS >= TunerSettings.SEARCH_BUDGET_S;
     }
 
     /** Runs the loop for {@code seconds}, stopping the tune if the host says so. */
     private void runFor(double seconds) {
         double end = host.seconds() + seconds;
         while (host.seconds() < end) {
-            if (!host.keepGoing()) throw new Aborted();
-            step();
+            tuneStep();
         }
     }
 
@@ -329,8 +349,7 @@ public final class FlywheelTunerCore {
     public Result autoTune(String dateLabel) {
         Result r = new Result();
         int n = TunerSettings.SETPOINTS_RPM.length;
-        progressTotal = SWEEP_WEIGHT_S + FILTERS_WEIGHT_S + n * SETPOINT_WEIGHT_S
-                + TunerSettings.VERIFY_REPEATS * n * CHECK_WEIGHT_S;
+        progressTotal = SWEEP_WEIGHT_S + BANG_WEIGHT_S + n * (SETPOINT_WEIGHT_S + CHECK_WEIGHT_S);
         progressDone = 0.0;
         tuneStartS = host.seconds();
         tuneRunning = true;
@@ -341,7 +360,13 @@ public final class FlywheelTunerCore {
             r.pass = false;
             r.failure = "aborted (B or STOP) during " + phase;
             r.report.add("ABORTED during " + phase + ": nothing applied.");
+        } catch (TimeUp e) {
+            r.pass = false;
+            r.failure = String.format(Locale.ROOT, "not done in %.0f s (it was on %s)", TunerSettings.MAX_TUNE_S, phase);
+            r.report.add("FAIL: " + r.failure);
         } finally {
+            r.tookS = host.seconds() - tuneStartS;
+            r.report.add(String.format(Locale.ROOT, "the tune took %.0f s", r.tookS));
             tuneRunning = false;
             if (r.pass || !r.aborted) progressDone = progressTotal;
             recording = null;   // an abort mid-trial must not leave manual mode recording forever
@@ -369,50 +394,38 @@ public final class FlywheelTunerCore {
         done(SWEEP_WEIGHT_S);
         double maxRpm = cfg.ffReferenceMaxTicksPerSec * 60.0 / cfg.ticksPerRev;
 
-        // 3. Filters at the main target, with a gentle provisional kP.
-        cfg.gainScheduleRpm = null;
-        cfg.kI = 0.0;
-        cfg.kD = 0.0;
-        cfg.kP = 1.0 / maxRpm;
+        // 3. Gains per setpoint, the shooting speed first: if time runs short, it is the one that matters.
         int mainIdx = mainIndex();
         double main = TunerSettings.SETPOINTS_RPM[mainIdx];
-        cfg.rpmFilterAlpha = pickFilter(r, "rpmFilterAlpha", TunerSettings.RPM_FILTER_ALPHAS, mainIdx, Filter.RPM);
-        cfg.powerSmoothingAlpha = pickFilter(r, "powerSmoothingAlpha", TunerSettings.POWER_SMOOTHING_ALPHAS, mainIdx, Filter.POWER);
-        done(FILTERS_WEIGHT_S);
-
-        // 4. Gains per setpoint.
+        int count = TunerSettings.SETPOINTS_RPM.length;
+        double searchLimit = cfg.integralLimit;
+        SetpointResult[] found = new SetpointResult[count];
         double maxKi = 0.0;
-        for (int i = 0; i < TunerSettings.SETPOINTS_RPM.length; i++) {
+        for (int k = 0; k < count; k++) {
+            int i = k == 0 ? mainIdx : k <= mainIdx ? k - 1 : k;
+            cfg.bangBangRpm = 0.0;   // the PIDF alone, so its own quality shows
+            cfg.integralLimit = searchLimit;
             SetpointResult sp = tuneSetpoint(r, i, maxRpm);
             done(SETPOINT_WEIGHT_S);
-            r.setpoints.add(sp);
-            maxKi = Math.max(maxKi, sp.kI);
-        }
-        for (SetpointResult sp : r.setpoints) {
             if (sp.failed) {
                 r.failure = String.format(Locale.ROOT, "no kP held %.0f rpm (%s)", sp.rpm, sp.failure);
                 r.report.add("FAIL: " + r.failure);
                 return;
             }
+            found[i] = sp;
+            maxKi = Math.max(maxKi, sp.kI);
+            // 4. Bang-bang, right after the shooting speed's gains and with them.
+            if (i == mainIdx) {
+                pickBangBang(r, i);
+                done(BANG_WEIGHT_S);
+            }
         }
+        cfg.bangBangRpm = bangBangFound;
+        cfg.integralLimit = searchLimit;
+        r.setpoints.addAll(java.util.Arrays.asList(found));
 
         // 5. The schedule, the plain gains, the integral limit, the at-target window.
-        int n = r.setpoints.size();
-        cfg.gainScheduleRpm = new double[n];
-        cfg.gainScheduleKp = new double[n];
-        cfg.gainScheduleKi = new double[n];
-        cfg.gainScheduleKd = new double[n];
-        for (int i = 0; i < n; i++) {
-            SetpointResult sp = r.setpoints.get(i);
-            cfg.gainScheduleRpm[i] = sp.rpm;
-            cfg.gainScheduleKp[i] = sp.kP;
-            cfg.gainScheduleKi[i] = sp.kI;
-            cfg.gainScheduleKd[i] = sp.kD;
-        }
-        SetpointResult m = r.setpoints.get(mainIdx);
-        cfg.kP = m.kP;
-        cfg.kI = m.kI;
-        cfg.kD = m.kD;
+        useSchedule(r, mainIdx);
         if (maxKi > 0) {
             cfg.integralLimit = TunerSettings.INTEGRAL_MAX_POWER / maxKi;
             r.report.add(String.format(Locale.ROOT, "integralLimit %.1f rpm*s: the biggest kI (%.6f) x it = %.2f power at most",
@@ -422,31 +435,65 @@ public final class FlywheelTunerCore {
         // 6. Verification.
         phase = "verify";
         boolean all = true;
-        for (int run = 1; run <= TunerSettings.VERIFY_REPEATS; run++) {
-            for (int i = 0; i < TunerSettings.SETPOINTS_RPM.length; i++) {
-                Check c = verify(i, run);
-                done(CHECK_WEIGHT_S);
+        List<Check> last = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Check c = verify(i, 1);
+            r.checks.add(c);
+            for (int run = 2; !c.pass && run <= TunerSettings.VERIFY_TRIES
+                    && host.seconds() - tuneStartS < TunerSettings.MAX_TUNE_S - TunerSettings.VERIFY_RETRY_NEEDS_S; run++) {
+                SetpointResult sp = r.setpoints.get(i);
+                sp.kP *= TunerSettings.RETRY_BACKOFF;
+                sp.kI *= TunerSettings.RETRY_BACKOFF;
+                sp.kD *= TunerSettings.RETRY_BACKOFF;
+                useSchedule(r, mainIdx);
+                r.report.add(String.format(Locale.ROOT, "%.0f rpm missed (%s): gains x %.2f, kP %.6f, again",
+                        sp.rpm, c.missed, TunerSettings.RETRY_BACKOFF, sp.kP));
+                c = verify(i, run);
                 r.checks.add(c);
-                all &= c.pass;
             }
+            done(CHECK_WEIGHT_S);
+            last.add(c);
+            all &= c.pass;
         }
         // The at-target window from the verification's own ripple at the main target: half the
         // worst peak to peak plus 10 rpm, 20 at least, the setpoint's window at most.
         double window = at(TunerSettings.WINDOW_RPM, mainIdx);
         double worst = 0.0;
-        for (Check c : r.checks) if (c.rpm == main && c.hold != null) worst = Math.max(worst, c.hold.peakToPeakRpm);
+        for (Check c : last) if (c.rpm == main && c.hold != null) worst = Math.max(worst, c.hold.peakToPeakRpm);
         cfg.rpmTolerance = Math.round(Math.min(window, Math.max(20.0, worst / 2.0 + 10.0)));
         r.report.add(String.format(Locale.ROOT, "rpmTolerance %.0f rpm: half the worst %.0f rpm ripple at %.0f in the verification, plus 10 (20..%.0f)",
                 cfg.rpmTolerance, worst, main, window));
         r.pass = all;
         if (!all) {
-            for (Check c : r.checks) if (!c.pass) {
+            for (Check c : last) if (!c.pass) {
                 r.failure = String.format(Locale.ROOT, "%.0f rpm (run %d): %s", c.rpm, c.run, c.missed);
                 break;
             }
             r.report.add("FAIL: " + r.failure);
         }
         pasteBlock(r, dateLabel);
+    }
+
+    /** Puts every setpoint's gains into the working settings: the schedule, and the main target's as the
+     *  plain kP / kI / kD. */
+    private void useSchedule(Result r, int mainIdx) {
+        int n = r.setpoints.size();
+        cfg.gainScheduleRpm = new double[n];
+        cfg.gainScheduleKp = new double[n];
+        cfg.gainScheduleKi = new double[n];
+        cfg.gainScheduleKd = new double[n];
+        for (int i = 0; i < n; i++) {
+            SetpointResult sp = r.setpoints.get(i);
+            cfg.gainScheduleRpm[i] = sp.rpm;
+            // The main target's point is the plain gains (NaN), so a Panels edit of them still works.
+            cfg.gainScheduleKp[i] = i == mainIdx ? Double.NaN : sp.kP;
+            cfg.gainScheduleKi[i] = i == mainIdx ? Double.NaN : sp.kI;
+            cfg.gainScheduleKd[i] = i == mainIdx ? Double.NaN : sp.kD;
+        }
+        SetpointResult m = r.setpoints.get(mainIdx);
+        cfg.kP = m.kP;
+        cfg.kI = m.kI;
+        cfg.kD = m.kD;
     }
 
     /** "1000 rpm (speed 4 of 6)". */
@@ -535,20 +582,26 @@ public final class FlywheelTunerCore {
         double start = host.seconds();
         double vSum = 0;
         int vN = 0;
+        double steadySince = Double.NaN;
         while (true) {
-            if (!host.keepGoing()) throw new Aborted();
-            step();
+            tuneStep();
             double now = host.seconds() - start;
             vSum += host.volts();
             vN++;
             double half = TunerSettings.SETTLE_WINDOW_S / 2.0;
-            double newer = ticksPerSecondBetween(half, 0.0);
-            double older = ticksPerSecondBetween(2 * half, half);
+            // The hub's velocity: a position read a few ms off is several percent of so short a window.
+            double newer = hubTicksPerSecondBetween(half, 0.0);
+            double older = hubTicksPerSecondBetween(2 * half, half);
             double mean = (newer + older) / 2.0;
             boolean steady = now >= Math.max(TunerSettings.SETTLE_MIN_S, TunerSettings.SETTLE_WINDOW_S)
                     && Math.abs(newer - older) <= Math.max(TunerSettings.SETTLE_DRIFT * Math.abs(mean), TunerSettings.SETTLE_FLOOR_TPS);
-            if (steady) return new double[] {mean, vSum / vN, 1};
-            if (now >= TunerSettings.SETTLE_MAX_S) return new double[] {mean, vSum / vN, 0};
+            // Steady for a while, not once: noise alone matches the two halves now and then.
+            if (!steady) steadySince = Double.NaN;
+            else if (Double.isNaN(steadySince)) steadySince = now;
+            if (steady && now - steadySince >= TunerSettings.SETTLE_STAY_S) return new double[] {mean, vSum / vN, 1};
+            // Out of time: a last creep under SETTLE_DRIFT_MAX is good enough for the line, more is not.
+            if (now >= TunerSettings.SETTLE_MAX_S) return new double[] {mean, vSum / vN,
+                    Math.abs(newer - older) <= TunerSettings.SETTLE_DRIFT_MAX * Math.abs(mean) ? 1 : 0};
         }
     }
 
@@ -556,59 +609,58 @@ public final class FlywheelTunerCore {
 
     /** What one trial measured. */
     static final class Trial {
-        FlywheelMetrics.Step step;
         FlywheelMetrics.Hold hold;
+        double overshootRpm = Double.NaN;
         double recoveryS = Double.NaN;
-        boolean oscillating;
         boolean rejected;
         String why = "";
         double score = Double.POSITIVE_INFINITY;
 
         @Override
         public String toString() {
-            String s = step + "; " + hold + (Double.isNaN(recoveryS) ? "" : String.format(Locale.ROOT, "; shot back in %.2f s", recoveryS));
+            String s = String.format(Locale.ROOT, "%s; shot back in %.2f s, %.0f rpm over", hold, recoveryS, overshootRpm);
             return rejected ? s + "; REJECTED: " + why : s + String.format(Locale.ROOT, "; score %.2f", score);
         }
     }
 
-    /** One trial of the working settings at setpoint {@code i}: a step in, a hold, a shot. */
+    /** Holds setpoint {@code i} until the wheel is in its window (or ARRIVE_MAX_S). */
+    private void arrive(int i) {
+        double sp = TunerSettings.SETPOINTS_RPM[i];
+        hold(sp);
+        double start = host.seconds();
+        do tuneStep();
+        while (Math.abs(scoreRpm() - sp) > at(TunerSettings.WINDOW_RPM, i) && host.seconds() - start < TunerSettings.ARRIVE_MAX_S);
+    }
+
+    /** One trial of the working settings at setpoint {@code i}, already near it: a shot, the recovery,
+     *  and how steady it is after. */
     private Trial trial(int i) {
         double sp = TunerSettings.SETPOINTS_RPM[i];
         double window = at(TunerSettings.WINDOW_RPM, i);
-        double from = sp >= 1000.0 ? Math.min(TunerSettings.STEP_FROM_RPM, sp / 2.0) : sp / 2.0;
-        hold(from);
-        runFor(TunerSettings.PRE_STEP_S);
+        double rippleMax = at(TunerSettings.RIPPLE_MAX_RPM, i);
+        hold(sp);
         Samples s = new Samples();
         recording = s;
-        hold(sp);
-        runFor(TunerSettings.STEP_S);
-        int stepEnd = s.n;
-        Trial t = new Trial();
-        boolean shot = isShotSetpoint(sp);
-        if (shot) {
-            fireShot(TunerSettings.SHOT_CUT_S);
-            runFor(TunerSettings.SHOT_CUT_S);
-            int cutEnd = s.n;
-            runFor(TunerSettings.SHOT_RECOVER_S);
-            double[] tt = s.t(), rr = s.rpm();
-            t.recoveryS = FlywheelMetrics.recoveryS(tt, rr, cutEnd, s.n, sp, window);
-        }
+        fireShot(TunerSettings.SHOT_CUT_S);
+        runFor(TunerSettings.SHOT_CUT_S);
+        int cutEnd = s.n;
+        runFor(TunerSettings.TRIAL_RECOVER_S + TunerSettings.TRIAL_HOLD_S);
         recording = null;
-        double[] tt = s.t(), rr = s.rpm(), pp = s.power();
-        t.step = FlywheelMetrics.step(tt, rr, pp, 0, stepEnd, sp, window);
-        int holdFrom = indexAtOrAfter(tt, tt[0] + TunerSettings.STEP_S / 2.0, stepEnd);
-        t.hold = FlywheelMetrics.hold(rr, holdFrom, stepEnd, sp, window);
-        t.oscillating = FlywheelMetrics.oscillating(rr, holdFrom, stepEnd, sp, window, TunerSettings.OSCILLATION_SWINGS);
+        double[] tt = s.t(), rr = s.rpm();
+        Trial t = new Trial();
+        t.recoveryS = FlywheelMetrics.recoveryS(tt, rr, cutEnd, s.n, sp, window);
+        t.overshootRpm = FlywheelMetrics.step(tt, rr, null, cutEnd, s.n, sp, window).overshootRpm;
+        int holdFrom = indexAtOrAfter(tt, tt[cutEnd] + TunerSettings.TRIAL_RECOVER_S, s.n);
+        t.hold = FlywheelMetrics.hold(rr, holdFrom, s.n, sp, window);
         double overLimit = Math.max(TunerSettings.MAX_OVERSHOOT * sp, window);
-        if (t.oscillating) reject(t, "oscillating");
-        else if (Double.isNaN(t.step.settleS)) reject(t, "never settled in the window");
-        else if (t.step.overshootRpm > overLimit) reject(t, String.format(Locale.ROOT, "overshoot %.0f > %.0f rpm", t.step.overshootRpm, overLimit));
-        else if (t.hold.peakToPeakRpm > TunerSettings.SEARCH_RIPPLE_SHARE * at(TunerSettings.RIPPLE_MAX_RPM, i))
-            reject(t, String.format(Locale.ROOT, "ripple %.0f > %.0f rpm (%.0f %% of the pass bar, for margin)", t.hold.peakToPeakRpm,
-                    TunerSettings.SEARCH_RIPPLE_SHARE * at(TunerSettings.RIPPLE_MAX_RPM, i), 100 * TunerSettings.SEARCH_RIPPLE_SHARE));
-        else if (shot && Double.isNaN(t.recoveryS)) reject(t, "the shot never recovered");
-        if (!t.rejected) t.score = t.step.settleS + 0.5 * t.step.riseS + (shot ? t.recoveryS : 0.0)
-                + TunerSettings.RIPPLE_SCORE_S * t.hold.peakToPeakRpm / at(TunerSettings.RIPPLE_MAX_RPM, i);
+        double rippleLimit = TunerSettings.SEARCH_RIPPLE_SHARE * rippleMax;
+        if (FlywheelMetrics.oscillating(rr, holdFrom, s.n, sp, window, TunerSettings.OSCILLATION_SWINGS)) reject(t, "oscillating");
+        else if (Double.isNaN(t.recoveryS)) reject(t, "the shot never recovered");
+        else if (t.overshootRpm > overLimit) reject(t, String.format(Locale.ROOT, "overshoot %.0f > %.0f rpm", t.overshootRpm, overLimit));
+        else if (t.hold.peakToPeakRpm > rippleLimit)
+            reject(t, String.format(Locale.ROOT, "ripple %.0f > %.0f rpm (%.0f %% of the pass bar, for margin)",
+                    t.hold.peakToPeakRpm, rippleLimit, 100 * TunerSettings.SEARCH_RIPPLE_SHARE));
+        if (!t.rejected) t.score = t.recoveryS + TunerSettings.RIPPLE_SCORE_S * t.hold.peakToPeakRpm / rippleMax;
         return t;
     }
 
@@ -627,46 +679,7 @@ public final class FlywheelTunerCore {
         return Math.max(0, limit - 1);
     }
 
-    // ---- 3. filters ----
-
-    private enum Filter { RPM, POWER, DERIVATIVE }
-
-    private double pickFilter(Result r, String name, double[] candidates, int i, Filter which) {
-        double sp = TunerSettings.SETPOINTS_RPM[i];
-        phase = "filters at " + Math.round(sp) + " rpm";
-        double best = candidates[0];
-        Trial bestT = null;
-        for (double a : candidates) {
-            detail = String.format(Locale.ROOT, "%s %.2f", name, a);
-            if (which == Filter.RPM) cfg.rpmFilterAlpha = a;
-            else if (which == Filter.POWER) cfg.powerSmoothingAlpha = a;
-            else cfg.derivativeAlpha = a;
-            Trial t = trial(i);
-            r.report.add(String.format(Locale.ROOT, "%s %.2f at %.0f: %s", name, a, sp, t));
-            if (bestT == null) {
-                best = a;
-                bestT = t;
-                continue;
-            }
-            boolean smootherHelps = !t.rejected
-                    && t.hold.peakToPeakRpm <= (1.0 - TunerSettings.FILTER_MIN_RIPPLE_GAIN) * bestT.hold.peakToPeakRpm
-                    && recoveryNoWorse(t, bestT);
-            if (bestT.rejected && !t.rejected || smootherHelps) {
-                best = a;
-                bestT = t;
-            }
-        }
-        r.report.add(String.format(Locale.ROOT, "-> %s %.2f (ripple %.0f rpm; the least smoothing unless more cut the ripple %.0f %%)",
-                name, best, bestT.hold.peakToPeakRpm, 100 * TunerSettings.FILTER_MIN_RIPPLE_GAIN));
-        return best;
-    }
-
-    private static boolean recoveryNoWorse(Trial t, Trial base) {
-        if (Double.isNaN(base.recoveryS)) return true;
-        return !Double.isNaN(t.recoveryS) && t.recoveryS <= base.recoveryS * 1.2 + 0.05;
-    }
-
-    // ---- 4. gains per setpoint ----
+    // ---- 3. gains per setpoint ----
 
     private SetpointResult tuneSetpoint(Result r, int i, double maxRpm) {
         double sp = TunerSettings.SETPOINTS_RPM[i];
@@ -676,22 +689,27 @@ public final class FlywheelTunerCore {
         cfg.gainScheduleRpm = null;
         cfg.kI = 0.0;
         cfg.kD = 0.0;
-        double bestKp = Double.NaN;
-        Trial bestT = null;
+        cfg.kP = TunerSettings.LOOP_GAINS[0] / maxRpm;
+        arrive(i);
+        List<Double> kPs = new ArrayList<>();
+        List<Trial> passed = new ArrayList<>();
+        double bestScore = Double.POSITIVE_INFINITY;
         Trial leastBad = null;
         double leastBadKp = Double.NaN;
         int rejectsAfterPass = 0;
         int noGain = 0;
         for (double g : TunerSettings.LOOP_GAINS) {
+            if (searchTimeUp()) break;
             cfg.kP = g / maxRpm;
-            detail = String.format(Locale.ROOT, "kP %.6f (loop gain %.2f)", cfg.kP, g);
+            detail = String.format(Locale.ROOT, "kP %.6f (loop gain %.0f)", cfg.kP, g);
             Trial t = trial(i);
             r.report.add(String.format(Locale.ROOT, "%.0f rpm kP %.6f: %s", sp, cfg.kP, t));
             if (!t.rejected) {
                 rejectsAfterPass = 0;
-                if (bestT == null || t.score < bestT.score) {
-                    bestT = t;
-                    bestKp = cfg.kP;
+                kPs.add(cfg.kP);
+                passed.add(t);
+                if (t.score < bestScore) {
+                    bestScore = t.score;
                     noGain = 0;
                 } else if (++noGain >= TunerSettings.KP_STOP_AFTER_NO_GAIN) {
                     break;   // more gain stopped helping
@@ -702,86 +720,101 @@ public final class FlywheelTunerCore {
                     leastBad = t;
                     leastBadKp = cfg.kP;
                 }
-                if (bestT != null && ++rejectsAfterPass >= 2) break;   // past the useful range
+                if (!passed.isEmpty() && ++rejectsAfterPass >= 2) break;   // past the useful range
             }
         }
-        if (bestT == null) {
+        if (passed.isEmpty()) {
             out.failed = true;
-            out.failure = leastBad == null ? "no trial" : String.format(Locale.ROOT, "best was kP %.6f: %s", leastBadKp, leastBad.why);
+            out.failure = leastBad == null ? "out of time" : String.format(Locale.ROOT, "best was kP %.6f: %s", leastBadKp, leastBad.why);
             return out;
         }
-        out.kP = bestKp * TunerSettings.KP_MARGIN;
+        // Aggressive on purpose: the highest gain that is about as good as the best.
+        int pick = passed.size() - 1;
+        while (passed.get(pick).score > bestScore + TunerSettings.KP_SCORE_SLACK_S) pick--;
+        out.kP = kPs.get(pick) * TunerSettings.KP_MARGIN;
+        out.chosenBy = String.format(Locale.ROOT, "the highest kP scoring within %.2f s of the best %.2f, %.6f, x %.2f",
+                TunerSettings.KP_SCORE_SLACK_S, bestScore, kPs.get(pick), TunerSettings.KP_MARGIN);
         cfg.kP = out.kP;
-        phase = speedLabel(i) + ": kP check";
-        Trial base = trial(i);
-        r.report.add(String.format(Locale.ROOT, "%.0f rpm kP %.6f (best %.6f x %.2f): %s", sp, out.kP, bestKp, TunerSettings.KP_MARGIN, base));
-        if (base.rejected) {
-            // The margin made it worse (too slow to settle): keep the best itself.
-            out.kP = bestKp;
-            cfg.kP = bestKp;
-            base = bestT;
-        }
-        out.chosenBy = String.format(Locale.ROOT, "best score %.2f at kP %.6f", bestT.score, bestKp);
+        Trial base = passed.get(pick);
 
         // kD: only if it cuts the ripple.
         phase = speedLabel(i) + ": kD";
-        double bestKd = 0.0;
-        Trial kdBase = base;
         for (double tau : TunerSettings.KD_TAUS_S) {
+            if (searchTimeUp()) break;
             cfg.kD = out.kP * tau;
             detail = String.format(Locale.ROOT, "kD %.7f", cfg.kD);
             Trial t = trial(i);
             r.report.add(String.format(Locale.ROOT, "%.0f rpm kD %.7f: %s", sp, cfg.kD, t));
-            if (!t.rejected && t.hold.peakToPeakRpm <= (1.0 - TunerSettings.KD_MIN_RIPPLE_GAIN) * kdBase.hold.peakToPeakRpm
-                    && t.score <= kdBase.score * 1.1) {
-                bestKd = cfg.kD;
-                kdBase = t;
+            if (!t.rejected && t.hold.peakToPeakRpm <= (1.0 - TunerSettings.KD_MIN_RIPPLE_GAIN) * base.hold.peakToPeakRpm
+                    && t.score <= base.score * 1.1) {
+                out.kD = cfg.kD;
+                base = t;
             }
         }
-        cfg.kD = bestKd;
-        out.kD = bestKd;
-        if (bestKd > 0 && i == mainIndex()) {
-            cfg.derivativeAlpha = pickFilter(r, "derivativeAlpha", TunerSettings.DERIVATIVE_ALPHAS, i, Filter.DERIVATIVE);
-        }
+        cfg.kD = out.kD;
 
         // kI: only if a mean error is left.
         phase = speedLabel(i) + ": kI";
-        double meanTol = Math.min(TunerSettings.KI_IF_MEAN_TOL_SHARE * at(TunerSettings.MEAN_TOL_RPM, i),
-                TunerSettings.KI_IF_MEAN_ERROR_OVER * Math.max(sp, 1000.0));
-        out.kI = 0.0;
-        double limitBefore = cfg.integralLimit;
         double fullTol = at(TunerSettings.MEAN_TOL_RPM, i);
-        if (Math.abs(kdBase.hold.meanErrorRpm) > meanTol) {
-            // The calmest kI that best removes the mean error: the smallest that gets under the
-            // trigger, else the one with the least error, if that is inside the full tolerance.
-            Trial bestKiT = null;
-            double bestKi = 0.0;
+        double wanted = TunerSettings.KI_IF_MEAN_TOL_SHARE * fullTol;
+        if (Math.abs(base.hold.meanErrorRpm) > wanted) {
+            // The smallest kI that gets under the trigger, else the one with the least error.
+            double least = Math.abs(base.hold.meanErrorRpm);
             for (double rate : TunerSettings.KI_RATES) {
+                if (searchTimeUp()) break;
                 cfg.kI = out.kP * rate;
                 cfg.integralLimit = TunerSettings.INTEGRAL_MAX_POWER / cfg.kI;
                 detail = String.format(Locale.ROOT, "kI %.7f", cfg.kI);
                 Trial t = trial(i);
                 r.report.add(String.format(Locale.ROOT, "%.0f rpm kI %.7f: %s", sp, cfg.kI, t));
-                if (t.rejected) continue;
-                if (bestKiT == null || Math.abs(t.hold.meanErrorRpm) < Math.abs(bestKiT.hold.meanErrorRpm)) {
-                    bestKiT = t;
-                    bestKi = cfg.kI;
-                }
-                if (Math.abs(t.hold.meanErrorRpm) <= meanTol) break;
-            }
-            if (bestKiT != null && Math.abs(bestKiT.hold.meanErrorRpm) <= fullTol
-                    && Math.abs(bestKiT.hold.meanErrorRpm) < Math.abs(kdBase.hold.meanErrorRpm)) {
-                out.kI = bestKi;
-                kdBase = bestKiT;
-            } else {
-                r.report.add(String.format(Locale.ROOT, "%.0f rpm: no kI brought the %.1f rpm mean error inside +-%.0f",
-                        sp, kdBase.hold.meanErrorRpm, fullTol));
+                if (t.rejected || Math.abs(t.hold.meanErrorRpm) >= least) continue;
+                out.kI = cfg.kI;
+                least = Math.abs(t.hold.meanErrorRpm);
+                if (least <= wanted) break;
             }
         }
-        cfg.integralLimit = out.kI > 0 ? TunerSettings.INTEGRAL_MAX_POWER / out.kI : limitBefore;
         cfg.kI = out.kI;
+        if (out.kI > 0) cfg.integralLimit = TunerSettings.INTEGRAL_MAX_POWER / out.kI;
         r.report.add(String.format(Locale.ROOT, "-> %.0f rpm: kP %.6f, kI %.7f, kD %.7f (%s)", sp, out.kP, out.kI, out.kD, out.chosenBy));
         return out;
+    }
+
+    // ---- 4. bang-bang ----
+
+    private double bangBangFound = 0.0;
+
+    /** The band (Config.bangBangRpm) whose spin-up into setpoint {@code i} settles soonest. */
+    private void pickBangBang(Result r, int i) {
+        double sp = TunerSettings.SETPOINTS_RPM[i];
+        double window = at(TunerSettings.WINDOW_RPM, i);
+        phase = "bang-bang";
+        double best = Double.POSITIVE_INFINITY;
+        bangBangFound = 0.0;
+        for (double band : TunerSettings.BANG_BANG_RPMS) {
+            if (searchTimeUp()) break;
+            detail = String.format(Locale.ROOT, "full power until %.0f rpm away", band);
+            cfg.bangBangRpm = band;
+            // Down to where the wheel must work to come back; it coasts, so no lower than needed.
+            hold(sp * TunerSettings.BANG_FROM_SHARE);
+            double start = host.seconds();
+            do tuneStep();
+            while (scoreRpm() > sp * TunerSettings.BANG_FROM_SHARE + window && host.seconds() - start < TunerSettings.ARRIVE_MAX_S);
+            Samples s = new Samples();
+            recording = s;
+            hold(sp);
+            runFor(TunerSettings.BANG_STEP_S);
+            recording = null;
+            FlywheelMetrics.Step step = FlywheelMetrics.step(s.t(), s.rpm(), s.power(), 0, s.n, sp, window);
+            r.report.add(String.format(Locale.ROOT, "bang-bang %.0f rpm: %s", band, step));
+            if (step.settleS < best - TunerSettings.BANG_MIN_GAIN_S) {
+                best = step.settleS;
+                bangBangFound = band;
+            }
+        }
+        cfg.bangBangRpm = bangBangFound;
+        r.report.add(bangBangFound > 0
+                ? String.format(Locale.ROOT, "-> bangBangRpm %.0f: the soonest settled, %.2f s", bangBangFound, best)
+                : "-> bangBangRpm 0 (off): no band settled");
     }
 
     // ---- 6. verification ----
@@ -792,14 +825,13 @@ public final class FlywheelTunerCore {
         Check c = new Check();
         c.rpm = sp;
         c.run = run;
-        phase = "verify run " + run + " of " + TunerSettings.VERIFY_REPEATS + ", " + speedLabel(i);
+        phase = "verify, " + speedLabel(i) + (run > 1 ? ", try " + run : "");
         detail = "";
         // Settle: from wherever it was into the window, up to 4 s.
         hold(sp);
         double start = host.seconds();
         while (host.seconds() - start < 4.0) {
-            if (!host.keepGoing()) throw new Aborted();
-            step();
+            tuneStep();
             if (host.seconds() - start > 0.3 && Math.abs(scoreRpm() - sp) <= window) {
                 c.settleS = host.seconds() - start;
                 break;
@@ -824,7 +856,7 @@ public final class FlywheelTunerCore {
             fireShot(TunerSettings.SHOT_CUT_S);
             runFor(TunerSettings.SHOT_CUT_S);
             int cutEnd = s.n;
-            runFor(TunerSettings.SHOT_RECOVER_S);
+            runFor(TunerSettings.TRIAL_RECOVER_S);
             c.recoveryS = FlywheelMetrics.recoveryS(s.t(), s.rpm(), cutEnd, s.n, sp, window);
             if (!(c.recoveryS <= TunerSettings.MAX_RECOVERY_S))
                 missed.add(String.format(Locale.ROOT, "shot recovery %.2f > %.2f s", c.recoveryS, TunerSettings.MAX_RECOVERY_S));
@@ -837,7 +869,7 @@ public final class FlywheelTunerCore {
                 if (k < TunerSettings.BURST_SHOTS - 1) runFor(Math.max(0.0, TunerSettings.BURST_SPACING_S - TunerSettings.SHOT_CUT_S));
             }
             int lastCutEnd = s.n;
-            runFor(TunerSettings.SHOT_RECOVER_S);
+            runFor(TunerSettings.TRIAL_RECOVER_S);
             c.burstMinRpm = FlywheelMetrics.min(s.rpm(), burstStart, s.n);
             c.burstRecoveryS = FlywheelMetrics.recoveryS(s.t(), s.rpm(), lastCutEnd, s.n, sp, window);
             if (!(c.burstRecoveryS <= TunerSettings.MAX_RECOVERY_S))
@@ -870,8 +902,8 @@ public final class FlywheelTunerCore {
         List<String> p = r.paste;
         p.add(String.format(Locale.ROOT, "// %s: %s by the V2 Shooter Tuner (%s), battery %.2f V at the start;",
                 field, r.pass ? "CALIBRATED FROM ROBOT" : "NOT VERIFIED (FAIL), do not paste", dateLabel, r.startVolts));
-        p.add(String.format(Locale.ROOT, "// feedforward sweep r2 %.4f, rms %.1f ticks/s; verified %d x at %s rpm.",
-                r.ff.r2, r.fitRmsTps, TunerSettings.VERIFY_REPEATS, joined(TunerSettings.SETPOINTS_RPM, "%.0f")));
+        p.add(String.format(Locale.ROOT, "// feedforward sweep r2 %.4f, rms %.1f ticks/s; verified at %s rpm.",
+                r.ff.r2, r.fitRmsTps, joined(TunerSettings.SETPOINTS_RPM, "%.0f")));
         p.add(String.format(Locale.ROOT, "%s.ffReferenceVoltage = %.1f;", field, cfg.ffReferenceVoltage));
         p.add(String.format(Locale.ROOT, "%s.ffReferenceMaxTicksPerSec = %.1f;", field, cfg.ffReferenceMaxTicksPerSec));
         p.add(String.format(Locale.ROOT, "%s.kF = %.1f;", field, cfg.kF));
@@ -879,6 +911,7 @@ public final class FlywheelTunerCore {
         p.add(String.format(Locale.ROOT, "%s.kP = %.6f;", field, cfg.kP));
         p.add(String.format(Locale.ROOT, "%s.kI = %.7f;", field, cfg.kI));
         p.add(String.format(Locale.ROOT, "%s.kD = %.7f;", field, cfg.kD));
+        p.add(String.format(Locale.ROOT, "%s.bangBangRpm = %.0f;", field, cfg.bangBangRpm));
         p.add(String.format(Locale.ROOT, "%s.integralLimit = %.1f;", field, cfg.integralLimit));
         p.add(String.format(Locale.ROOT, "%s.derivativeAlpha = %.2f;", field, cfg.derivativeAlpha));
         p.add(String.format(Locale.ROOT, "%s.rpmFilterAlpha = %.2f;", field, cfg.rpmFilterAlpha));
@@ -907,7 +940,7 @@ public final class FlywheelTunerCore {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < a.length; i++) {
             if (i > 0) b.append(", ");
-            b.append(String.format(Locale.ROOT, fmt, a[i]));
+            b.append(Double.isNaN(a[i]) ? "Double.NaN" : String.format(Locale.ROOT, fmt, a[i]));
         }
         return b.toString();
     }
@@ -921,6 +954,8 @@ public final class FlywheelTunerCore {
         to.kP = from.kP;
         to.kI = from.kI;
         to.kD = from.kD;
+        to.bangBangRpm = from.bangBangRpm;
+        to.bangBangMinTargetRpm = from.bangBangMinTargetRpm;
         to.integralLimit = from.integralLimit;
         to.derivativeAlpha = from.derivativeAlpha;
         to.rpmFilterAlpha = from.rpmFilterAlpha;
