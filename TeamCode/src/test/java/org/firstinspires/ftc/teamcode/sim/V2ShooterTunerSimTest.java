@@ -118,7 +118,7 @@ class V2ShooterTunerSimTest {
 
     @Test
     void theFullTunePassesInUnderTwoMinutesAndTurnsOnBangBang() {
-        String report = tuneAndCheck(TUNER, new BioHorsV2Sim(), "normal wheel");
+        String report = tuneAndCheck(ConfiguredV2ShooterTuner.CLASS, new BioHorsV2Sim(), "normal wheel");
         assertTrue(number(report, "V2_SHOOTER[.]bangBangRpm = ([0-9.]+);") > 0, "bang-bang is on");
         assertEquals(0.0, secondMotorMost, 0.0, "one motor picked: shooter2 is never driven");
         assertTrue(telemetrySaid("turn on twoMotors in Panels"), "it says shooter2 is there but not used");
@@ -137,7 +137,7 @@ class V2ShooterTunerSimTest {
 
     @Test
     void withTwoMotorsBothGetTheSamePowerForTheWholeTune() {
-        tuneAndCheck(ConfiguredV2ShooterTuner.CLASS, new BioHorsV2Sim(2 * BioHorsSim.SHOOTER_RESPONSE_PER_S), "two motors");
+        tuneAndCheck(TUNER, new BioHorsV2Sim(2 * BioHorsSim.SHOOTER_RESPONSE_PER_S), "two motors");
         assertTrue(telemetrySaid("Tuning BOTH motors"), "the screen says both");
         assertEquals(1.0, secondMotorMost, 1e-9, "shooter2 was driven, up to full power");
         // Not 0: where the tuner cuts the power between two steps, shooter2 follows one loop later.

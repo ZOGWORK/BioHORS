@@ -29,7 +29,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String HOOD_ENABLED = "sim.v2.hoodEnabled";
     /** V2Constants.SHOT_TABLE_ENABLED for this run (off on the robot until the hood is fitted). */
     static final String SHOT_TABLE = "sim.v2.shotTableEnabled";
-    /** V2Constants.SHOOTER_TWO_MOTORS for this run (off on the robot until the second motor is fitted). */
+    /** V2Constants.SHOOTER_TWO_MOTORS for this run (on, on the robot). */
     static final String TWO_MOTORS = "sim.v2.shooterTwoMotors";
     /** V2Constants.BALL_PROBE_AT_PLAY for this run (off on the robot). */
     static final String PROBE_AT_PLAY = "sim.v2.ballProbeAtPlay";

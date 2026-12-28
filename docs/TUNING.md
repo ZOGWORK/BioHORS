@@ -282,8 +282,8 @@ shooter fitted:
    left (only `shooter`), then dpad right (only `shooter2`). The ball goes up the FRONT of the wheel, so the
    front must move up both times. If not, flip `shooterReversed` or `shooter2Reversed` on Panels' **Shooter**
    page. They face opposite ways, so the two must differ. (Nothing needs unplugging.)
-2. **Both motors.** Turn `twoMotors` on, on the same page, and press X. If they fight, the code cuts
-   `shooter2` after 0.25 s and the screen says so. Then tune (8e). To keep it, set `SHOOTER_TWO_MOTORS` true.
+2. **Both motors.** Leave `twoMotors` on (it is by default since 2026-12-28) and press X. If they fight, the code cuts
+   `shooter2` after 0.25 s and the screen says so. Then tune (8e).
 3. **Hood servo.** With the Servo Range Test (pick `hoodServo`; leave it on 600-2400 us), find the position at
    15 deg and at 25 deg with the bumpers, 0.01 a press. It starts at 0.5: fit the horn so that is inside the
    hood's travel. Put them in `V2Constants.HOOD_POS_AT_15` and `HOOD_POS_AT_25`. A wrong number drives the hood into its stop.
@@ -332,7 +332,7 @@ showing `target` and `shooter`. Run **Shooter Live Tuning**, press X. Every numb
 7. Copy the "CHANGED" lines from the Driver Station into the code: a restart loses them.
 
 The V2 Shooter Tuner does the same job by itself, in under 2 minutes, bang-bang included (robot on blocks, no pollen,
-a battery over 11.5 V). For two motors turn on `twoMotors` BEFORE its INIT; the screen says "Tuning BOTH motors".
+a battery over 11.5 V). It tunes both motors (`twoMotors`, read at its INIT); the screen says "Tuning BOTH motors".
 Going from one motor to two, run it again: the wheel answers faster, so one motor's `kP` rings. After it, reload
 Panels to see its numbers, and paste its block into the code. `kI` is not on the page; the tuner sets it.
 
