@@ -61,17 +61,17 @@ class V2TeleOpSimTest {
 
     /** One loop's worth of what the devices were commanded. */
     static final class Sample {
-        final double light, gate, turretLeft;
+        final double light, gate, turretServo;
         final double lightLowUs, lightHighUs, turretLowUs, turretHighUs;
         double shooterRpm, transferPower, intakePower, flowerLeft, drivePower;
         /** The drive plant's true pose: field inches and radians CCW. */
         double x, y, headingRad;
 
-        Sample(double light, double gate, double turretLeft,
+        Sample(double light, double gate, double turretServo,
                double lightLowUs, double lightHighUs, double turretLowUs, double turretHighUs) {
             this.light = light;
             this.gate = gate;
-            this.turretLeft = turretLeft;
+            this.turretServo = turretServo;
             this.lightLowUs = lightLowUs;
             this.lightHighUs = lightHighUs;
             this.turretLowUs = turretLowUs;
@@ -80,7 +80,7 @@ class V2TeleOpSimTest {
 
         double light() { return light; }
         double gate() { return gate; }
-        double turretLeft() { return turretLeft; }
+        double turretServo() { return turretServo; }
         double lightLowUs() { return lightLowUs; }
         double lightHighUs() { return lightHighUs; }
         double turretLowUs() { return turretLowUs; }
@@ -181,8 +181,8 @@ class V2TeleOpSimTest {
         }, null);
 
         double centre = V2Constants.TURRET_CENTRE_POS;
-        assertTrue(Math.abs(s.get(45).turretLeft() - centre) > 0.02,
-                "aiming before the reset turns the turret off centre: " + s.get(45).turretLeft());
+        assertTrue(Math.abs(s.get(45).turretServo() - centre) > 0.02,
+                "aiming before the reset turns the turret off centre: " + s.get(45).turretServo());
         assertLightChain(s.get(45), PURPLE, "purple before the reset");
 
         int blueOnsets = 0, firstBlue = -1, lastBlue = -1;
@@ -206,10 +206,10 @@ class V2TeleOpSimTest {
         assertLightChain(s.get(lastBlue + 5), PURPLE, "back to purple after the blue");
         // The turret has its own 0.9 s hold (RESET_TURRET_HOLD_S, 45 loops), not the light's 5 s.
         for (int i = firstBlue; i < firstBlue + 40; i++) {
-            assertEquals(centre, s.get(i).turretLeft(), 1e-9, "turret held centred after the reset, tick " + i);
+            assertEquals(centre, s.get(i).turretServo(), 1e-9, "turret held centred after the reset, tick " + i);
         }
-        assertTrue(Math.abs(s.get(firstBlue + 100).turretLeft() - centre) > 0.02,
-                "the turret aims again while the light is still blue: " + s.get(firstBlue + 100).turretLeft());
+        assertTrue(Math.abs(s.get(firstBlue + 100).turretServo() - centre) > 0.02,
+                "the turret aims again while the light is still blue: " + s.get(firstBlue + 100).turretServo());
         assertLightChain(s.get(firstBlue + 100), BLUE, "still blue when the turret is aiming again");
     }
 
@@ -225,7 +225,7 @@ class V2TeleOpSimTest {
         for (int i = 0; i < s.size() && firstBlue < 0; i++) if (s.get(i).light() == BLUE) firstBlue = i;
         assertTrue(firstBlue >= 74 && firstBlue <= 78, "gamepad2's held X resets after 0.5 s, at tick " + firstBlue);
         for (int i = firstBlue; i < firstBlue + 40; i++) {
-            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "turret centred by the reset, tick " + i);
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "turret centred by the reset, tick " + i);
         }
     }
 
@@ -521,9 +521,9 @@ class V2TeleOpSimTest {
             g1.right_bumper = tick >= 30 && tick < 60 && (tick - 30) % 10 < 3;
             g1.left_bumper = tick >= 90 && tick < 120 && (tick - 90) % 10 < 3;
         }, null);
-        double before = s.get(25).turretLeft();
-        double afterRight = s.get(80).turretLeft();
-        double afterLeft = s.get(140).turretLeft();
+        double before = s.get(25).turretServo();
+        double afterRight = s.get(80).turretServo();
+        double afterLeft = s.get(140).turretServo();
         // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/315
         // of servo travel at 1:1; RIGHT is clockwise, a lower position.
         assertEquals(before - 3 * 2.0 / 315.0, afterRight, 1e-6, "three RB presses: 6 deg right");
@@ -540,9 +540,9 @@ class V2TeleOpSimTest {
             g2.right_bumper = tick >= 30 && tick < 60 && (tick - 30) % 10 < 3;
             g2.left_bumper = tick >= 90 && tick < 93;
         }, null);
-        double before = s.get(25).turretLeft();
-        assertEquals(before - 3 * 2.0 / 315.0, s.get(80).turretLeft(), 1e-6, "three gamepad2 RB presses: 6 deg right");
-        assertEquals(before - 2 * 2.0 / 315.0, s.get(140).turretLeft(), 1e-6, "one gamepad2 LB press: 2 deg back");
+        double before = s.get(25).turretServo();
+        assertEquals(before - 3 * 2.0 / 315.0, s.get(80).turretServo(), 1e-6, "three gamepad2 RB presses: 6 deg right");
+        assertEquals(before - 2 * 2.0 / 315.0, s.get(140).turretServo(), 1e-6, "one gamepad2 LB press: 2 deg back");
     }
 
     @Test
@@ -557,8 +557,8 @@ class V2TeleOpSimTest {
         }, tick -> {
             if (tick == 20) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
         });
-        double held = s.get(30).turretLeft();
-        assertEquals(held - 2 * 2.0 / 315.0, s.get(90).turretLeft(), 1e-6,
+        double held = s.get(30).turretServo();
+        assertEquals(held - 2 * 2.0 / 315.0, s.get(90).turretServo(), 1e-6,
                 "two RB presses on a bad pose: 4 deg right of the held aim");
     }
 
@@ -571,7 +571,7 @@ class V2TeleOpSimTest {
             if (phase != OpModePhase.ACTIVE) return;
             g1.right_bumper = tick >= 20 && tick < 170 && (tick - 20) % 10 < 3;
         }, null);
-        assertEquals(s.get(15).turretLeft() - 20.0 / 315.0, s.get(190).turretLeft(), 1e-6,
+        assertEquals(s.get(15).turretServo() - 20.0 / 315.0, s.get(190).turretServo(), 1e-6,
                 "fifteen RB presses: capped at 20 deg right");
     }
 
@@ -814,12 +814,12 @@ class V2TeleOpSimTest {
         }, tick -> {
             if (tick == 60) sim.pinpoint.moveChassisTo((-40.0 + 30.0) * 25.4, -40.0 * 25.4, 0.0);
         });
-        double held = s.get(58).turretLeft();
+        double held = s.get(58).turretServo();
         for (int i = 62; i < 150; i++) {
-            assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds on a jumped pose, tick " + i);
+            assertEquals(held, s.get(i).turretServo(), 1e-9, "the turret holds on a jumped pose, tick " + i);
         }
         assertTrue(telemetrySaid("POSE INVALID"), "the Shot line says the pose is invalid");
-        assertTrue(Math.abs(s.get(239).turretLeft() - held) > 0.02, "after the X reset it aims again");
+        assertTrue(Math.abs(s.get(239).turretServo() - held) > 0.02, "after the X reset it aims again");
     }
 
     @Test
@@ -832,10 +832,10 @@ class V2TeleOpSimTest {
         }, tick -> {
             if (tick == 60) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
         });
-        assertTrue(Math.abs(s.get(55).turretLeft() - s.get(30).turretLeft()) > 1e-4, "aiming while driving before the fault");
-        double held = s.get(62).turretLeft();
+        assertTrue(Math.abs(s.get(55).turretServo() - s.get(30).turretServo()) > 1e-4, "aiming while driving before the fault");
+        double held = s.get(62).turretServo();
         for (int i = 63; i < 120; i++) {
-            assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds with the Pinpoint faulted, tick " + i);
+            assertEquals(held, s.get(i).turretServo(), 1e-9, "the turret holds with the Pinpoint faulted, tick " + i);
         }
         assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
         assertLightChain(s.get(50), PURPLE, "purple before the fault");
@@ -1053,7 +1053,7 @@ class V2TeleOpSimTest {
         }, null);
         // The turret the last loop commanded (STOP then centres it, so not sim.turretDeg() after the
         // run): forward is the servo's middle, 315 deg of servo per unit, 1:1 to the turret.
-        double lastLoopTurretDeg = (s.get(ticks - 1).turretLeft() - 0.5) * 315.0;
+        double lastLoopTurretDeg = (s.get(ticks - 1).turretServo() - 0.5) * 315.0;
 
         RunResult log = RunResult.fromRlog("V2TeleOp", file, ticks);
         assertTrue(log.frameCount() >= ticks - 2, "about one frame per loop: " + log.frameCount());
@@ -1187,9 +1187,9 @@ class V2TeleOpSimTest {
 
     private static Sample sample(BioHorsV2Sim sim) {
         FakeServo l = sim.light;
-        FakeServo t = sim.turretLeft;
+        FakeServo t = sim.turretServo;
         Sample s = new Sample(sim.light.getPosition(), sim.gate.getPosition(),
-                sim.turretLeft.getPosition(),
+                sim.turretServo.getPosition(),
                 l.getPwmRange().usPulseLower, l.getPwmRange().usPulseUpper,
                 t.getPwmRange().usPulseLower, t.getPwmRange().usPulseUpper);
         s.shooterRpm = sim.shooterRpm();
@@ -1232,7 +1232,7 @@ class V2TeleOpSimTest {
         assertTrue(Math.abs(s.get(199).headingRad - s.get(60).headingRad) > Math.toRadians(30),
                 "the robot turned by hand");
         for (int i = 80; i < 200; i++) {
-            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9,
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9,
                     "the turret stays locked forward in MANUAL, tick " + i);
         }
         assertTrue(s.stream().noneMatch(t -> t.light() == BLUE), "a double tap is not a reset");
@@ -1249,7 +1249,7 @@ class V2TeleOpSimTest {
         }, null);
         assertTrue(telemetrySaid("MANUAL (turret locked forward)"), "gamepad2's double tap: MANUAL");
         for (int i = 80; i < 200; i++) {
-            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "turret locked, tick " + i);
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "turret locked, tick " + i);
         }
         assertTrue(s.stream().noneMatch(t -> t.light() == BLUE), "and not a reset");
     }
@@ -1284,8 +1284,8 @@ class V2TeleOpSimTest {
             if (phase == OpModePhase.ACTIVE) g1.x = (tick >= 20 && tick < 23) || (tick >= 50 && tick < 53);
         }, null);
         assertFalse(telemetrySaid("MANUAL (turret locked forward)"), "two slow presses are not a double tap");
-        assertTrue(Math.abs(s.get(140).turretLeft() - V2Constants.TURRET_CENTRE_POS) > 0.02,
-                "the turret still tracks the cell: " + s.get(140).turretLeft());
+        assertTrue(Math.abs(s.get(140).turretServo() - V2Constants.TURRET_CENTRE_POS) > 0.02,
+                "the turret still tracks the cell: " + s.get(140).turretServo());
     }
 
     @Test
@@ -1303,7 +1303,7 @@ class V2TeleOpSimTest {
         assertTrue(after < 5.0, "the left trigger turned the chassis to face the cell: " + after + " deg");
         for (int i = 60; i < 300; i++) {
             assertTrue(s.get(i).intakePower() >= 0.0, "no outtake in MANUAL on the left trigger, tick " + i);
-            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretLeft(), 1e-9, "turret locked, tick " + i);
+            assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "turret locked, tick " + i);
         }
         assertTrue(telemetrySaid("auto-aim: turning to the cell"), "the telemetry says it is aiming");
     }
@@ -1339,7 +1339,7 @@ class V2TeleOpSimTest {
         }, null);
         // In MANUAL: the left trigger aims the chassis, the turret is locked.
         assertTrue(Math.abs(cellErrorDeg(s.get(239))) < 5.0, "MANUAL: the chassis faced the cell");
-        assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(239).turretLeft(), 1e-9, "MANUAL: turret locked");
+        assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(239).turretServo(), 1e-9, "MANUAL: turret locked");
         // Back in turret mode: the left trigger outtakes, the chassis is not turned by it, the turret tracks.
         double heading = s.get(360).headingRad;   // after the hand turn's coast has died away
         // The trigger went down at 300; it outtakes once held OUTTAKE_DELAY_S (2 s = 100 loops).
@@ -1351,15 +1351,15 @@ class V2TeleOpSimTest {
         }
         assertEquals(heading, s.get(449).headingRad, Math.toRadians(1.0), "no chassis aim out of MANUAL");
         // Turned off the cell by hand, the turret swings to track it again.
-        assertTrue(Math.abs(s.get(449).turretLeft() - V2Constants.TURRET_CENTRE_POS) > 0.02,
-                "the turret tracks again: " + s.get(449).turretLeft());
+        assertTrue(Math.abs(s.get(449).turretServo() - V2Constants.TURRET_CENTRE_POS) > 0.02,
+                "the turret tracks again: " + s.get(449).turretServo());
     }
 
     // ------------------------------------------------------------------ no still-robot hold
 
     /** The turret's commanded angle from its left servo, degrees (+ = left). */
     private static double turretDeg(Sample t) {
-        return (t.turretLeft() - V2Constants.TURRET_CENTRE_POS) * V2Constants.SERVO_RANGE_DEG
+        return (t.turretServo() - V2Constants.TURRET_CENTRE_POS) * V2Constants.SERVO_RANGE_DEG
                 * V2Constants.TURRET_DEG_PER_SERVO_DEG;
     }
 
@@ -1421,8 +1421,8 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         List<Sample> s = offFieldThenTurn(sim, false);
         assertTrue(telemetrySaid("POSE INVALID: turret holding"), "the telemetry says it holds");
-        double held = s.get(60).turretLeft();
-        for (int i = 60; i < 200; i++) assertEquals(held, s.get(i).turretLeft(), 1e-9, "the turret holds, tick " + i);
+        double held = s.get(60).turretServo();
+        for (int i = 60; i < 200; i++) assertEquals(held, s.get(i).turretServo(), 1e-9, "the turret holds, tick " + i);
     }
 
     // ------------------------------------------------------------------ the off-field check (off in V2)

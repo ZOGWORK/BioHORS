@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.panels.PanelsPages;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
@@ -36,6 +37,7 @@ public class TurretMesh extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        PanelsPages.sync();
         Servo servo = hardwareMap.get(Servo.class, V2Constants.TURRET_NAME);
         TurretController turret = new TurretController(servo);   // goes to 0 deg (forward)
 
@@ -52,6 +54,7 @@ public class TurretMesh extends LinearOpMode {
         while (opModeIsActive()) {
             double dt = loop.seconds();
             loop.reset();
+            PanelsPages.sync();   // the limits, live
             if (gamepad1.dpad_left) targetDeg = TurretController.maxDeg();
             if (gamepad1.dpad_right) targetDeg = TurretController.minDeg();
             if (gamepad1.a) targetDeg = 0.0;

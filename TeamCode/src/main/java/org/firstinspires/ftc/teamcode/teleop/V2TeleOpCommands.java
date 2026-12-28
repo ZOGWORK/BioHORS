@@ -102,8 +102,9 @@ final class V2TeleOpCommands {
     /** The full speed for a shot from this far (NaN: no pose): the shot table's plus the driver's dpad
      *  trim, or fullRpm with the table off. */
     double fullRpmAt(double distanceIn) {
-        if (!V2Constants.SHOT_TABLE_ENABLED) return fullRpm;
-        return Math.max(0.0, ShotTable.rpmAt(distanceIn) + fullRpm - startRpm);
+        // Read every loop, so a new target typed into Panels applies at once, with the driver's trim kept.
+        double base = V2Constants.SHOT_TABLE_ENABLED ? ShotTable.rpmAt(distanceIn) : MechanismConstants.V2_SHOOTER.targetRpm;
+        return Math.max(0.0, base + fullRpm - startRpm);
     }
 
     /** Dpad up: the hood a step higher. */

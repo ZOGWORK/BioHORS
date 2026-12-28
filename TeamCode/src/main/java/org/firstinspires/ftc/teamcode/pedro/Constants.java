@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
@@ -33,7 +31,6 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
  * OpMode) on 2026-11-05. Re-run it if a pod is moved. Offsets are INCHES.
  * ============================================================================
  */
-@Configurable
 public class Constants {
 
     // ---- Pinpoint localizer config (2 odometry pods) ----

@@ -103,7 +103,7 @@ public final class BioHorsV2Sim implements MatchRobot {
      *  plant: the sim does not join the two shafts, so it checks the commands, not the added torque. */
     public final FakeMotor shooter2 = new FakeMotor(SHOOTER_MAX_TICKS_PER_S, BioHorsSim.SHOOTER_RESPONSE_PER_S,
             BioHorsSim.SHOOTER_TICKS_PER_REV);
-    public final FakeServo turretLeft = new FakeServo();
+    public final FakeServo turretServo = new FakeServo();
     public final FakeServo gate = new FakeServo();
     public final FakeServo hood = new FakeServo();
     public static class FailingFlowerServo extends FakeServo {
@@ -155,10 +155,10 @@ public final class BioHorsV2Sim implements MatchRobot {
         hardwareMap.register(V2Constants.TRANSFER_NAME, transfer);
         hardwareMap.register(V2Constants.SHOOTER_NAME, shooter);
         hardwareMap.register("shooter2", shooter2);   // literal: the config name the team will use
-        // Literal: the config name the team keeps. No "turretRight": the robot has one turret servo.
-        hardwareMap.register("turretLeft", turretLeft);
+        // Literal: the config name the robot must use (it was "turretLeft" until 2026-12-28).
+        hardwareMap.register("turretServo", turretServo);
         hardwareMap.register(V2Constants.GATE_NAME, gate);
-        hardwareMap.register(V2Constants.HOOD_NAME, hood);
+        hardwareMap.register("hoodServo", hood);       // literal: the name in the robot's configuration
         hardwareMap.register(MechanismConstants.FLOWER_BAR_LEFT_NAME, flowerLeft);
         hardwareMap.register(MechanismConstants.FLOWER_BAR_RIGHT_NAME, flowerRight);
         // Literal wiring name: changing the robot lookup must not silently change this fixture.
@@ -166,10 +166,10 @@ public final class BioHorsV2Sim implements MatchRobot {
         hardwareMap.register("battery", battery);
         drivePlant = new MecanumDrivePlant(driveMotors, DRIVETRAIN);
         gatePlant = new PositionalServoPlant(gate, BioHorsSim.GATE);
-        turretPlant = new PositionalServoPlant(turretLeft, TURRET);
+        turretPlant = new PositionalServoPlant(turretServo, TURRET);
         // The robot is set up with the turret centred (every OpMode centres it when it stops), not
         // at an end stop: start the plant and the servo there.
-        turretLeft.setPosition(V2Constants.TURRET_CENTRE_POS);
+        turretServo.setPosition(V2Constants.TURRET_CENTRE_POS);
         turretPlant.setPosition(turretRawForward());
         hoodPlant = new PositionalServoPlant(hood, BioHorsSim.GATE);
         adjustableHoodPlant = new PositionalServoPlant(hood, TURRET);

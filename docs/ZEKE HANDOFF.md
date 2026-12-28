@@ -65,7 +65,7 @@ advantagescope/Robot_BioHORS_V2   the 3D robot model for AdvantageScope (built f
 ```
 
 Stack: FTC SDK 12.0.0 (do not downgrade: SimLoop needs it), PedroPathing 3.0.2 (`com.pedropathing:revhub:3.0.2`),
-SimLoop `v0.2.0-alpha.2` (test only), Panels `@Configurable` (static fields tunable live from the dashboard).
+SimLoop `v0.2.0-alpha.2` (test only), Panels (live tuning; only the four pages in `panels/` are `@Configurable`).
 
 ---
 
@@ -119,7 +119,7 @@ reversed, in `pedro/Constants`).
 | `intake` | intake motor, stages 1-2 | `IntakeController`, `IntakeCurrentSensor` (FULL from amps) |
 | `transfer` | transfer motor | `TransferController`, `TransferBallSensor` |
 | `shooter` | one flywheel, velocity PIDF, FORWARD (the team, 2026-12-11) | `ShooterController`, gains `MechanismConstants.V2_SHOOTER` (CALIBRATED FROM ROBOT) |
-| `turretLeft` | one geared Axon MAX MK2 turning the turret, 1:1 overall, travel -155..+155 deg | `TurretController` |
+| `turretServo` | one geared Axon MAX MK2 turning the turret, 1:1 overall, travel -155..+155 deg | `TurretController` |
 | `gate` | one gate servo, open 0.7 / closed 0.0 | `GateController` |
 | `flowerLeft` `flowerRight` | flower bar (stowed 1.0, down 0.1) | `FlowerBarController` |
 | `light` | two goBILDA RGB lights daisy-chained on ONE servo port, same colour always (SET BY HAND, the team 2026-12-09) | `IndicatorLights` |

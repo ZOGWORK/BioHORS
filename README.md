@@ -105,10 +105,12 @@ The Loop line ends with where the last loop went: `odo` (the Pinpoint read), `me
 encoder read and both shooter loops) and `drive` (the four drive writes), in ms. A pose off the field
 or one that jumped further than the robot can drive in a loop is `INVALID` (aim off) until X resets it.
 
-**Live tuning (Panels):** every class with tuning numbers is `@Configurable`. Connect the laptop to
-the robot's Wi-Fi and open Panels in a browser (`http://192.168.43.1:8001`); the values change on the
-robot as you edit them, and go back to the code's values when the robot restarts. Copy a value you
-want to keep into the code.
+**Live tuning (Panels):** connect the laptop to the robot's Wi-Fi and open Panels in a browser
+(`http://192.168.43.1:8001`). There are four short pages: **Shooter** (speed, gains, both motors), **Shots**
+(volley, feed, gate), **Switches** and **TurretHoodFlower**. The robot uses a value as soon as you enter it,
+and goes back to the code's values when it restarts, so copy what you want to keep into the code. **Shooter
+Live Tuning** spins the shooter for this and lists what you changed. Other numbers are changed in the code;
+`panels/PanelsPages` says how to add one to a page.
 
 **Idle and trims:** idle is OFF for now (`SHOOTER_IDLE_ENABLED = false`): unasked, the flywheels stand
 still. Switched on, with neither dpad down nor aim asking for them, both flywheels idle at 800 rpm

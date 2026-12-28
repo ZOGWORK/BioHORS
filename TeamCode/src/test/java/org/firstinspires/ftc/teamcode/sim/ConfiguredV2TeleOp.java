@@ -104,6 +104,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedHive = V2Constants.HIVE_CAMERA_ENABLED;
         double savedBarDown = V2Constants.FLOWER_BAR_DOWN;
         blackboard.put(SET_BAR_DOWN, (java.util.function.DoubleConsumer) v -> V2Constants.FLOWER_BAR_DOWN = v);
+        blackboard.put(ConfiguredShooterLiveTuning.TYPE, ConfiguredShooterLiveTuning.TYPING);
         try {
             if (blackboard.containsKey(HIVE_ENABLED)) V2Constants.HIVE_CAMERA_ENABLED = (Boolean) blackboard.get(HIVE_ENABLED);
             if (blackboard.containsKey(GATE_ON_B)) V2Constants.GATE_TOGGLE_ON_B = (Boolean) blackboard.get(GATE_ON_B);
@@ -125,6 +126,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             super.runOpMode();
         } finally {
             blackboard.remove(SET_BAR_DOWN);
+            blackboard.remove(ConfiguredShooterLiveTuning.TYPE);
             V2Constants.FLOWER_BAR_DOWN = savedBarDown;
             V2Constants.HIVE_CAMERA_ENABLED = savedHive;
             V2Constants.HOOD_ENABLED = savedHood;

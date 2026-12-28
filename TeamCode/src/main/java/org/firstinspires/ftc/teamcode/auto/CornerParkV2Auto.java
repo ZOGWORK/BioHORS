@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
@@ -36,7 +34,6 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
  * mirror. Points in {@link V2AutoPoses} (CORNER_START, CORNER_PARK).
  */
 @Autonomous(name = "🐝 V2 Corner Park", group = "V2", preselectTeleOp = "🐝 Comp TeleOp")
-@Configurable
 public class CornerParkV2Auto extends LinearOpMode {
 
     /** Where the state is published for the sim tests: "DRIVING", "PARKED" or "TIMED OUT". */

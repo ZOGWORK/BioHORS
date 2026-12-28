@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -30,7 +29,6 @@ import java.util.Locale;
  * robot. The lights cycle yellow, green, purple while the gate is open (B or Y), purple when it is
  * shut.
  */
-@Configurable
 @TeleOp(name = "Reel Hoop Teleop")
 public class ReelHoopTeleOp extends LinearOpMode {
 

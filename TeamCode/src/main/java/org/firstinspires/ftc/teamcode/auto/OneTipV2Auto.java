@@ -37,7 +37,7 @@ import static org.firstinspires.ftc.teamcode.auto.V2AutoPoses.START;
  * same leg: out to the lane west of the hive, along it, and in to {@link V2AutoPoses#PARK}, facing
  * east across the loading zone's south tape line. No pickups; the flower bar stays stowed.
  *
- * The park is guaranteed as in the two-tip, with the two-tip's numbers (one set to tune in Panels):
+ * The park is guaranteed as in the two-tip, with the two-tip's numbers (one set to tune):
  * a volley not ready in time is skipped, the volley is dropped once the park's reserve
  * ({@link TwoTipV2Auto#PARK_RESERVE_S}) begins, and a park leg that runs past
  * {@link TwoTipV2Auto#LEG_TIMEOUT_S} or stops moving for {@link TwoTipV2Auto#STUCK_S} is started

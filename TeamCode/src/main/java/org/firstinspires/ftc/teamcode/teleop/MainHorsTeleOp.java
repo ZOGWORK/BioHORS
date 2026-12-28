@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
@@ -140,7 +138,6 @@ import org.firstinspires.ftc.teamcode.utilities.PreMatchCheck;
 // Hidden from the Driver Station: written for the V1 robot (V1 hardware names), it cannot run on V2.
 @Disabled
 @TeleOp(name = "MainHORS TeleOp", group = "Linear OpMode")
-@Configurable
 public class MainHorsTeleOp extends LinearOpMode {
 
     private static final double NORMAL_DRIVE_SCALE = 1.0;
