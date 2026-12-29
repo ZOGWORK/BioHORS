@@ -154,32 +154,49 @@ class CameraTeleOpSimTest {
         assertEquals(-V2Constants.HIVE_SEARCH_MAX_DEG, min, 1e-6, "and the right one");
     }
 
-    /** The touchpad: a pose a little wrong is taken afresh from the tags, sweeping to find them first. */
+    /** B, or the touchpad: a pose a little wrong is taken afresh from the tags, sweeping to find them first. */
     @Test
-    void theTouchpadLocalizesFromTheCamera() throws IOException {
-        for (boolean pressed : new boolean[] {true, false}) {
+    void bAndTheTouchpadLocalizeFromTheCamera() throws IOException {
+        for (int button = 0; button < 4; button++) {   // gamepad1's B, gamepad2's B, the touchpad, nothing
+            int which = button;
+            boolean pressed = button < 3;
             freshRobot();
             // Told a pose so wrong that the tags are out of view: only a sweep can find them.
             RunResult log = run("camera-touchpad", 60.0, new double[] {X, Y, Math.toRadians(150.0)}, 600, (p, t, g1, g2) -> {
-                if (p == OpModePhase.ACTIVE) g2.touchpad = pressed && t >= 100 && t < 105;
+                if (p != OpModePhase.ACTIVE) return;
+                boolean down = t >= 100 && t < 105;
+                g1.b = down && which == 0;
+                g2.b = down && which == 1;
+                g2.touchpad = down && which == 2;
             }, null);
             assertTrue(worst(60, 100) > 30.0, "it starts out aimed well wide");
-            assertEquals(pressed, worst(450, 600) < 2.0, "pressed " + pressed + ": aim off by " + worst(450, 600));
+            assertEquals(pressed, worst(450, 600) < 2.0, "button " + button + ": aim off by " + worst(450, 600));
             if (!pressed) continue;
             assertEquals(X, log.finalValue("RealOutputs/Drive/xIn"), 2.0, "x");
             assertEquals(Y, log.finalValue("RealOutputs/Drive/yIn"), 2.0, "y");
         }
     }
 
+    /** Even with B's gate toggle switched on in Panels, B is only the camera's here. */
+    @Test
+    void bNeverMovesTheGateInTheCameraTeleOp() throws IOException {
+        OpMode.blackboard.put(ConfiguredV2TeleOp.GATE_ON_B, true);
+        double[] gate = new double[200];
+        run("camera-b-gate", 60.0, new double[] {X, Y, Math.toRadians(60.0)}, 200, (p, t, g1, g2) -> {
+            if (p == OpModePhase.ACTIVE) g1.b = t >= 50 && t < 55;
+        }, tick -> gate[tick] = sim.gate.getPosition());
+        for (int i = 0; i < 200; i++) assertEquals(V2Constants.GATE_CLOSED, gate[i], 0.0, "shut, tick " + i);
+    }
+
     /** No hive in view: it sweeps, and a second press goes back to the pose and the aim it had. */
     @Test
-    void aSecondTouchCancelsTheSearch() throws IOException {
+    void aSecondPressCancelsTheSearch() throws IOException {
         camera.blind = true;
         RunResult log = run("camera-touchpad-cancel", 60.0, new double[] {X, Y, Math.toRadians(60.0)}, 500, (p, t, g1, g2) -> {
-            if (p == OpModePhase.ACTIVE) g1.touchpad = t >= 100 && t < 105 || t >= 250 && t < 255;
+            if (p == OpModePhase.ACTIVE) g1.b = t >= 100 && t < 105 || t >= 250 && t < 255;
         }, null);
         assertTrue(worst(110, 250) > 20.0, "it swept");
-        assertTrue(telemetrySaid("touchpad to cancel"), "the screen says how to stop it");
+        assertTrue(telemetrySaid("B to cancel"), "the screen says how to stop it");
         assertEquals("false", log.frames().get(300).get("RealOutputs/Vision/searching"), "stopped");
         assertEquals(0.0, worst(350, 500), 1.5, "back on the cell by the Pinpoint");
         assertEquals(X, log.finalValue("RealOutputs/Drive/xIn"), 0.1, "with the pose it had");
