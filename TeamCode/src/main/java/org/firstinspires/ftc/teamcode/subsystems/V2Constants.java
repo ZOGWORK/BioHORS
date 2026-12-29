@@ -174,7 +174,7 @@ public final class V2Constants {
     public static double FLOWER_BAR_DOWN = 0.22;
     /** DOWN raised a little while shooting (autos). V1's PLACEHOLDER 0.15 (870 us), re-scaled to the
      *  wide range: CARRIED OVER, PLACEHOLDER. No V2 OpMode uses it yet. */
-    public static double FLOWER_BAR_SHOOTING = 0.185;
+    public static double FLOWER_BAR_SHOOTING = 0.245;
     /** One INIT dpad press of V2TeleOp moves the position being tuned this much. SET BY HAND. */
     public static double FLOWER_BAR_NUDGE_STEP = 0.01;
 

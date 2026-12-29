@@ -768,6 +768,13 @@ class V2TeleOpSimTest {
     // and drive cap (0.6), written out here on purpose.
     static final double BAR_STOWED = 1.0;
     static final double BAR_DOWN = 0.22;   // V2Constants.FLOWER_BAR_DOWN, SET BY HAND (the team, 2026-12-29), written out
+
+    /** A higher number is a higher bar: DOWN is the lowest, SHOOTING lifts it a little, STOWED is all the way back. */
+    @Test
+    void theFlowerBarsPositionsAreInOrder() {
+        assertTrue(V2Constants.FLOWER_BAR_DOWN < V2Constants.FLOWER_BAR_SHOOTING, "shooting lifts the bar off down");
+        assertTrue(V2Constants.FLOWER_BAR_SHOOTING < V2Constants.FLOWER_BAR_STOWED, "and stays below stowed");
+    }
     static final double BAR_DOWN_DRIVE_CAP = 0.6;
 
     @Test
