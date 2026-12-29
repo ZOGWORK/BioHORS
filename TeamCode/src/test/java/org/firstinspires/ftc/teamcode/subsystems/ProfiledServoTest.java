@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Random;
 
-/** The gate's, hood's and flower bar's smooth moves. */
+/** The hood's and flower bar's smooth moves. */
 class ProfiledServoTest {
 
     private final FakeTimer clock = new FakeTimer();
@@ -54,20 +54,5 @@ class ProfiledServoTest {
                 if (seconds > 1.0 && t > 1.2) assertEquals(goal, left.getPosition(), 0.0, "arrived and still, move " + move + " from " + from);
             }
         }
-    }
-
-    /** The real gate's numbers: open in about a third of a second. */
-    @Test
-    void theGateIsOpenInAThirdOfASecond() {
-        ProfiledServo s = servo(V2Constants.GATE_MAX_SPEED, V2Constants.GATE_MAX_ACCEL);
-        s.setPosition(V2Constants.GATE_CLOSED);
-        s.setPosition(V2Constants.GATE_OPEN);
-        double t = 0.0;
-        while (left.getPosition() != V2Constants.GATE_OPEN && t < 2.0) {
-            clock.advance(0.01);
-            t += 0.01;
-            s.update();
-        }
-        assertEquals(0.33, t, 0.05);
     }
 }

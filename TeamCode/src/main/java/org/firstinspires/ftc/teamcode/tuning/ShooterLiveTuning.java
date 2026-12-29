@@ -92,7 +92,7 @@ public class ShooterLiveTuning extends LinearOpMode {
         IntakeController intake = intakeMotor == null ? null : new IntakeController(intakeMotor);
         TransferController transfer = transferMotor == null ? null : new TransferController(transferMotor);
         GateController gate = gateServo == null ? null
-                : GateController.v2(gateServo);
+                : new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         if (turretServo != null) new TurretController(turretServo);   // points it forward
 
         TelemetryManager panels = null;
@@ -163,10 +163,7 @@ public class ShooterLiveTuning extends LinearOpMode {
                 // Pollen: feed only at a spinning wheel's gate; collect with the gate shut.
                 boolean feed = gamepad1.y && mode == Mode.SPINNING;
                 boolean collect = !feed && gamepad1.right_trigger > 0.1;
-                if (gate != null) {
-                    if (feed == gate.isClosed()) gate.setClosed(!feed);
-                    gate.update();
-                }
+                if (gate != null && feed == gate.isClosed()) gate.setClosed(!feed);
                 if (intake != null) intake.setPower(feed ? V2Constants.INTAKE_FEED_POWER : collect ? IntakeController.INTAKE_POWER : 0.0);
                 if (transfer != null) transfer.setPower(feed ? V2Constants.TRANSFER_FEED_POWER : collect ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);
 
@@ -192,10 +189,7 @@ public class ShooterLiveTuning extends LinearOpMode {
             stopWheel();   // STOP always cuts the power
             if (intake != null) intake.stop();
             if (transfer != null) transfer.stop();
-            if (gate != null) {
-                gate.setClosed(true);
-                gate.finishMove();
-            }
+            if (gate != null) gate.setClosed(true);
             RlogTelemetry.stop();
         }
     }

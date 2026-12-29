@@ -421,18 +421,13 @@ class V2TeleOpSimTest {
         }, null);
         // The servo positions written out (the team, 2026-12-29): closed 0.
         assertEquals(0.0, s.get(10).gate(), 1e-9, "closed (0) before B");
-        assertEquals(V2Constants.GATE_OPEN, s.get(40).gate(), 1e-9, "B opens it to GATE_OPEN");
+        assertEquals(V2Constants.GATE_OPEN, s.get(25).gate(), 1e-9, "B opens it to GATE_OPEN, at once");
         assertEquals(V2Constants.GATE_OPEN, s.get(70).gate(), 1e-9, "and it stays open with B let go");
         for (int i = 30; i < 80; i++) {
             assertEquals(0.0, s.get(i).transferPower(), 1e-9, "B moves the gate only: the transfer stays off, tick " + i);
         }
-        assertEquals(V2Constants.GATE_CLOSED, s.get(100).gate(), 1e-9, "B again closes it");
+        assertEquals(V2Constants.GATE_CLOSED, s.get(90).gate(), 1e-9, "B again closes it, at once");
         assertEquals(V2Constants.GATE_CLOSED, s.get(119).gate(), 1e-9, "and it stays closed");
-    }
-
-    /** The gate is open or on its way there: it moves along a motion profile, not at once. */
-    private static boolean askedOpen(List<Sample> s, int i) {
-        return s.get(i).gate() == V2Constants.GATE_OPEN || i > 0 && s.get(i).gate() > s.get(i - 1).gate();
     }
 
     @Test
@@ -445,7 +440,7 @@ class V2TeleOpSimTest {
         }, null);
         int firstOpen = -1, lastOpen = -1;
         for (int i = 0; i < s.size(); i++) {
-            if (askedOpen(s, i)) {
+            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
                 if (firstOpen < 0) firstOpen = i;
                 lastOpen = i;
             }
@@ -458,7 +453,7 @@ class V2TeleOpSimTest {
         int openLoops = lastOpen - firstOpen + 1;
         assertTrue(openLoops >= 89 && openLoops <= 91, "open for the 1.8 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
-            if (i >= firstOpen + 20) assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
+            assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
             // The volley feeds at 0.9 on the intake (the team, 2026-12-21) and 1.0 on the transfer (2026-12-29),
             // written out here on purpose.
             assertEquals(0.9, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.9 in the volley, tick " + i);
@@ -519,7 +514,7 @@ class V2TeleOpSimTest {
         }, null);
         int firstOpen = -1, lastOpen = -1;
         for (int i = 0; i < s.size(); i++) {
-            if (askedOpen(s, i)) {
+            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
                 if (firstOpen < 0) firstOpen = i;
                 lastOpen = i;
             }
