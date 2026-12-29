@@ -250,6 +250,10 @@ numbers are in `V2Constants` (`HIVE_*`) and are PLACEHOLDER, but for the pitch, 
 it sees the up cell's tags from every shooting spot, about 2 to 6 ft from the tags. Further away it sees
 nothing. It has never run on a robot.
 
+**See what it sees, live:** INIT **"🐝 Camera View"** (Setup group; nothing moves), join the robot's Wi-Fi, open Panels
+(http://192.168.43.1:8001) and add its Camera Stream widget. The Driver Station lists the hive tags being read. For
+setup, not matches. Keep the Driver Station's own Camera Stream closed meanwhile, or the Panels video can freeze.
+
 1. Bolt the camera to the turret, tilted 42 deg up from level (a phone's level app is close enough). In the robot configuration name it `Webcam 1`.
 2. Measure with a ruler, from the turret's pivot to the lens: `HIVE_CAMERA_FORWARD_IN` (the way it
    shoots) and `HIVE_CAMERA_LEFT_IN`. Then `HIVE_CAMERA_UP_IN`, from the tiles to the lens.

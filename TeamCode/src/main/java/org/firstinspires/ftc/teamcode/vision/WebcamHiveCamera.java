@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.stream.CameraStreamSource;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
@@ -97,6 +98,11 @@ public final class WebcamHiveCamera implements HiveCamera {
         for (int i = 0; i < 9; i++) r[i] = d.rawPose.R.get(i / 3, i % 3);
         return new HiveSighting(alliance, cell, Math.round(d.percentClusterFound * TAGS_PER_CLUSTER / 100f),
                 d.rawPose.x, d.rawPose.y, d.rawPose.z, r, (nowNanos - d.frameAcquisitionNanoTime) * 1e-9);
+    }
+
+    /** The live picture, for a viewer (opmodes/CameraView); null with no camera. */
+    public CameraStreamSource picture() {
+        return portal;
     }
 
     @Override

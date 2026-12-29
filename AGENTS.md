@@ -232,6 +232,8 @@ the wrong reason costs the team more than a plain stop does.
   mesh, a trim; a big one as the heading's), so hold-X is optional (the touchpad, either pad, localizes afresh from the camera; again cancels): not localized, or the Pinpoint dead and nothing seen, the turret sweeps for a hive
   (`HIVE_SEARCH_*`); a Pinpoint pose jump is cleared by the camera (not for MANUAL); no READY for a cell just seen down. No webcam: exactly the Comp TeleOp.
   MANUAL uses no camera. `CameraTeleOpSimTest`.
+  `opmodes/CameraView` ("🐝 Camera View", the team 2026-12-28; never run on a robot) sends the hive camera's picture live to
+  Panels' Camera Stream widget from INIT and lists the tags read; it moves nothing (`CameraViewSimTest`).
   **V2 one-tip auto:** `auto/OneTipV2Auto` ("🐝 V2 One Tip", the team 2026-12-13): the two-tip's start and preload volley (tip 1), then straight to the two-tip's `PARK` by the same park leg, no pickups; the two-tip's guaranteed-park numbers (a stuck or timed-out park leg is started again, never given up; `Auto/parkReason`); `OneTipV2AutoTest` (physics, RED and BLUE) writes `build/sim/v2-one-tip-<alliance>-physics.rlog`.
   **V2 park-only auto:** `auto/CornerParkV2Auto` ("🐝 V2 Corner Park", the team 2026-12-13): starts square in the corner LEFT of the loading zone (RED: north-west; `V2AutoPoses.CORNER_START`, SET FROM SIM, check it on the field), strafes right without turning and parks across the zone's left (north) tape line, back 2 in off the wall (`CORNER_PARK`); no shots; `CornerParkV2AutoTest` writes `build/sim/v2-corner-park-<alliance>.rlog`.
   **V2 auto:** `auto/TwoTipV2Auto` ("🐝 V2 Two Tip"), points in `auto/V2AutoPoses`, legal shooting
