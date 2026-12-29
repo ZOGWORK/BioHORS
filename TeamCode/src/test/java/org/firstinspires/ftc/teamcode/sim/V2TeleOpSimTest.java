@@ -336,9 +336,10 @@ class V2TeleOpSimTest {
         OpMode.blackboard.remove(ConfiguredV2TeleOp.SHOT_TABLE);
     }
 
-    /** As the robot runs: the hood sits at 0.2 (the team, 2026-12-29) from INIT, never lower, and higher the closer it is. */
+    /** As the robot runs: the hood sits at 0.2 (the team, 2026-12-29) from INIT, and the servo's number only drops closer in
+     *  (on the robot a higher number pushed the hood down into its stop). */
     @Test
-    void theHoodStartsAtItsLowestAndRisesCloserIn() {
+    void theHoodStartsAtItsLowestAndLiftsCloserIn() {
         double last = 0.2;
         for (double[] at : new double[][] {{-62.5, -62.4}, {-48.0, -56.0}, {-40.0, -50.0}, {-20.0, -46.0}}) {   // far to near
             BioHorsV2Sim sim = new BioHorsV2Sim();
@@ -349,9 +350,9 @@ class V2TeleOpSimTest {
                 if (phase == OpModePhase.ACTIVE) hood.add(sim.hood.getPosition());
             }, null);
             assertEquals(0.2, init.get(init.size() - 1), 1e-9, "0.2 in INIT");
-            for (double p : hood) assertTrue(p >= 0.2 - 1e-9 && p <= 0.2 + 10.0 / 300.0 + 1e-9, "inside its travel: " + p);
+            for (double p : hood) assertTrue(p <= 0.2 + 1e-9 && p >= 0.2 - 10.0 / 300.0 - 1e-9, "inside its travel: " + p);
             double now = hood.get(99);
-            assertTrue(at[0] < -62 ? now < 0.203 : now > last + 0.002, "from " + at[0] + ", " + at[1] + ": " + now + " after " + last);
+            assertTrue(at[0] < -62 ? now > 0.197 : now < last - 0.002, "from " + at[0] + ", " + at[1] + ": " + now + " after " + last);
             last = now;
         }
     }
