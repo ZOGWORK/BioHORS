@@ -268,14 +268,15 @@ setup, not matches. Keep the Driver Station's own Camera Stream closed meanwhile
 6. Write down the frame rate ("live, N fps"), and the "Loop" ms with the camera on and off.
 7. Drive past the hive and watch "fixes": if it stops counting while moving, the picture is blurring.
 
-## 4f. Transfer saver (both teleops)
+## 4f. Transfer saver (both teleops; OFF)
 
-While collecting, the transfer drops to `STACK_TWO_TRANSFER_POWER` with 2 pollen aboard and stops with 3
+Off since 2026-12-29: the transfer kept shutting off on the robot. To try it again, turn `transferSaver` on
+on Panels' **Switches** page and do the check below first. With it on, while collecting, the transfer drops to `STACK_TWO_TRANSFER_POWER` with 2 pollen aboard and stops with 3
 (`PollenStack`). The thresholds are from one Pollen Load Tuner run on the old robot, both motors at full power.
 On the robot: put pollen in one at a time holding the right trigger and watch `Transfer/stackAtLeast` in the
 log. It should go 0, 0, 2, 3. If 3 comes with only 2 in, raise `STACK_THREE_INTAKE_AMPS`; if it never comes,
-lower it. If the third pollen does not move up, raise `STACK_TWO_TRANSFER_POWER`. If anything is wrong in a
-match, turn `transferSaver` off on Panels' **Switches** page.
+lower it. If the third pollen does not move up, raise `STACK_TWO_TRANSFER_POWER`. If anything is wrong,
+turn `transferSaver` off again.
 
 ## 8c. Adjustable hood and shot table (V2 teleop; OFF until this is done)
 

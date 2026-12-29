@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.function.IntConsumer;
 
 /**
- * The battery savers end to end: the Comp TeleOp and the V3 Testing TeleOp, unchanged, collecting
+ * The transfer and the battery savers end to end: the Comp TeleOp and the V3 Testing TeleOp, unchanged, collecting
  * pollen whose loads give the robot's measured readings (V2Constants, "Saving the battery").
  */
 class CompAndTestingTeleOpSimTest {
@@ -46,7 +46,7 @@ class CompAndTestingTeleOpSimTest {
     private static List<Tick> run(String name, String opMode, BioHorsV2Sim sim, int ticks, GamepadScript pads,
                                   IntConsumer world) throws IOException {
         V2TeleOpSimTest.startAt(sim, -40.0, -40.0, 0.0);
-        Path rlog = Paths.get("build", "sim", name + (opMode.equals(COMP) ? "-comp" : "-testing") + ".rlog");
+        Path rlog = Paths.get("build", "sim", name + (opMode.equals(COMP) ? "-comp" : opMode.equals(TESTING) ? "-testing" : "-configured") + ".rlog");
         Files.createDirectories(rlog.getParent());
         OpModePhase[] phase = {OpModePhase.INIT};
         OpModeRunner.forTeamClass(opMode, sim.hardwareMap)
@@ -103,36 +103,45 @@ class CompAndTestingTeleOpSimTest {
         sim.setIntakeLoad(0.5 * (intakeAmps[n] - BioHorsV2Sim.steadyIntakeAmps(0.0)) / perLoad);
     }
 
-    /** Both teleops: 1 aboard full power, 2 aboard 20 %, 3 aboard off, the intake running throughout. */
+    /** As the robot runs it: held on intake, the transfer never eases off or stops, however many are aboard. */
     @Test
-    void theTransferEasesOffAsPollenStackUpInBothTeleops() throws IOException {
+    void theTransferNeverStopsWhileCollectingInBothTeleops() throws IOException {
         for (String opMode : new String[] {COMP, TESTING}) {
             BioHorsV2Sim sim = new BioHorsV2Sim();
-            List<Tick> s = run("transfer-saver", opMode, sim, 400, (p, t, g1, g2) -> g1.right_trigger = p == OpModePhase.ACTIVE ? 1f : 0f,
+            List<Tick> s = run("transfer-keeps-running", opMode, sim, 500, (p, t, g1, g2) -> g1.right_trigger = p == OpModePhase.ACTIVE ? 1f : 0f,
                     t -> aboard(sim, Math.min(3, t / 100)));
-            assertEquals(1.0, s.get(95).transfer, 1e-9, opMode + ": empty");
-            assertEquals(1.0, s.get(195).transfer, 1e-9, opMode + ": 1 aboard");
-            assertEquals(0.2, s.get(295).transfer, 1e-9, opMode + ": 2 aboard");
-            assertEquals(0.0, s.get(395).transfer, 1e-9, opMode + ": 3 aboard");
-            for (int i = 10; i < 400; i++) assertEquals(1.0, s.get(i).intake, 1e-9, opMode + ": the intake keeps taking pollen, tick " + i);
+            for (int i = 10; i < 500; i++) assertEquals(1.0, s.get(i).transfer, 1e-9, opMode + ": the transfer, tick " + i);
         }
     }
 
-    /** With 3 aboard and the transfer off, Y still feeds the volley at its full power. */
+    /** The saver on (off on the robot): 1 aboard full power, 2 aboard 20 %, 3 aboard off, the intake running throughout. */
     @Test
-    void theVolleyFeedsInFullAfterTheTransferStopped() throws IOException {
-        for (String opMode : new String[] {COMP, TESTING}) {
-            BioHorsV2Sim sim = new BioHorsV2Sim();
-            List<Tick> s = run("transfer-saver-volley", opMode, sim, 700, (p, t, g1, g2) -> {
-                if (p != OpModePhase.ACTIVE) return;
-                g1.right_trigger = t < 250 ? 1f : 0f;
-                g1.y = t >= 260 && t < 263;
-            }, t -> aboard(sim, t < 125 ? 2 : 3));
-            assertEquals(0.0, s.get(245).transfer, 1e-9, opMode + ": 3 aboard, the transfer is off");
-            double feed = 0.0;
-            for (int i = 260; i < 700; i++) feed = Math.max(feed, s.get(i).transfer);
-            assertEquals(V2Constants.TRANSFER_FEED_POWER, feed, 1e-9, opMode + ": the volley feeds");
-        }
+    void withTheSaverOnTheTransferEasesOffAsPollenStackUp() throws IOException {
+        OpMode.blackboard.put(ConfiguredV2TeleOp.TRANSFER_SAVER, true);
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<Tick> s = run("transfer-saver", ConfiguredV2TeleOp.CLASS, sim, 400, (p, t, g1, g2) -> g1.right_trigger = p == OpModePhase.ACTIVE ? 1f : 0f,
+                t -> aboard(sim, Math.min(3, t / 100)));
+        assertEquals(1.0, s.get(95).transfer, 1e-9, "empty");
+        assertEquals(1.0, s.get(195).transfer, 1e-9, "1 aboard");
+        assertEquals(0.2, s.get(295).transfer, 1e-9, "2 aboard");
+        assertEquals(0.0, s.get(395).transfer, 1e-9, "3 aboard");
+        for (int i = 10; i < 400; i++) assertEquals(1.0, s.get(i).intake, 1e-9, "the intake keeps taking pollen, tick " + i);
+    }
+
+    /** The saver on, 3 aboard and the transfer off: Y still feeds the volley at its full power. */
+    @Test
+    void withTheSaverOnTheVolleyFeedsInFullAfterTheTransferStopped() throws IOException {
+        OpMode.blackboard.put(ConfiguredV2TeleOp.TRANSFER_SAVER, true);
+        BioHorsV2Sim sim = new BioHorsV2Sim();
+        List<Tick> s = run("transfer-saver-volley", ConfiguredV2TeleOp.CLASS, sim, 700, (p, t, g1, g2) -> {
+            if (p != OpModePhase.ACTIVE) return;
+            g1.right_trigger = t < 250 ? 1f : 0f;
+            g1.y = t >= 260 && t < 263;
+        }, t -> aboard(sim, t < 125 ? 2 : 3));
+        assertEquals(0.0, s.get(245).transfer, 1e-9, "3 aboard, the transfer is off");
+        double feed = 0.0;
+        for (int i = 260; i < 700; i++) feed = Math.max(feed, s.get(i).transfer);
+        assertEquals(V2Constants.TRANSFER_FEED_POWER, feed, 1e-9, "the volley feeds");
     }
 
     /** Practice only: the wheels coast, the drive is capped, and pollen aboard does not spin the shooter up. */

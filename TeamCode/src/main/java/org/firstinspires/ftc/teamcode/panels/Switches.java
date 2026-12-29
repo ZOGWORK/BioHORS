@@ -12,7 +12,7 @@ public final class Switches {
     private Switches() {
     }
 
-    /** The transfer slows with 2 pollen aboard and stops with 3. */
+    /** On: the transfer slows with 2 pollen aboard and stops with 3. Off: it never stops while collecting. */
     @Sorter(sort = 1) public static boolean transferSaver = V2Constants.TRANSFER_SAVER_ENABLED;
     /** Teleop holds full shooting speed the whole time instead of idling. */
     @Sorter(sort = 2) public static boolean shooterAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
