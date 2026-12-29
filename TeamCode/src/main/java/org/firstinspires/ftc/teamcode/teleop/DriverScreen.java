@@ -104,7 +104,7 @@ final class DriverScreen {
                 : cmds.shooterOff ? "shooter OFF (dpad down to turn it on)"
                 : cmds.manual ? (f.ready ? "READY (manual: aim by chassis)" : f.fullSpeed ? "spinning up (manual)" : "idle (manual)")
                 : f.searching ? "LOOKING FOR THE HIVE: drive near it, or "
-                        + (f.hiveLocalizer.relocalizing() ? "touchpad to cancel" : "hold X at the reset spot")
+                        + (f.hiveLocalizer.relocalizing() ? "B to cancel" : "hold X at the reset spot")
                 : f.cellDown ? "THIS CELL IS DOWN: shoot from the " + f.cell.other() + " side"
                 : !f.poseOk ? (f.turretPoseOk ? "POSE SUSPECT: turret still aiming from it, no READY ("
                         : "POSE INVALID: turret holding (") + poseProblem(f.poseUsable) + ")"

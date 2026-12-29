@@ -3,9 +3,11 @@ package org.firstinspires.ftc.teamcode.teleop;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 /**
- * The Comp TeleOp (V2TeleOp) plus the hive camera (the team, 2026-12-25). Same buttons, plus the
- * touchpad (PS4 / PS5 pad, either driver): localize from the camera now, sweeping for a hive if none is in
- * view; a rumble says it worked, and pressing it again cancels. The camera on
+ * The Comp TeleOp (V2TeleOp) plus the hive camera (the team, 2026-12-25). Same buttons, plus B, either
+ * driver (the team, 2026-12-29; or a PS4 / PS5 pad's touchpad): localize from the camera now, sweeping for a
+ * hive if none is in view; a long rumble says it worked, and pressing it again cancels. Three short rumbles:
+ * it cannot, as the camera is not working (see the Hive line) or MANUAL is on. B never moves the gate here.
+ * The camera on
  * the turret reads the tags under the hive, and:
  *   - keeps the turret on the cell by itself: it corrects the position AND the heading, so a wrong
  *     Pinpoint pose or a turret meshed a few teeth off is put right (vision/HiveLocalizer);

@@ -148,8 +148,10 @@ public class V2TeleOp extends LinearOpMode {
 
     private static final double TRIGGER = 0.3;
     private static final int LOOP_TIME_WINDOW = 50;
-    /** The rumble when a touchpad localize has worked, ms. PLACEHOLDER. */
+    /** The rumble when a camera localize has worked, ms. PLACEHOLDER. */
     private static final int RELOCALIZED_RUMBLE_MS = 400;
+    /** Short rumbles when the camera button cannot work (no camera, or MANUAL). PLACEHOLDER: MANUAL itself uses two. */
+    private static final int CAMERA_REFUSED_BLIPS = 3;
 
     /** One bumper press turns the turret's aim this far, degrees. SET BY HAND (the team, 2026-12-06:
      *  V1's 1 deg was too small to see on the turret). */
@@ -215,6 +217,11 @@ public class V2TeleOp extends LinearOpMode {
     /** True in the Camera TeleOp: the camera is always asked for, and corrects the heading too. */
     protected boolean cameraAim() {
         return false;
+    }
+
+    /** The Camera TeleOp's button on either pad: B, or the touchpad (which only PlayStation pads have). */
+    private boolean cameraButton() {
+        return gamepad1.b || gamepad2.b || gamepad1.touchpad || gamepad2.touchpad;
     }
 
     /** The hive camera, asked for only with V2Constants.HIVE_CAMERA_ENABLED on (or cameraAim). Another camera (or the
@@ -340,7 +347,7 @@ public class V2TeleOp extends LinearOpMode {
         // hold-X: it speaks for the Pinpoint's raw pose, which is what MANUAL drives by.
         PoseSanity cameraSanity = new PoseSanity(Math.max(Constants.MAX_FORWARD_IN_PER_S, Constants.MAX_STRAFE_IN_PER_S));
         boolean cameraPoseFaulted = false;
-        Edge touchpadBtn = new Edge(gamepad1.touchpad || gamepad2.touchpad);
+        Edge cameraBtn = new Edge(cameraButton());
         double poseFaultAtS = 0.0;
 
         while (opModeIsActive()) {
@@ -376,10 +383,13 @@ public class V2TeleOp extends LinearOpMode {
                     gamepad1.rumble(RELOCALIZED_RUMBLE_MS);
                     gamepad2.rumble(RELOCALIZED_RUMBLE_MS);
                 }
-                // The touchpad, either driver: localize from the camera now; again to cancel. Not in
-                // MANUAL (no camera in it), nor with the camera missing (nothing would ever be found).
-                boolean touched = touchpadBtn.rose(gamepad1.touchpad || gamepad2.touchpad);
-                if (touched && !cmds.manual && (hiveCamera.working() || hiveLocalizer.relocalizing())) hiveLocalizer.relocalize();
+                // B or the touchpad, either driver: localize from the camera now; again to cancel. Not in
+                // MANUAL (no camera in it), nor with the camera missing (nothing would ever be found): the
+                // pad that pressed says so, and the Hive line says what is wrong with the camera.
+                if (cameraBtn.rose(cameraButton())) {
+                    if (!cmds.manual && (hiveCamera.working() || hiveLocalizer.relocalizing())) hiveLocalizer.relocalize();
+                    else (gamepad1.b || gamepad1.touchpad ? gamepad1 : gamepad2).rumbleBlips(CAMERA_REFUSED_BLIPS);
+                }
                 cameraSanity.checkOffField = poseSanity.checkOffField;
                 if (poseUsable) cameraSanity.check(pose.x(), pose.y(), nowS);
                 if (!cameraSanity.fault().isEmpty() && !cameraPoseFaulted) poseFaultAtS = nowS;
@@ -545,7 +555,8 @@ public class V2TeleOp extends LinearOpMode {
             // B's toggle is off unless V2Constants.GATE_TOGGLE_ON_B (the team, 2026-12-13) or in
             // practice, where it is always on (the team, 2026-12-29); turning it
             // off in Panels also shuts a gate B had left open.
-            boolean gateOnB = V2Constants.GATE_TOGGLE_ON_B || practice();
+            // In the Camera TeleOp B is the camera's.
+            boolean gateOnB = (V2Constants.GATE_TOGGLE_ON_B || practice()) && !cameraAim();
             if (bBtn.rose(gamepad1.b || gamepad2.b) && gateOnB) Scheduler.schedule(cmds.gateToggle());
             if (!gateOnB) cmds.gateToggledOpen = false;
             boolean gateToggledOpen = cmds.gateToggledOpen;
