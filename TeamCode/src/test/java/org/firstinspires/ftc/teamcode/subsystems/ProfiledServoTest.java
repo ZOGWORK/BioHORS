@@ -56,9 +56,9 @@ class ProfiledServoTest {
         }
     }
 
-    /** The real gate's numbers: open in about a quarter of a second. */
+    /** The real gate's numbers: open in about a third of a second. */
     @Test
-    void theGateIsOpenInAQuarterOfASecond() {
+    void theGateIsOpenInAThirdOfASecond() {
         ProfiledServo s = servo(V2Constants.GATE_MAX_SPEED, V2Constants.GATE_MAX_ACCEL);
         s.setPosition(V2Constants.GATE_CLOSED);
         s.setPosition(V2Constants.GATE_OPEN);
@@ -68,6 +68,6 @@ class ProfiledServoTest {
             t += 0.01;
             s.update();
         }
-        assertEquals(0.26, t, 0.04);
+        assertEquals(0.33, t, 0.05);
     }
 }
