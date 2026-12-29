@@ -289,7 +289,7 @@ shooter fitted:
    page. They face opposite ways, so the two must differ. (Nothing needs unplugging.)
 2. **Both motors.** Leave `twoMotors` on (it is by default since 2026-12-28) and press X. If they fight, the code cuts
    `shooter2` after 0.25 s and the screen says so. Then tune (8e).
-3. **Hood servo.** It sits at 0.2 for the farthest shot and in INIT (`HOOD_POS_AT_25`), and its number drops to 0.167 for the
+3. **Hood servo.** It sits at 0.5 (being tried, 2026-12-29) for the farthest shot and in INIT (`HOOD_POS_AT_25`), and its number drops to 0.467 for the
    closest (`HOOD_POS_AT_15`, worked out from the gears, not measured). Park at about 36 in and lower
    `hoodPositionAt15Deg` on Panels' **TurretHoodFlower** page, 0.01 at a time, until close shots go in. Watch the
    hood: a higher number pushes it down, and too far either way drives it into a stop.

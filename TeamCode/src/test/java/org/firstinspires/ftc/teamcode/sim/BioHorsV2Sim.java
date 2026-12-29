@@ -266,9 +266,9 @@ public final class BioHorsV2Sim implements MatchRobot {
     /** The hood's true angle, degrees back from vertical: the minimum plus the servo's travel. */
     public double hoodDeg() {
         // How this sim's hood is built: 1:1 gears on a 300 deg servo (MEASURED FROM CAD, SPEC), with
-        // the farthest shot's 25 deg at 0.2 (SET BY HAND, the team, 2026-12-29) and steeper below it, held by its stops at 15 and 25 deg. Its own numbers,
+        // the farthest shot's 25 deg at 0.5 (SET BY HAND, the team, 2026-12-29) and steeper below it, held by its stops at 15 and 25 deg. Its own numbers,
         // so a wrong V2Constants.HOOD_POS_AT_* shows as a wrong angle here.
-        if (adjustableHood) return Math.max(15.0, Math.min(25.0, 25.0 + (adjustableHoodPlant.getPosition() - 0.2) * 300.0));
+        if (adjustableHood) return Math.max(15.0, Math.min(25.0, 25.0 + (adjustableHoodPlant.getPosition() - 0.5) * 300.0));
         return V2Constants.HOOD_MIN_DEG + hoodPlant.getPosition() * HOOD_TRAVEL_DEG;
     }
 
