@@ -22,6 +22,14 @@ class TurretControllerTest {
         return new TurretController(servo, SimElapsedTime.factory(clock));
     }
 
+    /** Every loop at the same command, as an OpMode does, until the profile is done. */
+    private void settle(TurretController t) {
+        for (int i = 0; i < 100; i++) {
+            clock.advance(0.02);
+            t.update();
+        }
+    }
+
     @Test
     void theGearTrainIsOneToOne() {
         // 80 T servo gear -> 20 T pinion (x4), 25 T helical -> 100 T ring (/4).
@@ -41,8 +49,10 @@ class TurretControllerTest {
         TurretController t = turret();
         assertEquals(0.5, servo.getPosition(), 1e-9, "forward is the servo's middle");
         t.setAngleDeg(31.5);
+        settle(t);
         assertEquals(0.6, servo.getPosition(), 1e-9, "31.5 of 315 deg is a tenth of the travel");
         t.setAngleDeg(-126.0);
+        settle(t);
         assertEquals(0.1, servo.getPosition(), 1e-9);
     }
 
@@ -107,5 +117,71 @@ class TurretControllerTest {
             t.update();
         }
         assertTrue(t.isOnTarget());
+    }
+
+    @Test
+    void aBigTurnSpeedsUpCruisesAndSlowsDown() {
+        TurretController t = turret();
+        t.setAngleDeg(90.0);
+        double last = 0.0, lastSpeed = 0.0, peak = 0.0, there = Double.NaN;
+        for (int i = 1; i <= 50; i++) {
+            clock.advance(0.02);
+            t.setAngleDeg(90.0);
+            double speed = (t.setpointDeg() - last) / 0.02;
+            assertTrue(speed >= 0.0 && t.setpointDeg() <= 90.0 + 1e-9, "never back or past, tick " + i + ": " + t.setpointDeg());
+            assertTrue(Math.abs(speed - lastSpeed) <= 1500.0 * 0.02 + 1e-6, "no more than 1500 deg/s^2, tick " + i);
+            peak = Math.max(peak, speed);
+            last = t.setpointDeg();
+            lastSpeed = speed;
+            if (Double.isNaN(there) && last == 90.0) there = i * 0.02;
+        }
+        assertEquals(240.0, peak, 1e-6, "it cruises at the top speed");
+        assertEquals(90.0 / 240.0 + 240.0 / 1500.0, there, 0.05, "the time a trapezoid takes");
+        assertEquals(TurretController.servoPositionFor(90.0), servo.getPosition(), 1e-12);
+    }
+
+    /** The robot spinning at 180 deg/s: the servo is sent the aim itself, not a lagging one. */
+    @Test
+    void trackingATurningRobotAddsNoLag() {
+        TurretController t = turret();
+        for (int i = 1; i <= 40; i++) {
+            clock.advance(0.02);
+            t.update();
+            t.setAngleDeg(3.6 * i);
+            assertEquals(3.6 * i, t.setpointDeg(), 1e-9, "tick " + i);
+        }
+    }
+
+    /** A jump while the target moves: it catches up and is then exactly on it. */
+    @Test
+    void afterAJumpItCatchesAMovingTarget() {
+        TurretController t = turret();
+        for (int i = 1; i <= 40; i++) {
+            clock.advance(0.02);
+            t.update();
+            t.setAngleDeg(60.0 + i);
+        }
+        assertEquals(100.0, t.setpointDeg(), 1e-9);
+    }
+
+    @Test
+    void theEndOfAnOpModeSendsItTheWholeWay() {
+        TurretController t = turret();
+        t.setAngleDeg(90.0);
+        t.finishMove();
+        assertEquals(TurretController.servoPositionFor(90.0), servo.getPosition(), 1e-12);
+    }
+
+    @Test
+    void withProfilesOffEveryMoveIsSentWhole() {
+        boolean saved = V2Constants.SERVO_PROFILES_ENABLED;
+        try {
+            V2Constants.SERVO_PROFILES_ENABLED = false;
+            TurretController t = turret();
+            t.setAngleDeg(90.0);
+            assertEquals(TurretController.servoPositionFor(90.0), servo.getPosition(), 1e-12);
+        } finally {
+            V2Constants.SERVO_PROFILES_ENABLED = saved;
+        }
     }
 }

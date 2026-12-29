@@ -16,13 +16,21 @@ import java.util.function.Supplier;
  * the same sense as field headings. If a positive command turns the turret clockwise on the robot,
  * flip TURRET_DIRECTION in V2Constants.
  *
- * A servo reports no position, so {@link #estimatedAngleDeg()} is a model: the command, reached at
+ * Motion profile (the team, 2026-12-29, V2Constants.SERVO_PROFILES_ENABLED): a big change of aim (PLAY, an
+ * X reset, the other cell) speeds up, cruises and slows down instead of being sent whole. Following a
+ * target as the robot moves is not slowed: a command changing no faster than TURRET_MAX_SPEED_DEG_PER_S
+ * is passed straight on, so the profile adds no lag to the tracking. {@link #commandDeg()} is where it is
+ * asked to be, {@link #setpointDeg()} what the servo is being sent now.
+ *
+ * A servo reports no position, so {@link #estimatedAngleDeg()} is a model: the setpoint, followed at
  * TURRET_SPEED_DEG_PER_S. Use it only to decide when to fire.
  */
 public class TurretController {
 
     private final Servo servo;
-    private final ElapsedTime sinceUpdate;
+    private final ElapsedTime sinceUpdate, sinceCommand, sinceStep;
+    /** How far the setpoint still is from the command, degrees: profiled to 0. */
+    private final MotionProfile behind = new MotionProfile();
 
     private double commandDeg = 0.0;
     private double estimatedDeg = 0.0;
@@ -36,6 +44,8 @@ public class TurretController {
     public TurretController(Servo servo, Supplier<ElapsedTime> timers) {
         this.servo = servo;
         this.sinceUpdate = timers.get();
+        this.sinceCommand = timers.get();
+        this.sinceStep = timers.get();
         servo.setDirection(V2Constants.TURRET_DIRECTION);
         // Set, not left to the SDK's default: SERVO_RANGE_DEG is for exactly this range, and past it the
         // Axon can spin without stopping.
@@ -76,9 +86,37 @@ public class TurretController {
         if (!lastCommandReachable && Math.abs(commandDeg) > 90.0) {
             clamped = commandDeg > 0 ? maxDeg() : minDeg();
         }
+        double change = clamped - commandDeg;
+        double canFollow = V2Constants.TURRET_MAX_SPEED_DEG_PER_S * Math.min(sinceCommand.seconds(), MotionProfile.MAX_STEP_S);
+        sinceCommand.reset();
         commandDeg = clamped;
-        servo.setPosition(clip01(servoPositionFor(clamped)));
+        // A jump: the setpoint stays where it is and is profiled over. Less than one: it moves along.
+        if (Math.abs(change) > canFollow) behind.shift(-change);
+        stepSetpoint();
         return lastCommandReachable;
+    }
+
+    /** The servo's next position: the command, plus what is left of the last jump. */
+    private void stepSetpoint() {
+        double dt = sinceStep.seconds();
+        sinceStep.reset();
+        if (V2Constants.SERVO_PROFILES_ENABLED) {
+            behind.step(0.0, dt, V2Constants.TURRET_MAX_SPEED_DEG_PER_S, V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2);
+        } else {
+            behind.jumpTo(0.0);
+        }
+        servo.setPosition(clip01(servoPositionFor(setpointDeg())));
+    }
+
+    /** What the servo is being sent, degrees, inside the limits. */
+    public double setpointDeg() {
+        return Math.max(minDeg(), Math.min(maxDeg(), commandDeg + behind.position()));
+    }
+
+    /** Send it the whole way now (the OpMode is ending, no more loops will come). */
+    public void finishMove() {
+        behind.jumpTo(0.0);
+        stepSetpoint();
     }
 
     /**
@@ -114,12 +152,13 @@ public class TurretController {
         return setAngleDeg(angleToTargetDeg(robotX, robotY, robotHeading, targetX, targetY));
     }
 
-    /** Once per loop: moves the position estimate toward the command. */
+    /** Once per loop: the profile's next step, then the position estimate after it. */
     public void update() {
+        stepSetpoint();
         double dt = sinceUpdate.seconds();
         sinceUpdate.reset();
         double step = V2Constants.TURRET_SPEED_DEG_PER_S * dt;
-        double error = commandDeg - estimatedDeg;
+        double error = setpointDeg() - estimatedDeg;
         estimatedDeg += Math.max(-step, Math.min(step, error));
     }
 

@@ -62,7 +62,7 @@ public class CornerParkV2Auto extends LinearOpMode {
         blackboard.put(STATE_KEY, "INIT");
         try {
             while (opModeInInit()) {
-                robot.turret.update();
+                robot.updateServos();
                 if (robot.pinpoint != null) robot.pinpoint.update();
                 robot.lights.setFault(!robot.pinpointReady());
                 robot.lights.update(false);
@@ -85,7 +85,7 @@ public class CornerParkV2Auto extends LinearOpMode {
             while (opModeIsActive()) {
                 follower.update();
                 Scheduler.execute();
-                robot.turret.update();
+                robot.updateServos();
                 String state = stateOf(leg.outcome());
                 blackboard.put(STATE_KEY, state);
                 telemetry.addData("Park", "%s (%.1f s)", state, timer.seconds());

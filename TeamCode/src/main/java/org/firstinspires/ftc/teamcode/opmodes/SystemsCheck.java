@@ -178,7 +178,7 @@ public class SystemsCheck extends LinearOpMode {
     private void idleLoop() {
         if (robot.pinpoint != null) robot.pinpoint.update();
         robot.shooter.update();
-        robot.turret.update();
+        robot.updateServos();
         show();
     }
 

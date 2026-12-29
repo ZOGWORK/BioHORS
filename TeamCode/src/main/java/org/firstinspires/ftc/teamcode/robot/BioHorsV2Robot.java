@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeController;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.PollenStack;
+import org.firstinspires.ftc.teamcode.subsystems.ProfiledServo;
 import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.TransferBallSensor;
@@ -59,7 +60,7 @@ public class BioHorsV2Robot {
     public final String flowerBarMissing;
     /** The hood servo. Null if the config has none or V2Constants.HOOD_ENABLED and SHOT_TABLE_ENABLED
      *  are both off (the hood stays where it is). */
-    public final Servo hood;
+    public final ProfiledServo hood;
     /** The angle last asked of the adjustable hood, degrees back from vertical; NaN until then. */
     private double hoodDeg = Double.NaN;
 
@@ -106,8 +107,7 @@ public class BioHorsV2Robot {
                     V2Constants.FLOWER_BAR_PWM_LOW_US, V2Constants.FLOWER_BAR_PWM_HIGH_US);
             if (fl instanceof PwmControl) ((PwmControl) fl).setPwmRange(barRange);
             if (fr instanceof PwmControl) ((PwmControl) fr).setPwmRange(barRange);
-            bar = new FlowerBarController(fl, fr, V2Constants.FLOWER_BAR_STOWED, () -> V2Constants.FLOWER_BAR_STOWED,
-                    () -> V2Constants.FLOWER_BAR_DOWN, () -> V2Constants.FLOWER_BAR_SHOOTING);
+            bar = FlowerBarController.v2(fl, fr);
         } catch (Exception e) {
             barMissing = e.getMessage();
         }
@@ -120,7 +120,8 @@ public class BioHorsV2Robot {
             } catch (Exception ignored) {
             }
         }
-        hood = hoodServo;
+        hood = hoodServo == null ? null
+                : new ProfiledServo(() -> V2Constants.HOOD_MAX_SPEED, () -> V2Constants.HOOD_MAX_ACCEL, hoodServo);
 
         GoBildaPinpointDriver pp = null;
         try {
@@ -162,7 +163,7 @@ public class BioHorsV2Robot {
         shooter.setVoltageSource(this::batteryVolts); // share the existing bounded-rate Hub voltage read
         shooter.setSecondMotor(SecondShooterMotor.fromConfig(hardwareMap, (DcMotorEx) shooterMotor));
         turret = new TurretController(turretServo);
-        gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
+        gate = GateController.v2(gateServo);
         lights = new IndicatorLights(light);
     }
 
@@ -178,8 +179,16 @@ public class BioHorsV2Robot {
         pollenAboard.update(transfer.getPower());
         stack.update(intake.getPower(), transfer.getPower(), transferEncoder.getVelocity(), batteryVolts(), intakeFull.amps());
         shooter.update();
-        turret.update();
+        updateServos();
         if (updateLights) lights.update(false);   // green means ready to shoot: callers that know pass it to lights.update
+    }
+
+    /** Every loop (updateMechanisms does it): the next step of each servo's motion profile. */
+    public void updateServos() {
+        turret.update();
+        gate.update();
+        if (hood != null) hood.update();
+        if (flowerBar != null) flowerBar.update();
     }
 
     /** The drive motors roll free at zero power (practice) instead of braking (the default). */
@@ -196,11 +205,16 @@ public class BioHorsV2Robot {
         transfer.stop();
         shooter.setShooterOn(false);
         shooter.update();
+        // No loops follow, so the servos are sent the whole way.
         turret.setAngleDeg(0.0);
+        turret.finishMove();
         gate.setClosed(true);
+        gate.finishMove();
+        if (hood != null) hood.finishMove();
         if (flowerBar != null) {
             flowerBar.setShooting(false);
             flowerBar.setDown(false);
+            flowerBar.finishMove();
         }
     }
 

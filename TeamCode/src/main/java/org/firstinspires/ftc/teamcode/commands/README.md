@@ -23,7 +23,7 @@ public void runOpMode() {
             follower.update();            // 1. read: the pose, isBusy()
             Scheduler.execute();          // 2. decide + command: every running command, once
             robot.updateMechanisms(false);// 3. the robot's own update (shooter loop, turret estimate,
-                                          //    sensors); CornerParkV2Auto needs only turret.update()
+                                          //    sensors); CornerParkV2Auto needs only updateServos()
             robot.lights.update(ready);   //    lights that read the shooter / turret, after the update
             telemetry / blackboard / RlogTelemetry
         }

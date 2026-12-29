@@ -112,6 +112,8 @@ public final class PanelsPages {
                 () -> num(V2Constants.GATE_TOGGLE_ON_B), v -> V2Constants.GATE_TOGGLE_ON_B = v != 0.0);
         number("SHOT_TABLE_ENABLED (1 = true)", () -> num(Switches.shotTable), v -> Switches.shotTable = v != 0.0,
                 () -> num(V2Constants.SHOT_TABLE_ENABLED), v -> V2Constants.SHOT_TABLE_ENABLED = v != 0.0);
+        number("SERVO_PROFILES_ENABLED (1 = true)", () -> num(Switches.servoProfiles), v -> Switches.servoProfiles = v != 0.0,
+                () -> num(V2Constants.SERVO_PROFILES_ENABLED), v -> V2Constants.SERVO_PROFILES_ENABLED = v != 0.0);
 
         number("SERVO_RANGE_DEG", () -> TurretHoodFlower.turretServoTravelDeg, v -> TurretHoodFlower.turretServoTravelDeg = v,
                 () -> V2Constants.SERVO_RANGE_DEG, v -> V2Constants.SERVO_RANGE_DEG = v);
@@ -129,6 +131,10 @@ public final class PanelsPages {
                 () -> V2Constants.FLOWER_BAR_DOWN, v -> V2Constants.FLOWER_BAR_DOWN = v);
         number("FLOWER_BAR_STOWED", () -> TurretHoodFlower.flowerBarStowed, v -> TurretHoodFlower.flowerBarStowed = v,
                 () -> V2Constants.FLOWER_BAR_STOWED, v -> V2Constants.FLOWER_BAR_STOWED = v);
+        number("TURRET_MAX_SPEED_DEG_PER_S", () -> TurretHoodFlower.turretMaxSpeed, v -> TurretHoodFlower.turretMaxSpeed = v,
+                () -> V2Constants.TURRET_MAX_SPEED_DEG_PER_S, v -> V2Constants.TURRET_MAX_SPEED_DEG_PER_S = v);
+        number("TURRET_MAX_ACCEL_DEG_PER_S2", () -> TurretHoodFlower.turretMaxAccel, v -> TurretHoodFlower.turretMaxAccel = v,
+                () -> V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2, v -> V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2 = v);
     }
 
     /** Typed into Panels: to the robot. Changed by the code: to the page. Both at once: Panels wins. */

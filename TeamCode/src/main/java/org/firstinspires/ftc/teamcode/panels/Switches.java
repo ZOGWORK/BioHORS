@@ -20,4 +20,6 @@ public final class Switches {
     @Sorter(sort = 3) public static boolean gateOnB = V2Constants.GATE_TOGGLE_ON_B;
     /** Hood angle and speed from the distance. Only once both hood positions are measured; read at INIT. */
     @Sorter(sort = 4) public static boolean shotTable = V2Constants.SHOT_TABLE_ENABLED;
+    /** On: the turret, gate, hood and flower bar speed up and slow down smoothly. Off: they snap. */
+    @Sorter(sort = 5) public static boolean servoProfiles = V2Constants.SERVO_PROFILES_ENABLED;
 }
