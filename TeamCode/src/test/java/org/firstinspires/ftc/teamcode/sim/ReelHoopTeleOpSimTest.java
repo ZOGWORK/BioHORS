@@ -92,8 +92,7 @@ class ReelHoopTeleOpSimTest {
             assertTrue(Math.abs(at(k)[0] - GATE_OPEN) > 1e-9, "the gate is shut before B, tick " + k);
             assertEquals(PURPLE, at(k)[1], 1e-9, "purple with the gate shut, tick " + k);
         }
-        assertTrue(at(B_OPEN + 2)[0] > 0.0, "B sets the gate opening at once");
-        assertEquals(GATE_OPEN, at(B_OPEN + 20)[0], 1e-9, "and it is open within 0.4 s");
+        assertEquals(GATE_OPEN, at(B_OPEN + 2)[0], 1e-9, "B opened the gate at once");
         assertEquals(GATE_OPEN, at(B_SHUT - 2)[0], 1e-9, "the gate stays open between presses");
         // The show, in order, starting from yellow: yellow, green, purple, yellow ...
         List<Double> seen = new ArrayList<>();
@@ -123,8 +122,7 @@ class ReelHoopTeleOpSimTest {
 
     @Test
     void holdingYOpensTheGateAndFeedsThenLettingGoShutsIt() {
-        assertTrue(at(Y_FROM + 2)[0] > 0.0, "Y sets the gate opening at once");
-        assertEquals(GATE_OPEN, at(Y_FROM + 20)[0], 1e-9, "and it is open within 0.4 s");
+        assertEquals(GATE_OPEN, at(Y_FROM + 2)[0], 1e-9, "Y opened the gate at once");
         assertEquals(0.9, at(Y_FROM + 2)[2], 1e-9, "Y feeds the intake at the volley feed, 0.9");
         assertEquals(1.0, at(Y_FROM + 2)[3], 1e-9, "and the transfer");
         assertEquals(YELLOW, at(Y_FROM + 2)[1], 1e-9, "the show starts from yellow when Y opens the gate");

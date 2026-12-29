@@ -163,7 +163,7 @@ public class BioHorsV2Robot {
         shooter.setVoltageSource(this::batteryVolts); // share the existing bounded-rate Hub voltage read
         shooter.setSecondMotor(SecondShooterMotor.fromConfig(hardwareMap, (DcMotorEx) shooterMotor));
         turret = new TurretController(turretServo);
-        gate = GateController.v2(gateServo);
+        gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         lights = new IndicatorLights(light);
         // The hood has somewhere to be from INIT on: its lowest, the farthest shot's.
         if (V2Constants.SHOT_TABLE_ENABLED) setHoodDeg(V2Constants.HOOD_FLAT_DEG);
@@ -188,7 +188,6 @@ public class BioHorsV2Robot {
     /** Every loop (updateMechanisms does it): the next step of each servo's motion profile. */
     public void updateServos() {
         turret.update();
-        gate.update();
         if (hood != null) hood.update();
         if (flowerBar != null) flowerBar.update();
     }
@@ -211,7 +210,6 @@ public class BioHorsV2Robot {
         turret.setAngleDeg(0.0);
         turret.finishMove();
         gate.setClosed(true);
-        gate.finishMove();
         if (hood != null) hood.finishMove();
         if (flowerBar != null) {
             flowerBar.setShooting(false);

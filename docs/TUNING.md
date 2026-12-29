@@ -345,15 +345,14 @@ Panels to see its numbers, and paste its block into the code. `kI` is not on the
 
 ## 8f. Servo motion profiles
 
-The turret, gate, hood and flower bar speed up and slow down instead of snapping. No speed or acceleration has been
+The turret, hood and flower bar speed up and slow down instead of snapping (the gate snaps). No speed or acceleration has been
 measured on the robot. In Panels, with the robot in teleop:
 
 1. **Turret** (page TurretHoodFlower): make a big turn (hold X at the reset corner, or MANUAL on and off). If the
    gears still knock, lower `turretMaxAccel` (1500) by 300 at a time. If it is slow with no knock, raise it.
 2. If the turret arrives after the screen says READY, lower `turretMaxSpeed` (240) and `TURRET_SPEED_DEG_PER_S`.
-3. **Gate, flower bar, hood**: `GATE_MAX_ACCEL`, `FLOWER_BAR_MAX_ACCEL`, `HOOD_MAX_ACCEL` in `V2Constants`, the same
-   way. Keep the gate fast: a slow gate delays the shot.
-4. If anything is wrong, turn `servoProfiles` off on the **Switches** page: every servo snaps as before.
+3. **Flower bar, hood**: `FLOWER_BAR_MAX_ACCEL`, `HOOD_MAX_ACCEL` in `V2Constants`, the same way.
+4. If anything is wrong, turn `servoProfiles` off on the **Switches** page: every servo snaps.
 
 ## 9. SimLoop model numbers (so the sim matches the robot)
 

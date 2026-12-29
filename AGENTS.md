@@ -277,14 +277,14 @@ the wrong reason costs the team more than a plain stop does.
   `Vision/*` (only when on); `Drive/xIn`, `yIn` are then the corrected pose. Tests: `sim/HiveVisionTest`,
   `sim/V2HiveCameraSimTest`, on `sim/HiveCameraSim` (tags from SimLoop's own geometry; do not build them from
   `HiveVision`, or a shared mistake passes).
-- **Servo motion profiles (the team, 2026-12-29: "all servos need motion profiling"):** V2's turret, gate, hood and
+- **Servo motion profiles (the team, 2026-12-29: "all servos need motion profiling"):** V2's turret, hood and
   flower bar speed up, cruise and slow down (`subsystems/MotionProfile`, `ProfiledServo`; the turret's in
   `TurretController`), so every loop, INIT included, must call `robot.updateServos()` (`updateMechanisms` does) or
   they stop part way; `robot.stop()` sends them whole (`finishMove`), as no loops follow. The turret profiles only
   a jump of aim: tracking slower than `TURRET_MAX_SPEED_DEG_PER_S` passes straight through, so it adds no lag
   (`TurretControllerTest`). `V2Constants.SERVO_PROFILES_ENABLED` (Panels' Switches) turns it off; every speed and
-  acceleration is a PLACEHOLDER (`docs/TUNING.md` 8f). In sim it costs the gate 0.05 s, the bar 0.1 s and the
-  two-tip 0.06 s. Not profiled: `ServoRangeTest`, the lights, V1.
+  acceleration is a PLACEHOLDER (`docs/TUNING.md` 8f). In sim it costs the bar 0.1 s. Not profiled:
+  the gate (it snaps: the team, 2026-12-29, "the same way it was yesterday"), `ServoRangeTest`, the lights, V1.
 - **Panels (2026-12-28):** ONLY the four classes in `panels/` are `@Configurable`: `Shooter`, `Shots`, `Switches`,
   `TurretHoodFlower` (at most 10 flat fields each, ordered by `@Sorter`; the team wants no long drop-downs, and
   `PanelsPagesTest` checks it). They mirror the real numbers, which stay in `V2Constants` and the rest; `PanelsPages.sync()`
