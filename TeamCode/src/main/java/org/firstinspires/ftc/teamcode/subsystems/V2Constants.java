@@ -237,7 +237,8 @@ public final class V2Constants {
     public static boolean GATE_TOGGLE_IGNORES_SHOOTER_FAULT = true;
     /** B (gamepad1 or gamepad2) toggles the gate open and shut in V2 TeleOp. SET BY HAND (the team,
      *  2026-12-13: "disable the B toggle for gate on gamepad 2 and 1"): off, so only the Y volley
-     *  opens the gate. On again brings B back. */
+     *  opens the gate. On again brings B back. The V3 Testing TeleOp has B whatever this says (the
+     *  team, 2026-12-29). */
     public static boolean GATE_TOGGLE_ON_B = false;
 
     // ===== Indicator lights (goBILDA RGB Indicator Light, PWM) =====
