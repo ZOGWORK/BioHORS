@@ -40,7 +40,7 @@ class CompAndTestingTeleOpSimTest {
 
     /** One ACTIVE loop, read back from the saved log: transfer and intake power, shooter rpm, biggest wheel power. */
     private static final class Tick {
-        double transfer, intake, rpm, drive, cellErrorDeg;
+        double transfer, intake, gate, rpm, drive, cellErrorDeg;
     }
 
     private static List<Tick> run(String name, String opMode, BioHorsV2Sim sim, int ticks, GamepadScript pads,
@@ -65,6 +65,7 @@ class CompAndTestingTeleOpSimTest {
                     Logger.recordOutput("Test/active", phase[0] == OpModePhase.ACTIVE ? 1.0 : 0.0);
                     Logger.recordOutput("Test/transferPower", sim.transfer.getPower());
                     Logger.recordOutput("Test/intakePower", sim.intake.getPower());
+                    Logger.recordOutput("Test/gate", sim.gate.getPosition());
                     Logger.recordOutput("Test/shooterRpm", sim.shooterRpm());
                     Logger.recordOutput("Test/maxWheelPower", drive);
                     Logger.recordOutput("Test/cellErrorDeg", Math.toDegrees(
@@ -75,6 +76,7 @@ class CompAndTestingTeleOpSimTest {
         List<Double> active = log.metric("RealOutputs/Test/active");
         List<Double> transfer = log.metric("RealOutputs/Test/transferPower");
         List<Double> intake = log.metric("RealOutputs/Test/intakePower");
+        List<Double> gate = log.metric("RealOutputs/Test/gate");
         List<Double> rpm = log.metric("RealOutputs/Test/shooterRpm");
         List<Double> drive = log.metric("RealOutputs/Test/maxWheelPower");
         List<Double> cellError = log.metric("RealOutputs/Test/cellErrorDeg");
@@ -84,6 +86,7 @@ class CompAndTestingTeleOpSimTest {
             Tick k = new Tick();
             k.transfer = transfer.get(i);
             k.intake = intake.get(i);
+            k.gate = gate.get(i);
             k.rpm = rpm.get(i);
             k.drive = drive.get(i);
             k.cellErrorDeg = cellError.get(i);
@@ -142,6 +145,44 @@ class CompAndTestingTeleOpSimTest {
         double feed = 0.0;
         for (int i = 260; i < 700; i++) feed = Math.max(feed, s.get(i).transfer);
         assertEquals(V2Constants.TRANSFER_FEED_POWER, feed, 1e-9, "the volley feeds");
+    }
+
+    /** Practice: the left trigger outtakes at once. Comp: not before it is held 2 s. */
+    @Test
+    void onlyTheTestingTeleOpOuttakesAtOnce() throws IOException {
+        for (String opMode : new String[] {COMP, TESTING}) {
+            boolean testing = opMode.equals(TESTING);
+            BioHorsV2Sim sim = new BioHorsV2Sim();
+            List<Tick> s = run("practice-outtake", opMode, sim, 200,
+                    (p, t, g1, g2) -> g1.left_trigger = p == OpModePhase.ACTIVE && t >= 20 && t < 170 ? 1f : 0f, t -> { });
+            for (int i = 0; i < 18; i++) assertTrue(s.get(i).intake >= 0.0, opMode + ": not pulled yet, tick " + i);
+            for (int i = 22; i < 116; i++) {
+                assertEquals(testing, s.get(i).intake < 0.0 && s.get(i).transfer < 0.0, opMode + ": outtaking, tick " + i);
+            }
+            for (int i = 124; i < 168; i++) {
+                assertTrue(s.get(i).intake < 0.0 && s.get(i).transfer < 0.0, opMode + ": held over 2 s, tick " + i);
+            }
+            for (int i = 173; i < 200; i++) assertTrue(s.get(i).intake >= 0.0, opMode + ": let go, tick " + i);
+        }
+    }
+
+    /** Practice: B on either gamepad opens the gate and B again shuts it. Comp: B does nothing. */
+    @Test
+    void onlyTheTestingTeleOpTogglesTheGateOnB() throws IOException {
+        for (String opMode : new String[] {COMP, TESTING}) {
+            double open = opMode.equals(TESTING) ? V2Constants.GATE_OPEN : V2Constants.GATE_CLOSED;
+            BioHorsV2Sim sim = new BioHorsV2Sim();
+            List<Tick> s = run("practice-gate", opMode, sim, 200, (p, t, g1, g2) -> {
+                if (p != OpModePhase.ACTIVE) return;
+                g1.b = (t >= 20 && t < 23) || (t >= 60 && t < 63);
+                g2.b = (t >= 100 && t < 103) || (t >= 140 && t < 143);
+            }, t -> { });
+            assertEquals(V2Constants.GATE_CLOSED, s.get(15).gate, 1e-9, opMode + ": shut at first");
+            assertEquals(open, s.get(50).gate, 1e-9, opMode + ": gamepad1's B");
+            assertEquals(V2Constants.GATE_CLOSED, s.get(90).gate, 1e-9, opMode + ": gamepad1's B again");
+            assertEquals(open, s.get(130).gate, 1e-9, opMode + ": gamepad2's B");
+            assertEquals(V2Constants.GATE_CLOSED, s.get(170).gate, 1e-9, opMode + ": gamepad2's B again");
+        }
     }
 
     /** Practice only: the wheels coast, the drive is capped, and pollen aboard does not spin the shooter up. */

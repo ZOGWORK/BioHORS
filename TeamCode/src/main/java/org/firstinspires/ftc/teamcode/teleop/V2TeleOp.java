@@ -47,7 +47,8 @@ import java.util.List;
  *                           to TURRET_NUDGE_MAX_DEG either way. The nudge stays until an X reset.
  *                           With no usable pose the turret holds its last aim and the bumpers
  *                           still offset it from there.
- *   B ..................... GATE toggle: opens the gate; B again closes it. The gate only: the
+ *   B ..................... GATE toggle, only with V2Constants.GATE_TOGGLE_ON_B on (off) or in the
+ *                           V3 Testing TeleOp: opens the gate; B again closes it. The gate only: the
  *                           intake and transfer run on the triggers, and the shooter's speed does
  *                           not change. The telemetry says READY when the shooter is at speed and
  *                           the turret on target.
@@ -59,7 +60,8 @@ import java.util.List;
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
- *   Left trigger (hold) ... outtake, once held OUTTAKE_DELAY_S (2 s): intake and transfer both
+ *   Left trigger (hold) ... outtake, once held OUTTAKE_DELAY_S (2 s; at once in the V3
+ *                           Testing TeleOp): intake and transfer both
  *                           run out until it is let go. In MANUAL: V1's chassis
  *                           auto-aim instead (the robot turns to face our hive's cell, the driver
  *                           keeps the translation; nothing with a bad pose, then aim by hand).
@@ -165,7 +167,8 @@ public class V2TeleOp extends LinearOpMode {
      *  short enough that the hold-X reset (MainHorsTeleOp.RESET_HOLD_S) is never mistaken for it. */
     public static double DOUBLE_TAP_S = 0.4;
     /** Gamepad1's left trigger outtakes only once it has been held this long, seconds (so a brush of
-     *  the trigger does not throw pollen out). SET BY HAND (the team, 2026-12-20). */
+     *  the trigger does not throw pollen out). SET BY HAND (the team, 2026-12-20). The V3 Testing TeleOp has no
+     *  delay (the team, 2026-12-29). */
     public static double OUTTAKE_DELAY_S = 2.0;
     /** How often the Driver Station screen is rebuilt, seconds. PLACEHOLDER: the Driver Station shows
      *  a new screen every 250 ms (the SDK's default transmission interval), so 0.1 s loses nothing a
@@ -539,20 +542,22 @@ public class V2TeleOp extends LinearOpMode {
             cues.shooterFault(shooterFault);
 
             // ----- Intake / transfer / gate: B toggles the gate only (when GATE_TOGGLE_ON_B); the Y volley fires for its window -----
-            // B's toggle is off unless V2Constants.GATE_TOGGLE_ON_B (the team, 2026-12-13); turning it
+            // B's toggle is off unless V2Constants.GATE_TOGGLE_ON_B (the team, 2026-12-13) or in
+            // practice, where it is always on (the team, 2026-12-29); turning it
             // off in Panels also shuts a gate B had left open.
-            if (bBtn.rose(gamepad1.b || gamepad2.b) && V2Constants.GATE_TOGGLE_ON_B) Scheduler.schedule(cmds.gateToggle());
-            if (!V2Constants.GATE_TOGGLE_ON_B) cmds.gateToggledOpen = false;
+            boolean gateOnB = V2Constants.GATE_TOGGLE_ON_B || practice();
+            if (bBtn.rose(gamepad1.b || gamepad2.b) && gateOnB) Scheduler.schedule(cmds.gateToggle());
+            if (!gateOnB) cmds.gateToggledOpen = false;
             boolean gateToggledOpen = cmds.gateToggledOpen;
             // The volley feeds (intake and transfer) while its gate is open; B moves the gate alone.
             boolean firing = volley.requestsGates() && !shooterFault;
             // B's gate stays shut on a shooter fault, unless the TEMPORARY override is on.
             boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
-            // Outtake: gamepad1's left trigger, once held OUTTAKE_DELAY_S. In MANUAL it aims the
+            // Outtake: gamepad1's left trigger, once held OUTTAKE_DELAY_S (at once in practice). In MANUAL it aims the
             // chassis instead. Gamepad2 has no outtake (its A did, until 2026-12-20).
             boolean ltOuttakeHeld = gamepad1.left_trigger > TRIGGER && !cmds.manual;
             if (ltOuttakeBtn.rose(ltOuttakeHeld)) ltOuttakeSinceS = sincePlay.seconds();
-            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= OUTTAKE_DELAY_S;
+            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= (practice() ? 0.0 : OUTTAKE_DELAY_S);
             boolean intaking = gamepad1.right_trigger > TRIGGER || gamepad2.right_trigger > TRIGGER;
             if (ltOuttakeHeld || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
             boolean probing = !probeDone;

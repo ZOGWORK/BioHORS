@@ -37,7 +37,7 @@ final class V2TeleOpCommands {
     boolean manual = false;
     /** Dpad down turned the shooter off. */
     boolean shooterOff = false;
-    /** B's gate toggle (only with V2Constants.GATE_TOGGLE_ON_B). */
+    /** B's gate toggle (only with V2Constants.GATE_TOGGLE_ON_B, or in practice). */
     boolean gateToggledOpen = false;
     /** The shooter's full-speed rpm, trimmed by gamepad1's dpad left / right. */
     double fullRpm;
@@ -114,7 +114,7 @@ final class V2TeleOpCommands {
 
     // ----- Gate and flower bar -----
 
-    /** B: the gate toggle (V2TeleOp schedules it only with V2Constants.GATE_TOGGLE_ON_B on). */
+    /** B: the gate toggle (V2TeleOp schedules it only with V2Constants.GATE_TOGGLE_ON_B on, or in practice). */
     Command gateToggle() {
         return Commands.instant(() -> gateToggledOpen = !gateToggledOpen);
     }
