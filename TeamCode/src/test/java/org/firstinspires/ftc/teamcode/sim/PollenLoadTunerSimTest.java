@@ -109,7 +109,7 @@ class PollenLoadTunerSimTest {
             assertEquals(0, r.finalValue("RealOutputs/Tuner/intake"),1e-9);
             assertEquals(0, r.finalValue("RealOutputs/Tuner/transfer"),1e-9);
             assertEquals(0, r.finalValue("RealOutputs/Tuner/shooter"),1e-9);
-            assertEquals(0.2, r.finalValue("RealOutputs/Tuner/gate"),1e-9);   // shut: SET BY HAND (the team, 2026-12-29)
+            assertEquals(0.0, r.finalValue("RealOutputs/Tuner/gate"),1e-9);   // shut: SET BY HAND (the team, 2026-12-29)
             assertEquals(0,sim.intake.getPower(),1e-9,"STOP cleanup");
             assertEquals(0,sim.transfer.getPower(),1e-9,"STOP cleanup");
         } finally { OpMode.blackboard.clear(); Logger.reset(); }
