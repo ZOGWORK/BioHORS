@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.horizon36596.simloop.sim.FakeTimer;
 import org.horizon36596.simloop.sim.SimElapsedTime;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** PollenStack fed the robot's own readings (Pollen Load Tuner, 2026-12-12, pollen-1062224781.csv). */
@@ -17,9 +18,16 @@ class PollenStackTest {
     private final FakeTimer clock = new FakeTimer();
     private final PollenStack stack = new PollenStack(SimElapsedTime.factory(clock));
 
+    private final boolean savedSaver = V2Constants.TRANSFER_SAVER_ENABLED;
+
+    @BeforeEach
+    void saverOn() {
+        V2Constants.TRANSFER_SAVER_ENABLED = true;   // off on the robot
+    }
+
     @AfterEach
     void restore() {
-        V2Constants.TRANSFER_SAVER_ENABLED = true;
+        V2Constants.TRANSFER_SAVER_ENABLED = savedSaver;
     }
 
     /** Collects for seconds with this many aboard, the transfer at the power the stack asks for. */

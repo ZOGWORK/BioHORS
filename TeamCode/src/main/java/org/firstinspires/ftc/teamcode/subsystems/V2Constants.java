@@ -387,8 +387,9 @@ public final class V2Constants {
     //   intake A        0.94   0.95   0.98   1.54   4.47
     // One run on one battery: NEEDS MEASUREMENT again, and on the new robot.
     /** True: while collecting, the transfer slows with 2 pollen aboard and stops with 3 (PollenStack).
-     *  Live in Panels: false brings back full power. SET BY HAND (the team, 2026-12-24). */
-    public static boolean TRANSFER_SAVER_ENABLED = true;
+     *  False: full power the whole time the driver collects. SET BY HAND: off (the team, 2026-12-29: the
+     *  transfer kept shutting off on the robot; the thresholds below are from the old build). Live in Panels. */
+    public static boolean TRANSFER_SAVER_ENABLED = false;
     /** The transfer's empty speed at full power, ticks/s per battery volt. CALIBRATED FROM ROBOT:
      *  2312 at 12.78 V. */
     public static double TRANSFER_EMPTY_TICKS_PER_S_PER_VOLT = 180.9;

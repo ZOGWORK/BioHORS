@@ -33,6 +33,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String TWO_MOTORS = "sim.v2.shooterTwoMotors";
     /** V2Constants.BALL_PROBE_AT_PLAY for this run (off on the robot). */
     static final String PROBE_AT_PLAY = "sim.v2.ballProbeAtPlay";
+    /** V2Constants.TRANSFER_SAVER_ENABLED for this run (off on the robot). */
+    static final String TRANSFER_SAVER = "sim.v2.transferSaver";
     /** V2Constants.SHOOTER_ALWAYS_FULL for this run (on on the robot). */
     static final String ALWAYS_FULL = "sim.v2.shooterAlwaysFull";
     /** V2Constants.TURRET_AIM_THROUGH_POSE_FAULT for this run (on on the robot). */
@@ -97,6 +99,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedTwo = V2Constants.SHOOTER_TWO_MOTORS;
         boolean savedTable = V2Constants.SHOT_TABLE_ENABLED;
         boolean savedProbe = V2Constants.BALL_PROBE_AT_PLAY;
+        boolean savedSaver = V2Constants.TRANSFER_SAVER_ENABLED;
         boolean savedAlwaysFull = V2Constants.SHOOTER_ALWAYS_FULL;
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
         boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
@@ -111,6 +114,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             if (blackboard.containsKey(CHECK_OFF_FIELD)) V2Constants.POSE_CHECK_OFF_FIELD = (Boolean) blackboard.get(CHECK_OFF_FIELD);
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
             if (blackboard.containsKey(ALWAYS_FULL)) V2Constants.SHOOTER_ALWAYS_FULL = (Boolean) blackboard.get(ALWAYS_FULL);
+            if (blackboard.containsKey(TRANSFER_SAVER)) V2Constants.TRANSFER_SAVER_ENABLED = (Boolean) blackboard.get(TRANSFER_SAVER);
             if (blackboard.containsKey(PROBE_AT_PLAY)) V2Constants.BALL_PROBE_AT_PLAY = (Boolean) blackboard.get(PROBE_AT_PLAY);
             if (blackboard.containsKey(TWO_MOTORS)) V2Constants.SHOOTER_TWO_MOTORS = (Boolean) blackboard.get(TWO_MOTORS);
             if (blackboard.containsKey(SHOT_TABLE)) V2Constants.SHOT_TABLE_ENABLED = (Boolean) blackboard.get(SHOT_TABLE);
@@ -133,6 +137,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             V2Constants.SHOT_TABLE_ENABLED = savedTable;
             V2Constants.SHOOTER_TWO_MOTORS = savedTwo;
             V2Constants.BALL_PROBE_AT_PLAY = savedProbe;
+            V2Constants.TRANSFER_SAVER_ENABLED = savedSaver;
             V2Constants.SHOOTER_ALWAYS_FULL = savedAlwaysFull;
             V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = savedAimThrough;
             V2Constants.POSE_CHECK_OFF_FIELD = savedCheckOffField;
