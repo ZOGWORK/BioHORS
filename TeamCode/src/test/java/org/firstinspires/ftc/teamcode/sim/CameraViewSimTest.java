@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -60,6 +61,16 @@ class CameraViewSimTest {
         assertTrue(said.contains("RED NORTH 3/4 tags, 50 in"), said);
         String last = said.substring(said.lastIndexOf("CAMERA VIEW"));
         assertTrue(last.contains("none in view"), "a cell that left the picture leaves the screen: " + last);
+    }
+
+    /** Left open, the camera could not be opened by the next OpMode. */
+    @Test
+    void theCameraClosesEvenWhenStoppingTheVideoFails() {
+        OpMode.blackboard.put(ConfiguredCameraView.WORKING, (BooleanSupplier) () -> true);
+        OpMode.blackboard.put(ConfiguredCameraView.SEES, (BooleanSupplier) () -> false);
+        OpMode.blackboard.put(ConfiguredCameraView.STOP_FAILS, true);
+        assertThrows(RuntimeException.class, this::run);
+        assertEquals(Arrays.asList("start", "stop", "close"), events);
     }
 
     /** The real WebcamHiveCamera with no webcam in the configuration. */

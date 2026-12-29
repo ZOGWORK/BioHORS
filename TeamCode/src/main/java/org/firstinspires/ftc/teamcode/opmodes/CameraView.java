@@ -56,8 +56,11 @@ public class CameraView extends LinearOpMode {
                 sleep(50);
             }
         } finally {
-            if (streaming) stopVideo();
-            camera.close();
+            try {
+                if (streaming) stopVideo();
+            } finally {
+                camera.close();   // whatever Panels does: left open, the next OpMode has no camera
+            }
         }
     }
 

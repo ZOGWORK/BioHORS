@@ -18,6 +18,8 @@ import java.util.function.BooleanSupplier;
 public class ConfiguredCameraView extends CameraView {
 
     static final String WORKING = "cameraView.working", SEES = "cameraView.sees";
+    /** Present: stopping the video throws. */
+    static final String STOP_FAILS = "cameraView.stopFails";
     /** A List of String: what the OpMode did, in order: "start", "stop", "close". */
     static final String EVENTS = "cameraView.events";
 
@@ -44,6 +46,7 @@ public class ConfiguredCameraView extends CameraView {
     @Override
     protected void stopVideo() {
         event("stop");
+        if (blackboard.containsKey(STOP_FAILS)) throw new IllegalStateException("Panels is gone");
     }
 
     @SuppressWarnings("unchecked")
