@@ -395,8 +395,8 @@ class V2TeleOpSimTest {
         List<Sample> s = run(sim, 120, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.b = (tick >= 20 && tick < 23) || (tick >= 80 && tick < 83);
         }, null);
-        // The servo positions written out (the team, 2026-12-06): closed 0, open 0.7.
-        assertEquals(0.0, s.get(10).gate(), 1e-9, "closed (0) before B");
+        // The servo positions written out (the team, 2026-12-29): closed 0.2.
+        assertEquals(0.2, s.get(10).gate(), 1e-9, "closed (0.2) before B");
         assertEquals(V2Constants.GATE_OPEN, s.get(40).gate(), 1e-9, "B opens it to GATE_OPEN");
         assertEquals(V2Constants.GATE_OPEN, s.get(70).gate(), 1e-9, "and it stays open with B let go");
         for (int i = 30; i < 80; i++) {
