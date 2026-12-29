@@ -329,7 +329,7 @@ public class V2TeleOp extends LinearOpMode {
         Edge dpadLeftBtn = new Edge(gamepad1.dpad_left);
         Edge dpadRightBtn = new Edge(gamepad1.dpad_right);
         Edge dpadUpBtn = new Edge(gamepad1.dpad_up || gamepad2.dpad_up);
-        robot.setHood(cmds.hoodPos);
+        if (!V2Constants.SHOT_TABLE_ENABLED) robot.setHood(cmds.hoodPos);   // on, it goes straight to the distance's angle
         Edge aBtn = new Edge(gamepad1.a);
         DriverScreen screen = new DriverScreen(telemetry, robot, cmds, poseSanity, loopTimes, battery, gamepad1.back);
         Edge gp2Bar = new Edge(gamepad2.left_trigger > TRIGGER);

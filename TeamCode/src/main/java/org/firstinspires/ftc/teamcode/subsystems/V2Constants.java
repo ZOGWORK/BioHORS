@@ -214,19 +214,20 @@ public final class V2Constants {
     public static double HOOD_TELEOP_STEP = 0.05;
     // ----- The adjustable hood ("Main Zeke V3.step", 2026-12-24) and its shot table (aim/ShotTable) -----
     /** True: V2TeleOp sets the hood angle and the shooter speed from the distance (aim/ShotTable), the
-     *  hood servo is looked up, and the autos hold HOOD_AUTO_DEG. OFF until the new shooter is on the
-     *  robot AND HOOD_POS_AT_15 / HOOD_POS_AT_25 are measured: a wrong position drives the hood into
-     *  its end stop. While on, dpad up and a tap of X leave the hood alone. */
-    public static boolean SHOT_TABLE_ENABLED = false;
+     *  hood servo is looked up, and the autos hold HOOD_AUTO_DEG. ON since 2026-12-29 (the team: the
+     *  hood servo is on the robot). A wrong HOOD_POS_AT_15 / HOOD_POS_AT_25 drives the hood into its end
+     *  stop. While on, dpad up and a tap of X leave the hood alone. */
+    public static boolean SHOT_TABLE_ENABLED = true;
     /** The hood's ends, degrees back from vertical. SPEC (the team, 2026-12-24); 25.0 MEASURED FROM CAD
      *  in the exported pose. */
     public static final double HOOD_STEEP_DEG = 15.0, HOOD_FLAT_DEG = 25.0;
-    /** The hood servo's position at each end. PLACEHOLDER, NEEDS MEASUREMENT: the horn's spline and
-     *  which way it turns are not in the CAD. Only the difference is known: 1:1 gears (54 T on 54 T,
-     *  MEASURED FROM CAD) on a 300 deg servo (SPEC), so 10 deg of hood is 10 / 300 = 0.0333. If the hood
-     *  goes the wrong way, swap the two numbers. */
-    public static double HOOD_POS_AT_15 = 0.5 - 5.0 / 300.0;
-    public static double HOOD_POS_AT_25 = 0.5 + 5.0 / 300.0;
+    /** The hood servo's position for the farthest shot (25 deg): its lowest, and where it goes at INIT.
+     *  SET BY HAND (the team, 2026-12-29: at 0, all the way down, the farthest shot misses; 0.2 is the
+     *  minimum, and it only gets higher closer in). */
+    public static double HOOD_POS_AT_25 = 0.2;
+    /** Its position for the closest shot (15 deg). NEEDS MEASUREMENT: worked out from the gears, 1:1 (54 T
+     *  on 54 T, MEASURED FROM CAD) on a 300 deg servo (SPEC), so 10 deg of hood is 10 / 300 = 0.0333. */
+    public static double HOOD_POS_AT_15 = HOOD_POS_AT_25 + 10.0 / 300.0;
     /** The autos' hood angle while SHOT_TABLE_ENABLED, degrees back from vertical. SET FROM SIM
      *  (ShotTableTest): scores at AUTO_SHOOTER_RPM from the auto spots' 47 to 54 in. */
     public static double HOOD_AUTO_DEG = 19.0;
@@ -364,8 +365,9 @@ public final class V2Constants {
 
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);
-     *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21). */
-    public static double TRANSFER_FEED_POWER = 0.9;
+     *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21); full power SET BY HAND (the team, 2026-12-29: two shooter
+     *  motors now, so rapid fire). */
+    public static double TRANSFER_FEED_POWER = 1.0;
     /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-21: 0.9; 1.0 from 2026-12-13, tuned on the robot in Panels). Intaking stays at IntakeController.INTAKE_POWER. */
     public static double INTAKE_FEED_POWER = 0.9;
     /** Transfer power while intaking but not firing, [0, 1]: pulls pollen up the stages so four
@@ -426,8 +428,9 @@ public final class V2Constants {
     public static double STACK_HOLD_S = 0.3;
     /** The transfer's collecting power with 2 aboard, [0, 1]. SET BY HAND (the team, 2026-12-24: "maybe 20%"). */
     public static double STACK_TWO_TRANSFER_POWER = 0.2;
-    /** V3 Testing TeleOp's drive cap, a fraction of full power. PLACEHOLDER: a choice, not a measurement. */
-    public static double PRACTICE_DRIVE_SCALE = 0.7;
+    /** V3 Testing TeleOp's drive cap, a fraction of full power. SET BY HAND: no cap (the team, 2026-12-29:
+     *  "why is the robot so slow"); 0.7 before, to save the battery. */
+    public static double PRACTICE_DRIVE_SCALE = 1.0;
 
     // ===== Any-pollen detection from the transfer's encoder (TransferBallSensor) =====
     // A pollen in the transfer is pushed against the closed gate and slows it. Uses the intake

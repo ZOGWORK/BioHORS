@@ -315,7 +315,8 @@ class V2TeleOpSimTest {
 
     @Test
     void withTheHoodOffNothingMovesTheHoodServo() {
-        // V2Constants.HOOD_ENABLED is off on the robot (the hood servo was removed).
+        // As if no hood servo were fitted: V2Constants.HOOD_ENABLED is off, and here the shot table too.
+        OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, false);
         assertFalse(V2Constants.HOOD_ENABLED, "the hood is off");
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
@@ -332,16 +333,39 @@ class V2TeleOpSimTest {
             assertEquals(0.5, hood.get(i), 1e-9, "the hood servo is never sent a position, tick " + i);
         }
         assertTrue(telemetrySaid("off (removed"), "the Hood line says the hood is off");
+        OpMode.blackboard.remove(ConfiguredV2TeleOp.SHOT_TABLE);
+    }
+
+    /** As the robot runs: the hood sits at 0.2 (the team, 2026-12-29) from INIT, never lower, and higher the closer it is. */
+    @Test
+    void theHoodStartsAtItsLowestAndRisesCloserIn() {
+        double last = 0.2;
+        for (double[] at : new double[][] {{-62.5, -62.4}, {-48.0, -56.0}, {-40.0, -50.0}, {-20.0, -46.0}}) {   // far to near
+            BioHorsV2Sim sim = new BioHorsV2Sim();
+            startAt(sim, at[0], at[1], 0.0);
+            List<Double> init = new ArrayList<>(), hood = new ArrayList<>();
+            run(sim, 100, (phase, tick, g1, g2) -> {
+                if (phase == OpModePhase.INIT_LOOP) init.add(sim.hood.getPosition());
+                if (phase == OpModePhase.ACTIVE) hood.add(sim.hood.getPosition());
+            }, null);
+            assertEquals(0.2, init.get(init.size() - 1), 1e-9, "0.2 in INIT");
+            for (double p : hood) assertTrue(p >= 0.2 - 1e-9 && p <= 0.2 + 10.0 / 300.0 + 1e-9, "inside its travel: " + p);
+            double now = hood.get(99);
+            assertTrue(at[0] < -62 ? now < 0.203 : now > last + 0.002, "from " + at[0] + ", " + at[1] + ": " + now + " after " + last);
+            last = now;
+        }
     }
 
     @Test
     void dpadUpRaisesTheHoodAndXPutsItBackDown() {
-        // As if a hood servo went back on (V2Constants.HOOD_ENABLED, off on the robot for now).
+        // The driver's own hood (V2Constants.HOOD_ENABLED, off), with the shot table that replaced it off.
+        OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, false);
         OpMode.blackboard.put(ConfiguredV2TeleOp.HOOD_ENABLED, true);
         try {
             hoodWithTheHoodOn();
         } finally {
             OpMode.blackboard.remove(ConfiguredV2TeleOp.HOOD_ENABLED);
+            OpMode.blackboard.remove(ConfiguredV2TeleOp.SHOT_TABLE);
         }
     }
 
@@ -435,9 +459,10 @@ class V2TeleOpSimTest {
         assertTrue(openLoops >= 89 && openLoops <= 91, "open for the 1.8 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             if (i >= firstOpen + 20) assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
-            // The team, 2026-12-21: the volley feeds at 0.9 on both, written out here on purpose.
+            // The volley feeds at 0.9 on the intake (the team, 2026-12-21) and 1.0 on the transfer (2026-12-29),
+            // written out here on purpose.
             assertEquals(0.9, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.9 in the volley, tick " + i);
-            assertEquals(0.9, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.9 in the volley, tick " + i);
+            assertEquals(1.0, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 1.0 in the volley, tick " + i);
         }
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
@@ -1053,6 +1078,7 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_DIR, dir.toString());
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
         sim.setTransferLoad(POLLEN_AGAINST_GATE);   // pollen aboard: the shooter goes to full speed
+        final double TABLE_RPM = 3180.0;   // ShotTable's speed for this spot's 41 in, written out
         int ticks = 300;
         List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> {
             // No PLAY check: the driver's intake, held for 1 s, finds the pollen.
@@ -1070,17 +1096,17 @@ class V2TeleOpSimTest {
             assertTrue(log.hasKey("RealOutputs/Loop/" + stage), "stage timing: " + stage);
             assertTrue(log.minValue("RealOutputs/Loop/" + stage) >= 0, "nonnegative stage timing");
         }
-        assertEquals(FULL_RPM, log.finalValue("RealOutputs/Shooter/targetRpm"), 1e-6, "target: full speed");
+        assertEquals(TABLE_RPM, log.finalValue("RealOutputs/Shooter/targetRpm"), 1e-6, "target: full speed");
         // The flywheel speed, frame by frame through the spin-up to full speed (where it is far from
         // its target), matches the real one. The code reads the encoder BEFORE the world moves in its
         // loop and the sample is taken after, so loop i's log is the sim's speed at loop i - 1.
         List<Double> measured = log.metric("RealOutputs/Shooter/measuredRpm");
         List<Double> target = log.metric("RealOutputs/Shooter/targetRpm");
         int full = 0;
-        while (full < target.size() && target.get(full) < FULL_RPM - 1.0) full++;
+        while (full < target.size() && target.get(full) < TABLE_RPM - 1.0) full++;
         assertTrue(full < ticks - 30, "the shooter went to full speed: from loop " + full);
         int checked = 0;
-        for (int i = full + 2; s.get(i - 1).shooterRpm() < 0.9 * FULL_RPM; i++) {
+        for (int i = full + 2; s.get(i - 1).shooterRpm() < 0.9 * TABLE_RPM; i++) {
             assertEquals(s.get(i - 1).shooterRpm(), measured.get(i), 200.0,
                     "the logged flywheel speed is the real one, loop " + i);
             checked++;

@@ -126,7 +126,7 @@ class ReelHoopTeleOpSimTest {
         assertTrue(at(Y_FROM + 2)[0] > 0.0, "Y sets the gate opening at once");
         assertEquals(GATE_OPEN, at(Y_FROM + 20)[0], 1e-9, "and it is open within 0.4 s");
         assertEquals(0.9, at(Y_FROM + 2)[2], 1e-9, "Y feeds the intake at the volley feed, 0.9");
-        assertEquals(0.9, at(Y_FROM + 2)[3], 1e-9, "and the transfer");
+        assertEquals(1.0, at(Y_FROM + 2)[3], 1e-9, "and the transfer");
         assertEquals(YELLOW, at(Y_FROM + 2)[1], 1e-9, "the show starts from yellow when Y opens the gate");
         assertTrue(Math.abs(at(Y_TO + 2)[0] - GATE_OPEN) > 1e-9, "letting go of Y shuts the gate (B left it shut)");
         assertEquals(0.0, at(Y_TO + 2)[2], 1e-9, "and stops the feed");

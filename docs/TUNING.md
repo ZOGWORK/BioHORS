@@ -278,7 +278,7 @@ log. It should go 0, 0, 2, 3. If 3 comes with only 2 in, raise `STACK_THREE_INTA
 lower it. If the third pollen does not move up, raise `STACK_TWO_TRANSFER_POWER`. If anything is wrong,
 turn `transferSaver` off again.
 
-## 8c. Adjustable hood and shot table (V2 teleop; OFF until this is done)
+## 8c. Adjustable hood and shot table (on since 2026-12-29)
 
 `aim/ShotTable` sets the hood angle and the shooter speed from the distance to the cell. With the new
 shooter fitted:
@@ -289,10 +289,12 @@ shooter fitted:
    page. They face opposite ways, so the two must differ. (Nothing needs unplugging.)
 2. **Both motors.** Leave `twoMotors` on (it is by default since 2026-12-28) and press X. If they fight, the code cuts
    `shooter2` after 0.25 s and the screen says so. Then tune (8e).
-3. **Hood servo.** With the Servo Range Test (pick `hoodServo`; leave it on 600-2400 us), find the position at
-   15 deg and at 25 deg with the bumpers, 0.01 a press. It starts at 0.5: fit the horn so that is inside the
-   hood's travel. Put them in `V2Constants.HOOD_POS_AT_15` and `HOOD_POS_AT_25`. A wrong number drives the hood into its stop.
-4. Set `V2Constants.SHOT_TABLE_ENABLED` true.
+3. **Hood servo.** It sits at 0.2 for the farthest shot and in INIT (`HOOD_POS_AT_25`), and goes up to 0.233 for the
+   closest (`HOOD_POS_AT_15`, worked out from the gears, not measured). Park at about 36 in and raise
+   `hoodPositionAt15Deg` on Panels' **TurretHoodFlower** page, 0.01 at a time, until close shots go in. Watch the
+   hood: too high drives it into its stop.
+4. To turn it off, `shotTable` on the **Switches** page, before INIT: the hood is then left alone and the speed is
+   the Shooter page's `targetRpm`. While on, that number does nothing in teleop.
 5. Shoot from about 40, 52 and 70 in. If all are short or long by about the same, change
    `ShotTable.RPM_SCALE` (1.02 = 2 % faster). If only one distance is off, change that row.
 
