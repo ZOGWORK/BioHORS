@@ -46,16 +46,22 @@ class ShotTableTest {
 
     /** True if one ball from a turret pivot at (px, py) seats in RED's south cell. */
     private static boolean seats(double[] p, double hoodDeg, double rpm, double yawErrDeg) {
+        return seats(p, false, hoodDeg, rpm, yawErrDeg);
+    }
+
+    /** The same into RED's north or south cell, whichever is up. */
+    private static boolean seats(double[] p, boolean north, double hoodDeg, double rpm, double yawErrDeg) {
+        double[] cell = FieldTargets.cellAimPoint(Alliance.RED, north ? FieldTargets.Cell.NORTH : FieldTargets.Cell.SOUTH);
         GamePieceTracker tracker = BiobuzzHiveTest.tracker(BiobuzzHive.body(true));
-        tracker.setBodyMotion(BiobuzzHive.bodyName(true), BiobuzzHive.angleWithUp(false), 0.0);
-        double aim = Math.atan2(CELL[1] - p[1], CELL[0] - p[0]) + Math.toRadians(yawErrDeg);
+        tracker.setBodyMotion(BiobuzzHive.bodyName(true), BiobuzzHive.angleWithUp(north), 0.0);
+        double aim = Math.atan2(cell[1] - p[1], cell[0] - p[0]) + Math.toRadians(yawErrDeg);
         double[] e = ShotModel.adjustableExit(hoodDeg);
         double[] l = ShotModel.launch(p[0], p[1], aim, ShotModel.v2ExitSpeed(rpm) / ShotModel.exitSpeed(1.0),
                 e[0], 0.0, e[1], 90.0 - hoodDeg, 0, 0);
         int id = tracker.addHeldPiece("pollen", BiobuzzHiveTest.R);
         tracker.launch(id, "shot", l[0], l[1], l[2], l[3], l[4], l[5]);
         for (double t = 0; t < 2.4; t += 0.02) tracker.advance(0.02);
-        return BiobuzzHive.cellName(true, false).equals(tracker.getPiece(id).getSeatedCellName());
+        return BiobuzzHive.cellName(true, north).equals(tracker.getPiece(id).getSeatedCellName());
     }
 
     /** A turret pivot d inches from the cell, bearing deg west of straight south; null off the shooting area. */
@@ -191,6 +197,32 @@ class ShotTableTest {
         } finally {
             ShotModel.GRIP_EFFICIENCY = savedGrip;
         }
+    }
+
+    /** The table over the whole of RED's half, every 4 in, both cells: build/sim/shot-map.csv. */
+    @Test
+    @EnabledIfSystemProperty(named = "sim.sweeps", matches = "true")
+    void mapIsWritten() throws IOException {
+        List<double[]> grid = new ArrayList<>();
+        for (int north = 0; north <= 1; north++) {
+            for (double x = -62; x <= -2; x += 4) for (double y = 22; y <= 62; y += 4) grid.add(new double[] {x, north == 1 ? y : -y, north});
+        }
+        double[][] errors = {{-50, 0, 0}, {50, 0, 0}, {0, -0.5, 0}, {0, 0.5, 0}, {0, 0, -1}, {0, 0, 1}};
+        List<String> rows = grid.parallelStream().map(g -> {
+            boolean north = g[2] == 1;
+            double[] c = FieldTargets.cellAimPoint(Alliance.RED, north ? FieldTargets.Cell.NORTH : FieldTargets.Cell.SOUTH);
+            double d = Math.hypot(c[0] - g[0], c[1] - g[1]), side = Math.toDegrees(Math.atan2(Math.abs(c[0] - g[0]), Math.abs(c[1] - g[1])));
+            double hood = ShotTable.hoodDegAt(d), rpm = ShotTable.rpmAt(d);
+            int safe = 0;
+            for (double[] e : errors) if (seats(g, north, hood + e[1], rpm + e[0], e[2])) safe++;
+            double pos = V2Constants.HOOD_POS_AT_15 + (hood - 15) / 10 * (V2Constants.HOOD_POS_AT_25 - V2Constants.HOOD_POS_AT_15);
+            return String.format(Locale.ROOT, "%.0f,%.0f,%s,%.1f,%.0f,%.2f,%.4f,%.0f,%d,%d,%d", g[0], g[1], north ? "N" : "S", d, side, hood, pos, rpm,
+                    seats(g, north, hood, rpm, 0) ? 1 : 0, safe, seats(g, north, 25, 2000, 0) || seats(g, north, 15, 2000, 0) ? 1 : 0);
+        }).collect(java.util.stream.Collectors.toList());
+        rows.add(0, "x,y,cell,distance_in,side_deg,hood_deg,hood_pos,rpm,scores,safe_of_6,scores_at_2000rpm");
+        Path out = new File(PhysicsTipDemoTest.projectRoot(), "TeamCode/build/sim/shot-map.csv").toPath();
+        Files.createDirectories(out.getParent());
+        Files.write(out, rows);
     }
 
     /** The sweep behind the table: the scoring rpm for each distance, hood angle and side (0 to 80 deg). */

@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * buttons, with these differences:
  *   - the drive motors coast instead of braking, so the robot rolls on when the sticks are let go;
  *   - the shooter idles until Y (or B's open gate), instead of holding full speed with pollen aboard;
- *   - the drive is capped at V2Constants.PRACTICE_DRIVE_SCALE;
+ *   - the drive can be capped, V2Constants.PRACTICE_DRIVE_SCALE (no cap since 2026-12-29);
  *   - the left trigger outtakes at once, with no 2 s hold (the team, 2026-12-29);
  *   - B (either gamepad) opens and shuts the gate (the team, 2026-12-29).
  * Not for matches: shots take a spin-up longer and the robot stops later.

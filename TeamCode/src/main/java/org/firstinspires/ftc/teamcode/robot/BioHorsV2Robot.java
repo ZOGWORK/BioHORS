@@ -165,6 +165,8 @@ public class BioHorsV2Robot {
         turret = new TurretController(turretServo);
         gate = GateController.v2(gateServo);
         lights = new IndicatorLights(light);
+        // The hood has somewhere to be from INIT on: its lowest, the farthest shot's.
+        if (V2Constants.SHOT_TABLE_ENABLED) setHoodDeg(V2Constants.HOOD_FLAT_DEG);
     }
 
     /** Once per loop: the shooter's velocity loop, the turret estimate and the full check. */

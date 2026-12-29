@@ -112,6 +112,7 @@ class ShooterLiveTuningSimTest {
     void theTeleopFollowsATypedTargetLive() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         OpMode.blackboard.put(ConfiguredV2TeleOp.ALWAYS_FULL, true);
+        OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, false);   // with it on, the distance sets the speed
         try {
             List<double[]> t = run(sim, ConfiguredV2TeleOp.CLASS, 500, (p, k, g1, g2) -> g1.dpad_right = k == 100,
                     (k, page) -> {
@@ -121,6 +122,7 @@ class ShooterLiveTuningSimTest {
             assertEquals(2650, t.get(495)[2], 40, "the typed 2600 and the same trim");
         } finally {
             OpMode.blackboard.remove(ConfiguredV2TeleOp.ALWAYS_FULL);
+            OpMode.blackboard.remove(ConfiguredV2TeleOp.SHOT_TABLE);
         }
     }
 }
