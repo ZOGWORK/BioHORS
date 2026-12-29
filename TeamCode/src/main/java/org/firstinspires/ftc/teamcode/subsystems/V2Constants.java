@@ -220,11 +220,12 @@ public final class V2Constants {
      *  in the exported pose. */
     public static final double HOOD_STEEP_DEG = 15.0, HOOD_FLAT_DEG = 25.0;
     /** The hood servo's position for the farthest shot (25 deg): the hood's lowest, and where it goes at INIT.
-     *  SET BY HAND (the team, 2026-12-29). */
-    public static double HOOD_POS_AT_25 = 0.2;
+     *  SET BY HAND (the team, 2026-12-29: at 0.2 the hood was still pressed down; 0.5 to try). NEEDS
+     *  CHECKING on the robot. */
+    public static double HOOD_POS_AT_25 = 0.5;
     /** Its position for the closest shot (15 deg). NEEDS MEASUREMENT: worked out from the gears, 1:1 (54 T
      *  on 54 T, MEASURED FROM CAD) on a 300 deg servo (SPEC), so 10 deg of hood is 10 / 300 = 0.0333.
-     *  BELOW HOOD_POS_AT_25: on the robot a higher number pushed the hood down (the team, 2026-12-29). */
+     *  BELOW HOOD_POS_AT_25: above 0.2 a higher number seemed to push the hood down (the team, 2026-12-29). NEEDS CHECKING at 0.5. */
     public static double HOOD_POS_AT_15 = HOOD_POS_AT_25 - 10.0 / 300.0;
     /** The autos' hood angle while SHOT_TABLE_ENABLED, degrees back from vertical. SET FROM SIM
      *  (ShotTableTest): scores at AUTO_SHOOTER_RPM from the auto spots' 47 to 54 in. */
