@@ -115,6 +115,25 @@ public final class V2Constants {
      *  turret, and too high a number here fires before it has arrived. NEEDS MEASUREMENT: time a full
      *  sweep with the turret on. */
     public static double TURRET_SPEED_DEG_PER_S = 240.0;
+    // ===== Servo motion profiles (MotionProfile; the team, 2026-12-29: "all servos need motion profiling") =====
+    // The turret, gate, hood and flower bar speed up and slow down instead of being sent whole. Every speed
+    // and acceleration here is a PLACEHOLDER: lower the acceleration if a move still slams, raise it if slow.
+    /** False: every servo move is sent whole, as before. Live in Panels (Switches). */
+    public static boolean SERVO_PROFILES_ENABLED = true;
+    /** The turret's profile: top speed deg/s (as TURRET_SPEED_DEG_PER_S, what it is thought to manage) and
+     *  acceleration deg/s^2. A 90 deg turn takes 0.54 s, against 0.38 s flat out. */
+    public static double TURRET_MAX_SPEED_DEG_PER_S = 240.0;
+    public static double TURRET_MAX_ACCEL_DEG_PER_S2 = 1500.0;
+    /** The gate's, servo units (0..1) per second. Fast on purpose: a slow gate delays the shot. */
+    public static double GATE_MAX_SPEED = 3.0;
+    public static double GATE_MAX_ACCEL = 40.0;
+    /** The flower bar's, servo units per second: DOWN to STOWED takes about 0.5 s. */
+    public static double FLOWER_BAR_MAX_SPEED = 2.5;
+    public static double FLOWER_BAR_MAX_ACCEL = 15.0;
+    /** The hood's, servo units per second (no hood servo is in use yet). */
+    public static double HOOD_MAX_SPEED = 2.0;
+    public static double HOOD_MAX_ACCEL = 10.0;
+
     /** Where the turret's pivot sits from the drive centre, inches (robot frame: +x forward, +y
      *  left). MEASURED FROM CAD ("Main Brobot.step", 2026-12-03): the 100 T ring's centre is 0.21 in
      *  behind the drive centre (midway between the four mecanum wheels), on the centreline. */

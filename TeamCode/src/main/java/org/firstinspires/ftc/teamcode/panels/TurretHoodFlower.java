@@ -25,4 +25,7 @@ public final class TurretHoodFlower {
     @Sorter(sort = 6) public static double shotTableSpeedScale = ShotTable.RPM_SCALE;
     @Sorter(sort = 7) public static double flowerBarDown = V2Constants.FLOWER_BAR_DOWN;
     @Sorter(sort = 8) public static double flowerBarStowed = V2Constants.FLOWER_BAR_STOWED;
+    /** The turret's motion profile: top speed deg/s, and how hard it speeds up and slows down, deg/s^2. */
+    @Sorter(sort = 9) public static double turretMaxSpeed = V2Constants.TURRET_MAX_SPEED_DEG_PER_S;
+    @Sorter(sort = 10) public static double turretMaxAccel = V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2;
 }

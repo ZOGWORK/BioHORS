@@ -110,7 +110,7 @@ class V2HiveCameraSimTest {
                 cam.tick();
                 error[tick] = aimErrorDeg(cam);
             });
-            assertEquals(mesh, error[20], 1.0, "it starts out wide");
+            assertEquals(mesh, error[24], 1.0, "it starts out wide");
             assertEquals(0.0, error[499], 0.5, "meshed " + mesh + " deg off");
         }
     }

@@ -136,7 +136,7 @@ public class BioHorsV2ZenithRobot implements ZenithRobot, V2ZenithCommands.Volle
     public void initLoop(AutoFromFile opMode) {
         // Aimed before PLAY, as in the V2 autos: the first volley fires as soon as the flywheel is up.
         robot.turret.setAngleDeg(turretDeg());
-        robot.turret.update();
+        robot.updateServos();
         if (robot.pinpoint != null) robot.pinpoint.update();
         robot.lights.setFault(!robot.pinpointReady());
         robot.lights.update(false);

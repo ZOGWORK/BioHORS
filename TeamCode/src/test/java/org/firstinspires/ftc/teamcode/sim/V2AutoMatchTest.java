@@ -435,6 +435,7 @@ class V2AutoMatchTest {
         Path trace = new File(root, "TeamCode/build/sim/" + tag + ".trace.csv").toPath();
 
         Run r = new Run();
+        double[] lastGate = {0.0};
         r.match = match;
         r.rlog = rlog;
         double[] time = {0};
@@ -475,7 +476,10 @@ class V2AutoMatchTest {
                         if (green && (s == null || !((String) s).startsWith("SHOOT_")) && r.greenOutsideShooting++ < 8) {
                             r.greenOutsideLog.append(String.format(Locale.ROOT, " %s@%.2fs", s, time[0]));
                         }
-                        if (sim.gateCommandedOpen() && !green) r.firingNotGreen++;
+                        // Not while it closes along its motion profile: the volley is over by then.
+                        boolean closing = sim.gate.getPosition() < lastGate[0];
+                        lastGate[0] = sim.gate.getPosition();
+                        if (sim.gateCommandedOpen() && !closing && !green) r.firingNotGreen++;
                         if ("SWEEP_GARDEN".equals(s) || "TURN_OUT".equals(s)) {
                             double wx = alliance == Alliance.RED ? sim.drivePlant.getX() : -sim.drivePlant.getX();
                             r.minSweepX = Double.isNaN(r.minSweepX) ? wx : Math.min(r.minSweepX, wx);

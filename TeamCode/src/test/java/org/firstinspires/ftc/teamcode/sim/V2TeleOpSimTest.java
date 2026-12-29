@@ -157,7 +157,7 @@ class V2TeleOpSimTest {
         assertLightChain(s.get(240), PURPLE, "empty again after firing");
 
         assertEquals(V2Constants.GATE_CLOSED, s.get(175).gate(), 1e-9, "gate closed while intaking");
-        assertEquals(V2Constants.GATE_OPEN, s.get(190).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
+        assertEquals(V2Constants.GATE_OPEN, s.get(199).gate(), 1e-9, "gate open while B has it open (the intake trigger feeds)");
         assertEquals(V2Constants.GATE_CLOSED, s.get(240).gate(), 1e-9, "gate closed again after");
 
         // The turret's Axon spins on and on at 2500 us, so it gets 600-2400 us; the lights must keep the
@@ -205,7 +205,8 @@ class V2TeleOpSimTest {
                 "blue for 5 s: " + (lastBlue - firstBlue + 1) + " loops");
         assertLightChain(s.get(lastBlue + 5), PURPLE, "back to purple after the blue");
         // The turret has its own 0.9 s hold (RESET_TURRET_HOLD_S, 45 loops), not the light's 5 s.
-        for (int i = firstBlue; i < firstBlue + 40; i++) {
+        // It gets there along its motion profile, so not at once: about 0.4 s from here.
+        for (int i = firstBlue + 24; i < firstBlue + 40; i++) {
             assertEquals(centre, s.get(i).turretServo(), 1e-9, "turret held centred after the reset, tick " + i);
         }
         assertTrue(Math.abs(s.get(firstBlue + 100).turretServo() - centre) > 0.02,
@@ -224,7 +225,7 @@ class V2TeleOpSimTest {
         int firstBlue = -1;
         for (int i = 0; i < s.size() && firstBlue < 0; i++) if (s.get(i).light() == BLUE) firstBlue = i;
         assertTrue(firstBlue >= 74 && firstBlue <= 78, "gamepad2's held X resets after 0.5 s, at tick " + firstBlue);
-        for (int i = firstBlue; i < firstBlue + 40; i++) {
+        for (int i = firstBlue + 24; i < firstBlue + 40; i++) {   // after its motion profile
             assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "turret centred by the reset, tick " + i);
         }
     }
@@ -301,12 +302,13 @@ class V2TeleOpSimTest {
         List<Sample> s = run(sim, 400, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             g1.y = tick >= 120 && tick < 123;
-            if (openAt[0] < 0 && sim.gate.getPosition() == V2Constants.GATE_OPEN) openAt[0] = tick;
+            if (openAt[0] < 0 && sim.gate.getPosition() > V2Constants.GATE_CLOSED) openAt[0] = tick;
             g1.dpad_down = openAt[0] >= 0 && tick >= openAt[0] && tick < openAt[0] + 3;
         }, null);
         assertTrue(openAt[0] > 120, "the volley opened its gate: tick " + openAt[0]);
         for (int i = openAt[0] + 2; i < 400; i++) {
-            assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "the gate shuts at once, tick " + i);
+            // Shut within 0.4 s (it moves along a motion profile), the feed off at once.
+            if (i >= openAt[0] + 20) assertEquals(V2Constants.GATE_CLOSED, s.get(i).gate(), 1e-9, "the gate shuts, tick " + i);
             assertEquals(0.0, s.get(i).transferPower(), 1e-9, "and feeding stops, tick " + i);
         }
     }
@@ -395,13 +397,18 @@ class V2TeleOpSimTest {
         }, null);
         // The servo positions written out (the team, 2026-12-06): closed 0, open 0.7.
         assertEquals(0.0, s.get(10).gate(), 1e-9, "closed (0) before B");
-        assertEquals(V2Constants.GATE_OPEN, s.get(25).gate(), 1e-9, "B opens it to GATE_OPEN");
+        assertEquals(V2Constants.GATE_OPEN, s.get(40).gate(), 1e-9, "B opens it to GATE_OPEN");
         assertEquals(V2Constants.GATE_OPEN, s.get(70).gate(), 1e-9, "and it stays open with B let go");
         for (int i = 30; i < 80; i++) {
             assertEquals(0.0, s.get(i).transferPower(), 1e-9, "B moves the gate only: the transfer stays off, tick " + i);
         }
-        assertEquals(V2Constants.GATE_CLOSED, s.get(90).gate(), 1e-9, "B again closes it");
+        assertEquals(V2Constants.GATE_CLOSED, s.get(100).gate(), 1e-9, "B again closes it");
         assertEquals(V2Constants.GATE_CLOSED, s.get(119).gate(), 1e-9, "and it stays closed");
+    }
+
+    /** The gate is open or on its way there: it moves along a motion profile, not at once. */
+    private static boolean askedOpen(List<Sample> s, int i) {
+        return s.get(i).gate() == V2Constants.GATE_OPEN || i > 0 && s.get(i).gate() > s.get(i - 1).gate();
     }
 
     @Test
@@ -414,7 +421,7 @@ class V2TeleOpSimTest {
         }, null);
         int firstOpen = -1, lastOpen = -1;
         for (int i = 0; i < s.size(); i++) {
-            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
+            if (askedOpen(s, i)) {
                 if (firstOpen < 0) firstOpen = i;
                 lastOpen = i;
             }
@@ -427,7 +434,7 @@ class V2TeleOpSimTest {
         int openLoops = lastOpen - firstOpen + 1;
         assertTrue(openLoops >= 89 && openLoops <= 91, "open for the 1.8 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
-            assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
+            if (i >= firstOpen + 20) assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
             // The team, 2026-12-21: the volley feeds at 0.9 on both, written out here on purpose.
             assertEquals(0.9, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.9 in the volley, tick " + i);
             assertEquals(0.9, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.9 in the volley, tick " + i);
@@ -442,14 +449,14 @@ class V2TeleOpSimTest {
     void aPanelsEditOfTheBarsDownPositionMovesItWithinALoop() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        List<Sample> s = run(sim, 60, (phase, tick, g1, g2) -> {
+        List<Sample> s = run(sim, 90, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.a = tick >= 5 && tick < 7;    // bar down
         }, tick -> {
-            if (tick == 30) ((java.util.function.DoubleConsumer) OpMode.blackboard.get(ConfiguredV2TeleOp.SET_BAR_DOWN)).accept(0.3);
+            if (tick == 50) ((java.util.function.DoubleConsumer) OpMode.blackboard.get(ConfiguredV2TeleOp.SET_BAR_DOWN)).accept(0.3);
         });
-        assertEquals(V2Constants.FLOWER_BAR_DOWN, s.get(25).flowerLeft, 1e-9, "down at its built position first");
-        assertEquals(0.3, s.get(31).flowerLeft, 1e-9, "the edited position within a loop, no button pressed");
-        assertEquals(0.3, s.get(59).flowerLeft, 1e-9, "and it stays there");
+        assertEquals(V2Constants.FLOWER_BAR_DOWN, s.get(45).flowerLeft, 1e-9, "down at its built position first");
+        assertTrue(s.get(51).flowerLeft > V2Constants.FLOWER_BAR_DOWN, "it sets off within a loop, no button pressed");
+        assertEquals(0.3, s.get(75).flowerLeft, 1e-9, "to the edited position");
     }
 
     /** A volley that fires on the spin-up timeout because the shooter cannot reach its speed (dpad
@@ -487,7 +494,7 @@ class V2TeleOpSimTest {
         }, null);
         int firstOpen = -1, lastOpen = -1;
         for (int i = 0; i < s.size(); i++) {
-            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
+            if (askedOpen(s, i)) {
                 if (firstOpen < 0) firstOpen = i;
                 lastOpen = i;
             }
@@ -571,7 +578,7 @@ class V2TeleOpSimTest {
             if (phase != OpModePhase.ACTIVE) return;
             g1.right_bumper = tick >= 20 && tick < 170 && (tick - 20) % 10 < 3;
         }, null);
-        assertEquals(s.get(15).turretServo() - 20.0 / 315.0, s.get(190).turretServo(), 1e-6,
+        assertEquals(s.get(19).turretServo() - 20.0 / 315.0, s.get(190).turretServo(), 1e-6,
                 "fifteen RB presses: capped at 20 deg right");
     }
 
@@ -756,7 +763,7 @@ class V2TeleOpSimTest {
         assertTrue(s.get(20).drivePower() > 0.9, "full drive with the bar up: " + s.get(20).drivePower());
         assertEquals(BAR_DOWN, s.get(60).flowerLeft(), 1e-9, "A puts the bar down");
         assertTrue(s.get(60).drivePower() <= BAR_DOWN_DRIVE_CAP + 1e-9, "the drive is capped with the bar down: " + s.get(60).drivePower());
-        assertEquals(BAR_STOWED, s.get(110).flowerLeft(), 1e-9, "A again stows it");
+        assertEquals(BAR_STOWED, s.get(119).flowerLeft(), 1e-9, "A again stows it");
         assertTrue(telemetrySaid("BAR DOWN: slow"), "the Shot line says the bar is down");
     }
 
@@ -791,8 +798,8 @@ class V2TeleOpSimTest {
             g2.a = tick >= 70 && tick < 80;
             g2.b = tick >= 100 && tick < 103;
         }, null);
-        assertEquals(BAR_DOWN, s.get(45).flowerLeft(), 1e-9, "gamepad2's left trigger holds the bar down");
-        assertEquals(BAR_STOWED, s.get(65).flowerLeft(), 1e-9, "and it stows when let go");
+        assertEquals(BAR_DOWN, s.get(59).flowerLeft(), 1e-9, "gamepad2's left trigger holds the bar down");
+        assertEquals(BAR_STOWED, s.get(94).flowerLeft(), 1e-9, "and it stows when let go");
         for (int i = 68; i < 85; i++) {
             assertTrue(s.get(i).intakePower() >= 0.0 && s.get(i).transferPower() >= 0.0,
                     "gamepad2's A does not outtake, tick " + i);
@@ -853,7 +860,7 @@ class V2TeleOpSimTest {
         List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) g1.b = (tick >= 10 && tick < 13) || (tick >= 160 && tick < 163);
         }, null);
-        assertEquals(V2Constants.GATE_OPEN, s.get(15).gate(), 1e-9, "B opens the gate before the fault latches");
+        assertEquals(V2Constants.GATE_OPEN, s.get(30).gate(), 1e-9, "B opens the gate");
         for (int i = 100; i < 150; i++) {
             // TEMPORARY (V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT, on): the gate stays as B left it.
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "B's gate stays open with the fault, tick " + i);

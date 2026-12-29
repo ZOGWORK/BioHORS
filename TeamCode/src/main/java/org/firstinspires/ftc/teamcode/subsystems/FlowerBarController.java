@@ -26,6 +26,8 @@ public class FlowerBarController {
 
     private final Servo left;
     private final Servo right;
+    /** Null: every move is sent whole (V1). */
+    private final ProfiledServo profiled;
     // Read at each command and every update(), so a live edit (Panels) takes effect within a loop.
     private final DoubleSupplier stowedPos;
     private final DoubleSupplier downPos;
@@ -50,6 +52,20 @@ public class FlowerBarController {
     /** As above, starting at {@code startPos} (the V2 robot starts at its own stowed position). */
     public FlowerBarController(Servo left, Servo right, double startPos, DoubleSupplier stowedPos,
                                DoubleSupplier downPos, DoubleSupplier shootingPos) {
+        this(left, right, null, startPos, stowedPos, downPos, shootingPos);
+    }
+
+    /** The V2 bar: at V2Constants' live positions, along a motion profile. Needs {@link #update()} every loop. */
+    public static FlowerBarController v2(Servo left, Servo right) {
+        return new FlowerBarController(left, right,
+                new ProfiledServo(() -> V2Constants.FLOWER_BAR_MAX_SPEED, () -> V2Constants.FLOWER_BAR_MAX_ACCEL, left, right),
+                V2Constants.FLOWER_BAR_STOWED, () -> V2Constants.FLOWER_BAR_STOWED,
+                () -> V2Constants.FLOWER_BAR_DOWN, () -> V2Constants.FLOWER_BAR_SHOOTING);
+    }
+
+    private FlowerBarController(Servo left, Servo right, ProfiledServo profiled, double startPos, DoubleSupplier stowedPos,
+                                DoubleSupplier downPos, DoubleSupplier shootingPos) {
+        this.profiled = profiled;
         this.left = left;
         this.right = right;
         this.stowedPos = stowedPos;
@@ -57,8 +73,7 @@ public class FlowerBarController {
         this.shootingPos = shootingPos;
         left.setDirection(Servo.Direction.FORWARD);
         right.setDirection(Servo.Direction.REVERSE);  // mirrored mount
-        left.setPosition(startPos);
-        right.setPosition(startPos);
+        moveTo(startPos);
     }
 
     public void setDown(boolean down) {
@@ -86,11 +101,12 @@ public class FlowerBarController {
     }
 
     /**
-     * Once a loop: re-reads the current position's number and moves the bar if it changed, so a
+     * Once a loop: the next step of a profiled move. It also re-reads the current position's number and moves the bar if it changed, so a
      * Panels edit of STOWED / DOWN / SHOOTING moves the bar at once, not at the next command.
      * Nothing before the first command (the bar holds its start position).
      */
     public void update() {
+        if (profiled != null) profiled.update();
         if (!commanded) return;
         double p = (shooting ? shootingPos : down ? downPos : stowedPos).getAsDouble();
         if (p != applied) apply();
@@ -100,7 +116,20 @@ public class FlowerBarController {
         double p = (shooting ? shootingPos : down ? downPos : stowedPos).getAsDouble();
         commanded = true;
         applied = p;
-        left.setPosition(p);
-        right.setPosition(p);
+        moveTo(p);
+    }
+
+    private void moveTo(double p) {
+        if (profiled != null) {
+            profiled.setPosition(p);
+        } else {
+            left.setPosition(p);
+            right.setPosition(p);
+        }
+    }
+
+    /** Send it the whole way now (the OpMode is ending). */
+    public void finishMove() {
+        if (profiled != null) profiled.finishMove();
     }
 }

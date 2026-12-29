@@ -88,7 +88,7 @@ public final class V2Commands {
 
     /** The turret at {@code deg} (turret degrees, + = left / CCW, soft limits applied by the
      *  turret), set at start and every loop. Runs until interrupted. Requires the turret.
-     *  The robot's own update ({@code robot.turret.update()}, in updateMechanisms) still runs in
+     *  The robot's own update ({@code robot.updateServos()}, in updateMechanisms) still runs in
      *  the OpMode loop. */
     public static CommandBuilder turretAim(BioHorsV2Robot robot, DoubleSupplier deg) {
         return Command.build()

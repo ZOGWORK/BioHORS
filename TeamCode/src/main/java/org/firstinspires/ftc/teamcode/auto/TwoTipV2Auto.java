@@ -193,7 +193,7 @@ public class TwoTipV2Auto extends LinearOpMode {
         while (opModeInInit()) {
             // Aimed before PLAY: the first volley fires as soon as the flywheel is up.
             robot.turret.setAngleDeg(clampTurret(V2Commands.turretDegToCell(alliance, upCell, p(START))));
-            robot.turret.update();
+            robot.updateServos();
             // Refresh the cached device status during INIT, before choosing the fault colour.
             if (robot.pinpoint != null) robot.pinpoint.update();
             robot.lights.setFault(!robot.pinpointReady());

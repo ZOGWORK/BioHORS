@@ -111,7 +111,7 @@ public class OneTipV2Auto extends LinearOpMode {
         while (opModeInInit()) {
             // Aimed before PLAY, as in the two-tip: the volley fires as soon as the flywheel is up.
             robot.turret.setAngleDeg(turretDegAt(p(START)));
-            robot.turret.update();
+            robot.updateServos();
             if (robot.pinpoint != null) robot.pinpoint.update();
             robot.lights.setFault(!robot.pinpointReady());
             robot.lights.update(false);

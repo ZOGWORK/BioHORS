@@ -217,6 +217,7 @@ public final class RlogTelemetry {
             Logger.recordOutput("Shooter/atTarget", robot.shooter.isAtTarget());
             Logger.recordOutput("Shooter/encoderFault", robot.shooter.encoderFault());
             Logger.recordOutput("Turret/commandDeg", robot.turret.commandDeg());
+            Logger.recordOutput("Turret/setpointDeg", robot.turret.setpointDeg());
             Logger.recordOutput("Turret/estimatedDeg", robot.turret.estimatedAngleDeg());
             Logger.recordOutput("Turret/onTarget", robot.turret.isOnTarget());
             Logger.recordOutput("Turret/reachable", robot.turret.lastCommandReachable());
