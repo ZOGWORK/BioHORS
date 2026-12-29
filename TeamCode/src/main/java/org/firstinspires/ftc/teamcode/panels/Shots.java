@@ -27,4 +27,6 @@ public final class Shots {
     /** The autos' shooting speed, and teleop's speed with no pollen aboard, rpm. */
     @Sorter(sort = 8) public static double autoRpm = V2Constants.AUTO_SHOOTER_RPM;
     @Sorter(sort = 9) public static double idleRpm = V2Constants.SHOOTER_IDLE_RPM;
+    /** The gate servo's shut position. Higher = closes less. */
+    @Sorter(sort = 10) public static double gateClosed = V2Constants.GATE_CLOSED;
 }

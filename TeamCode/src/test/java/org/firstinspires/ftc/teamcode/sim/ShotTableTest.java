@@ -152,6 +152,8 @@ class ShotTableTest {
             V2TeleOpSimTest.startAt(sim, x, y, h);
             OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, true);
             OpMode.blackboard.put(ConfiguredV2TeleOp.TWO_MOTORS, true);   // the new shooter has both
+            // The sim flywheel has no per-shot dip, so the volley's boost would only overspeed the later pollen.
+            OpMode.blackboard.put(ConfiguredV2TeleOp.VOLLEY_BOOST_RPM, 0.0);
             File root = PhysicsTipDemoTest.projectRoot();
             File assets = new File(root, "TeamCode/src/main/assets/autos");
             BiobuzzMatch match = new BiobuzzMatch(sim, PhysicsTipDemoTest.readJson(new File(assets, "biobuzz.field.json")),

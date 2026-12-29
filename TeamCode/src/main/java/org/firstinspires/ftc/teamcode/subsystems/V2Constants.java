@@ -246,9 +246,11 @@ public final class V2Constants {
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-21: open a very tiny bit more, 0.7 -> 0.72; 0.7 from 2026-12-06,
-     *  0.5 before 2026-12-02). Closed 0. NEEDS MEASUREMENT on V2's gate. */
+     *  0.5 before 2026-12-02). */
     public static double GATE_OPEN = 0.72;
-    public static double GATE_CLOSED = 0.0;
+    /** SET BY HAND (the team, 2026-12-29: it closed further than they want, "lower by 0.2"; 0.0 before).
+     *  NEEDS CHECK on the robot that no pollen gets past it here. Live in Panels (Shots). */
+    public static double GATE_CLOSED = 0.2;
     /** TEMPORARY (the team, 2026-12-06, for bench work with the shooter unplugged): true lets B
      *  still open and close the gate while the shooter's encoder is faulted (B moves the gate only;
      *  the Y volley still feeds nothing on a fault). Set it back to false to keep B's gate shut on

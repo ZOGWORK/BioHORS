@@ -99,6 +99,8 @@ public final class PanelsPages {
                 () -> V2Constants.TRANSFER_FEED_POWER, v -> V2Constants.TRANSFER_FEED_POWER = v);
         number("GATE_OPEN", () -> Shots.gateOpen, v -> Shots.gateOpen = v,
                 () -> V2Constants.GATE_OPEN, v -> V2Constants.GATE_OPEN = v);
+        number("GATE_CLOSED", () -> Shots.gateClosed, v -> Shots.gateClosed = v,
+                () -> V2Constants.GATE_CLOSED, v -> V2Constants.GATE_CLOSED = v);
         number("AUTO_SHOOTER_RPM", () -> Shots.autoRpm, v -> Shots.autoRpm = v,
                 () -> V2Constants.AUTO_SHOOTER_RPM, v -> V2Constants.AUTO_SHOOTER_RPM = v);
         number("SHOOTER_IDLE_RPM", () -> Shots.idleRpm, v -> Shots.idleRpm = v,
