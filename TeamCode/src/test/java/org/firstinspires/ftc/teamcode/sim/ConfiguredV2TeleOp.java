@@ -46,6 +46,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String VOLLEY_BOOST_RPM = "sim.v2.volleyBoostRpm";
     /** V2Constants.GATE_TOGGLE_ON_B for this run (off on the robot). */
     static final String GATE_ON_B = "sim.v2.gateToggleOnB";
+    /** {V2Constants.TURRET_SENSE_FORWARD_VOLTS, TURRET_SENSE_DEG_PER_VOLT} for this run (not calibrated yet). */
+    static final String TURRET_SENSE = "sim.v2.turretSense";
     /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
     static final String LOG_DIR = "sim.v2.logDir";
     static final String LOG_FILE = "sim.v2.logFile";
@@ -108,11 +110,17 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
         double savedBoost = VolleySequence.BOOST_RPM_PER_SHOT;
         boolean savedGateOnB = V2Constants.GATE_TOGGLE_ON_B;
+        double savedVolts = V2Constants.TURRET_SENSE_FORWARD_VOLTS, savedPerVolt = V2Constants.TURRET_SENSE_DEG_PER_VOLT;
         boolean savedHive = V2Constants.HIVE_CAMERA_ENABLED;
         double savedBarDown = V2Constants.FLOWER_BAR_DOWN;
         blackboard.put(SET_BAR_DOWN, (java.util.function.DoubleConsumer) v -> V2Constants.FLOWER_BAR_DOWN = v);
         blackboard.put(ConfiguredShooterLiveTuning.TYPE, ConfiguredShooterLiveTuning.TYPING);
         try {
+            if (blackboard.containsKey(TURRET_SENSE)) {
+                double[] sense = (double[]) blackboard.get(TURRET_SENSE);
+                V2Constants.TURRET_SENSE_FORWARD_VOLTS = sense[0];
+                V2Constants.TURRET_SENSE_DEG_PER_VOLT = sense[1];
+            }
             if (blackboard.containsKey(HIVE_ENABLED)) V2Constants.HIVE_CAMERA_ENABLED = (Boolean) blackboard.get(HIVE_ENABLED);
             if (blackboard.containsKey(VOLLEY_BOOST_RPM)) VolleySequence.BOOST_RPM_PER_SHOT = (Double) blackboard.get(VOLLEY_BOOST_RPM);
             if (blackboard.containsKey(GATE_ON_B)) V2Constants.GATE_TOGGLE_ON_B = (Boolean) blackboard.get(GATE_ON_B);
@@ -137,6 +145,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             blackboard.remove(SET_BAR_DOWN);
             blackboard.remove(ConfiguredShooterLiveTuning.TYPE);
             V2Constants.FLOWER_BAR_DOWN = savedBarDown;
+            V2Constants.TURRET_SENSE_FORWARD_VOLTS = savedVolts;
+            V2Constants.TURRET_SENSE_DEG_PER_VOLT = savedPerVolt;
             V2Constants.HIVE_CAMERA_ENABLED = savedHive;
             V2Constants.HOOD_ENABLED = savedHood;
             V2Constants.SHOT_TABLE_ENABLED = savedTable;

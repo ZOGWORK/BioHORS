@@ -27,7 +27,10 @@ import java.util.function.Supplier;
  *   - an OpMode's end leaves it where it is, and the next one starts from there, so neither throws it.
  * {@link #commandDeg()} is where it is asked to be, {@link #setpointDeg()} what the servo was last sent.
  *
- * A servo reports no position, so {@link #estimatedAngleDeg()} is a model: the setpoint, followed at
+ * Let go when it is jammed or turns by itself, if its position wire is in and calibrated ({@link TurretGuard}):
+ * {@link #jammed()} stays true, and nothing is sent, until {@link #retry()} or the next OpMode.
+ *
+ * Without that wire a servo reports no position, so {@link #estimatedAngleDeg()} is a model: the setpoint, followed at
  * TURRET_SPEED_DEG_PER_S. Use it only to decide when to fire.
  */
 public class TurretController {
@@ -39,18 +42,26 @@ public class TurretController {
     /** What the servo is sent, turret degrees. */
     private final MotionProfile sent = new MotionProfile();
     private boolean resting = false;
+    private final TurretGuard guard;
+    private boolean jammed = false;
 
     private double commandDeg = 0.0;
     private double estimatedDeg = 0.0;
     private boolean lastCommandReachable = true;
 
     public TurretController(Servo servo) {
-        this(servo, ElapsedTime::new);
+        this(servo, new TurretGuard(null));
+    }
+
+    /** With the Axon's position wire (TurretGuard.fromConfig). */
+    public TurretController(Servo servo, TurretGuard guard) {
+        this(servo, guard, ElapsedTime::new);
     }
 
     /** With a timer factory (tests pass a simulated clock). */
-    public TurretController(Servo servo, Supplier<ElapsedTime> timers) {
+    public TurretController(Servo servo, TurretGuard guard, Supplier<ElapsedTime> timers) {
         this.servo = servo;
+        this.guard = guard;
         this.sinceUpdate = timers.get();
         servo.setDirection(V2Constants.TURRET_DIRECTION);
         // Set, not left to the SDK's default: SERVO_RANGE_DEG is for exactly this range, and past it the
@@ -59,9 +70,11 @@ public class TurretController {
             ((PwmControl) servo).setPwmRange(
                     new PwmControl.PwmRange(V2Constants.SERVO_PWM_LOW_US, V2Constants.SERVO_PWM_HIGH_US));
         }
-        // From where the last OpMode left it, if one did: forward comes in update(), along the profile.
+        // From where it really is, if its wire says; else where the last OpMode left it, if one did: forward comes in update(), along the profile.
         Object last = OpMode.blackboard.get(KEY_LAST_SENT);
-        sent.jumpTo(last instanceof Double ? Math.max(minDeg(), Math.min(maxDeg(), (Double) last)) : 0.0);
+        double measured = guard.measuredDeg();
+        sent.jumpTo(!Double.isNaN(measured) ? measured : last instanceof Double ? (Double) last : 0.0);
+        sent.jumpTo(setpointDeg());   // inside the limits
         estimatedDeg = sent.position();
         write();
     }
@@ -161,10 +174,38 @@ public class TurretController {
     public void update() {
         double dt = sinceUpdate.seconds();
         sinceUpdate.reset();
+        double measured = guard.measuredDeg();
+        if (!jammed && guard.update(estimatedDeg, measured, dt)) {
+            jammed = true;
+            if (servo instanceof PwmControl) ((PwmControl) servo).setPwmDisable();   // the next setPosition turns it on
+        }
+        if (jammed) {   // send nothing; know where it is
+            if (!Double.isNaN(measured)) sent.jumpTo(measured);
+            estimatedDeg = setpointDeg();
+            return;
+        }
         step(dt);
         double step = V2Constants.TURRET_SPEED_DEG_PER_S * dt;
         double error = setpointDeg() - estimatedDeg;
         estimatedDeg += Math.max(-step, Math.min(step, error));
+    }
+
+    /** Let go: it was jammed, or turning by itself. Nothing is sent to the servo until retry(). */
+    public boolean jammed() {
+        return jammed;
+    }
+
+    /** The driver asks for another try: from where it is now, along the profile. Nothing if not jammed. */
+    public void retry() {
+        if (!jammed) return;
+        jammed = false;
+        resting = false;
+        guard.reset();
+    }
+
+    /** Where the turret really is, degrees; NaN with no calibrated position wire. */
+    public double measuredDeg() {
+        return guard.measuredDeg();
     }
 
     public double commandDeg() {
@@ -177,6 +218,7 @@ public class TurretController {
 
     /** The last command was inside the limits and the turret has (by estimate) got there. */
     public boolean isOnTarget() {
+        if (jammed && Double.isNaN(guard.measuredDeg())) return false;
         return lastCommandReachable
                 && Math.abs(commandDeg - estimatedDeg) <= V2Constants.TURRET_ON_TARGET_DEG;
     }

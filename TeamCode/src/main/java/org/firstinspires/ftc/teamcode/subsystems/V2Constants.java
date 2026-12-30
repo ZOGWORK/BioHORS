@@ -128,6 +128,26 @@ public final class V2Constants {
     /** Once on the aim, the turret servo is sent nothing until the aim has moved this far, degrees (0.3 deg
      *  is about a third of an inch at 60 in). PLACEHOLDER: raise it if a still robot's turret still twitches. */
     public static double TURRET_QUIET_DEG = 0.3;
+    // ===== Turret jam protection (TurretGuard; the team, 2026-12-30) =====
+    /** The Axon's position wire (its fourth, single wire), an Analog Input in the configuration. Not there: no protection. */
+    public static final String TURRET_SENSE_NAME = "turretPosition";
+    /** False: never let the turret go, whatever the wire says. */
+    public static boolean TURRET_JAM_GUARD_ENABLED = true;
+    /** The wire's calibration: its volts with the turret forward, and turret degrees per volt (the sign is the
+     *  direction). NaN = not calibrated = no protection. NEEDS MEASUREMENT with Turret Mesh, which prints both;
+     *  again for every new Axon, and if TURRET_DIRECTION or SERVO_RANGE_DEG changes. */
+    public static double TURRET_SENSE_FORWARD_VOLTS = Double.NaN;
+    public static double TURRET_SENSE_DEG_PER_VOLT = Double.NaN;
+    /** Let go after this long this far from where it should be: jammed, or turning by itself. PLACEHOLDER. */
+    public static double TURRET_JAM_DEG = 20.0;
+    public static double TURRET_JAM_S = 0.5;
+    /** And after this long a little off: pushing on something it cannot move. PLACEHOLDER. */
+    public static double TURRET_STALL_DEG = 10.0;
+    public static double TURRET_STALL_S = 2.0;
+    /** A reading this far past the limits is no reading, degrees. PLACEHOLDER. */
+    public static double TURRET_SENSE_MARGIN_DEG = 10.0;
+    /** Calibration: how far off a straight line the forward voltage may be, degrees. PLACEHOLDER. */
+    public static double TURRET_SENSE_FIT_DEG = 5.0;
     /** The hood ignores a change of position smaller than this, servo units (0.3 deg). PLACEHOLDER. */
     public static double SERVO_QUIET = 0.001;
     /** The flower bar's, servo units per second: DOWN to STOWED takes about 0.5 s. */

@@ -28,7 +28,7 @@ class TurretControllerTest {
     }
 
     private TurretController turret() {
-        return new TurretController(servo, SimElapsedTime.factory(clock));
+        return new TurretController(servo, new TurretGuard(null), SimElapsedTime.factory(clock));
     }
 
     /** Every loop at the same command, as an OpMode does, until the profile is done. */

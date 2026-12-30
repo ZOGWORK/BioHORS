@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.subsystems.SecondShooterMotor;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.TransferController;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.firstinspires.ftc.teamcode.utilities.Edge;
 import org.firstinspires.ftc.teamcode.utilities.RlogTelemetry;
@@ -93,7 +94,7 @@ public class ShooterLiveTuning extends LinearOpMode {
         TransferController transfer = transferMotor == null ? null : new TransferController(transferMotor);
         GateController gate = gateServo == null ? null
                 : new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
-        TurretController turret = turretServo == null ? null : new TurretController(turretServo);   // forward, gently
+        TurretController turret = turretServo == null ? null : new TurretController(turretServo, TurretGuard.fromConfig(hardwareMap));   // forward, gently
 
         TelemetryManager panels = null;
         try {

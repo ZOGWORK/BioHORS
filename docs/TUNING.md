@@ -360,6 +360,26 @@ with no tight spot, no hard stop before 155 deg and no wire pulling. Then, with 
 5. **Flower bar, hood**: `FLOWER_BAR_MAX_ACCEL`, `HOOD_MAX_ACCEL` in `V2Constants`, the same way.
 6. Leave `servoProfiles` (**Switches** page) on. Off, the turret is thrown at full speed and follows every bit of noise.
 
+## 8g. Turret jam protection (the Axon's position wire)
+
+Off until both steps are done. The code then compares where the turret really is with where it was sent, and cuts
+the servo's signal if it is 20 deg off for half a second, or 10 deg off for 2 seconds: jammed, or turning by itself.
+The light goes red, both gamepads give one long rumble and the screen says TURRET JAMMED. Clear it, then hold X at the reset spot (or
+double-tap X) for another try. In an auto it stays off, and the auto goes on and parks. A cut signal only lets a
+healthy servo go: with a broken one, STOP and the power switch are still the backup.
+
+1. **Wire it, robot off.** The Axon's single fourth wire goes to the SIGNAL pin of a free analog port on the Control
+   Hub: never to 3.3 V or ground. Each analog port has two channels, so note which one the pin is. Then in the
+   robot's configuration: that channel, type **Analog Input**, name `turretPosition`.
+2. **Calibrate.** Run **Turret Mesh**, gears on, a hand on STOP. (With an old Axon's numbers in: press B first.)
+   Press PLAY, wait 2 s; dpad left, wait until it stops and 2 s more; dpad right, the same. The screen shows SEND THIS
+   with two numbers: put them in `V2Constants.TURRET_SENSE_FORWARD_VOLTS` and `TURRET_SENSE_DEG_PER_VOLT`, install.
+   CALIBRATION BAD: the wire is on the wrong pin or port, or the turret did not reach a limit.
+3. **Check it.** Turret Mesh now says "Jam protection ON" with the real angle. Unplug the Axon's normal 3-wire
+   plug (robot off), INIT, PLAY, dpad left: the turret cannot move, and within a second it must say JAMMED. Do not hold the turret by hand.
+4. If it lets go in normal driving, raise `TURRET_JAM_S` (0.5) or `TURRET_JAM_DEG` (20). To turn it off:
+   `TURRET_JAM_GUARD_ENABLED` false. Calibrate again for every new Axon.
+
 ## 9. SimLoop model numbers (so the sim matches the robot)
 
 `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/`:

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
  * V2TeleOp's cues to the drivers: the rumbles and the indicator lights.
  *
  * Rumbles, on both gamepads:
- *   - the shooter fault latching: one long LEFT-side rumble (unlike every other cue);
+ *   - the shooter fault latching, or the turret's servo let go (TurretGuard): one long LEFT-side rumble (unlike every other cue);
  *   - READY: a short one, at most once every V2TeleOp.READY_CUE_COOLDOWN_S;
  *   - four pollen aboard (FULL): a short one;
  *   - the endgame starting: three blips; FINAL_WARNING_S before the end: one long one.
@@ -26,6 +26,7 @@ final class DriverCues {
     private final BioHorsV2Robot robot;
     private final Gamepad gamepad1, gamepad2;
     private final Edge fault = new Edge(false);
+    private final Edge turretJam = new Edge(false);
     private final Edge ready = new Edge(false);
     private final Edge full = new Edge(false);
     private final Edge firedAtSpeed = new Edge(false);
@@ -60,6 +61,10 @@ final class DriverCues {
      */
     void update(boolean ready, boolean fullAboard, boolean firedAtSpeedNow, boolean volleyRunning,
                 boolean shooterFault, boolean poseOk, double matchTimeS) {
+        if (turretJam.rose(robot.turret.jammed())) {
+            gamepad1.rumble(1.0, 0.0, 1000);
+            gamepad2.rumble(1.0, 0.0, 1000);
+        }
         if (this.ready.rose(ready) && (!readyCued || sinceReadyCue.seconds() >= V2TeleOp.READY_CUE_COOLDOWN_S)) {
             gamepad1.rumble(200);
             gamepad2.rumble(200);

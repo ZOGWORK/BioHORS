@@ -91,7 +91,8 @@ public class SystemsCheck extends LinearOpMode {
             robot.turret.setAngleDeg(deg);
             hold(2 * TURRET_SWING_DEG / V2Constants.TURRET_SPEED_DEG_PER_S + WATCH_HOLD_S);
         }
-        results.add(String.format(Locale.ROOT, "WATCH turret: %.0f deg left, %.0f deg right, forward",
+        if (robot.turret.jammed()) results.add("FAIL turret: JAMMED, its servo was let go");
+        else results.add(String.format(Locale.ROOT, "WATCH turret: %.0f deg left, %.0f deg right, forward",
                 TURRET_SWING_DEG, TURRET_SWING_DEG));
 
         step = "flower bar";

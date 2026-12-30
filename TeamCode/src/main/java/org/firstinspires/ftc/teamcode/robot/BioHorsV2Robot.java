@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
 import org.firstinspires.ftc.teamcode.subsystems.TransferBallSensor;
 import org.firstinspires.ftc.teamcode.subsystems.TransferController;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /**
@@ -162,7 +163,7 @@ public class BioHorsV2Robot {
         shooter = new ShooterController(MechanismConstants.V2_SHOOTER, shooterMotor, telemetry, battery);
         shooter.setVoltageSource(this::batteryVolts); // share the existing bounded-rate Hub voltage read
         shooter.setSecondMotor(SecondShooterMotor.fromConfig(hardwareMap, (DcMotorEx) shooterMotor));
-        turret = new TurretController(turretServo);
+        turret = new TurretController(turretServo, TurretGuard.fromConfig(hardwareMap));
         gate = new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
         lights = new IndicatorLights(light);
         // The hood has somewhere to be from INIT on: its lowest, the farthest shot's.
@@ -188,6 +189,7 @@ public class BioHorsV2Robot {
     /** Every loop (updateMechanisms does it): the next step of each servo's motion profile. */
     public void updateServos() {
         turret.update();
+        lights.setTurretJam(turret.jammed());
         if (hood != null) hood.update();
         if (flowerBar != null) flowerBar.update();
     }

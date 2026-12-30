@@ -12,7 +12,7 @@ import java.util.function.Supplier;
  *   PURPLE / YELLOW  the last LIGHT_PARK_BLINK_S of teleop, LIGHT_PARK_BLINK_STEP_S each, purple first:
  *                    time to park (the team, 2026-12-13); nothing else shows then
  *   BLUE steady .... LIGHT_RESET_HOLD_S after an X reset ({@link #showResetBlue()}); wins over red
- *   RED ............ something is badly wrong: a shooter fault or an invalid pose ({@link #setFault},
+ *   RED ............ something is badly wrong: a shooter fault, a jammed turret or an invalid pose ({@link #setFault},
  *                    or updateTeleop's flags)
  *   GREEN x2 ....... a teleop volley that fired at speed: green, purple, green, purple,
  *                    LIGHT_SHOT_BLINK_STEP_S each ({@link #showShotBlink()}), then the rest of this list
@@ -29,6 +29,7 @@ public class IndicatorLights {
     private boolean resetting = false;
     private boolean shotBlinking = false;
     private boolean fault = false;
+    private boolean turretJam = false;
     private double shown = Double.NaN;
 
     public IndicatorLights(Servo light) {
@@ -65,10 +66,15 @@ public class IndicatorLights {
         this.fault = fault;
     }
 
+    /** Red while true, in every OpMode: the turret's servo was let go (BioHorsV2Robot sets it every loop). */
+    public void setTurretJam(boolean jam) {
+        turretJam = jam;
+    }
+
     /** Auto and INIT, every loop: blue reset, then red fault, then green if ready, else purple. */
     public void update(boolean readyToShoot) {
         if (showingResetBlue()) return;
-        if (fault) {
+        if (fault || turretJam) {
             show(V2Constants.LIGHT_RED);
             return;
         }
@@ -94,7 +100,7 @@ public class IndicatorLights {
             return;
         }
         if (showingResetBlue()) return;
-        if (shooterFault || poseFault) {
+        if (shooterFault || poseFault || turretJam) {
             show(V2Constants.LIGHT_RED);
             return;
         }
