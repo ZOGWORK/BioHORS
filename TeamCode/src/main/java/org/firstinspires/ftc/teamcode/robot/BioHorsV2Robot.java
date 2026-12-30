@@ -199,16 +199,15 @@ public class BioHorsV2Robot {
         }
     }
 
-    /** Everything off and the turret centred. Call when the OpMode stops. */
+    /** Everything off; the turret stays where it is. Call when the OpMode stops. */
     public void stop() {
         drive.stop();
         intake.stop();
         transfer.stop();
         shooter.setShooterOn(false);
         shooter.update();
-        // No loops follow, so the servos are sent the whole way.
-        turret.setAngleDeg(0.0);
-        turret.finishMove();
+        // No loops follow. The turret stays where it is, not thrown to the middle at full speed; the rest are
+        // sent the whole way.
         gate.setClosed(true);
         if (hood != null) hood.finishMove();
         if (flowerBar != null) {

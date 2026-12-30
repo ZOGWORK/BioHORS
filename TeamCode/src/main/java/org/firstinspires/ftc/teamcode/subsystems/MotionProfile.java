@@ -26,11 +26,6 @@ public final class MotionProfile {
         velocity = 0.0;
     }
 
-    /** The coordinates move by this much under it: same motion, new numbers. */
-    void shift(double by) {
-        position += by;
-    }
-
     /** One loop toward the goal. */
     public void step(double goal, double dt, double maxSpeed, double maxAccel) {
         dt = Math.min(dt, MAX_STEP_S);

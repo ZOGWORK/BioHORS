@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+
 import org.horizon36596.simloop.fakehardware.FakeServo;
 import org.horizon36596.simloop.sim.FakeTimer;
 import org.horizon36596.simloop.sim.SimElapsedTime;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -18,6 +21,12 @@ class TurretControllerTest {
 
     private final FakeTimer clock = new FakeTimer();
     private final FakeServo servo = new FakeServo();
+
+    @BeforeEach
+    void freshRobot() {
+        OpMode.blackboard.clear();
+    }
+
     private TurretController turret() {
         return new TurretController(servo, SimElapsedTime.factory(clock));
     }
@@ -50,10 +59,10 @@ class TurretControllerTest {
         assertEquals(0.5, servo.getPosition(), 1e-9, "forward is the servo's middle");
         t.setAngleDeg(31.5);
         settle(t);
-        assertEquals(0.6, servo.getPosition(), 1e-9, "31.5 of 315 deg is a tenth of the travel");
+        assertEquals(0.6, servo.getPosition(), 0.001, "31.5 of 315 deg is a tenth of the travel");
         t.setAngleDeg(-126.0);
         settle(t);
-        assertEquals(0.1, servo.getPosition(), 1e-9);
+        assertEquals(0.1, servo.getPosition(), 0.001);
     }
 
     @Test
@@ -119,57 +128,80 @@ class TurretControllerTest {
         assertTrue(t.isOnTarget());
     }
 
+    /** Every position the servo is sent, one a loop, for a target; checks the speed and acceleration limits on the way. */
+    private int moves(TurretController t, double seconds, java.util.function.DoubleUnaryOperator targetAt) {
+        int moves = 0;
+        double lastSpeed = 0.0, last = servo.getPosition();
+        for (int i = 1; i <= Math.round(seconds / 0.02); i++) {
+            clock.advance(0.02);
+            t.setAngleDeg(targetAt.applyAsDouble(i * 0.02));
+            assertEquals(last, servo.getPosition(), 0.0, "written once a loop, in update()");
+            t.update();
+            double speed = (servo.getPosition() - last) * V2Constants.SERVO_RANGE_DEG / 0.02;
+            if (servo.getPosition() != last) moves++;
+            last = servo.getPosition();
+            assertTrue(Math.abs(speed) <= V2Constants.TURRET_MAX_SPEED_DEG_PER_S + 1e-6, "too fast at tick " + i + ": " + speed);
+            assertTrue(Math.abs(speed - lastSpeed) <= V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2 * 0.02 + 1e-6,
+                    "too hard at tick " + i + ": " + lastSpeed + " to " + speed);
+            lastSpeed = speed;
+        }
+        return moves;
+    }
+
     @Test
     void aBigTurnSpeedsUpCruisesAndSlowsDown() {
         TurretController t = turret();
-        t.setAngleDeg(90.0);
-        double last = 0.0, lastSpeed = 0.0, peak = 0.0, there = Double.NaN;
-        for (int i = 1; i <= 50; i++) {
-            clock.advance(0.02);
-            t.setAngleDeg(90.0);
-            double speed = (t.setpointDeg() - last) / 0.02;
-            assertTrue(speed >= 0.0 && t.setpointDeg() <= 90.0 + 1e-9, "never back or past, tick " + i + ": " + t.setpointDeg());
-            assertTrue(Math.abs(speed - lastSpeed) <= 1500.0 * 0.02 + 1e-6, "no more than 1500 deg/s^2, tick " + i);
-            peak = Math.max(peak, speed);
-            last = t.setpointDeg();
-            lastSpeed = speed;
-            if (Double.isNaN(there) && last == 90.0) there = i * 0.02;
-        }
-        assertEquals(240.0, peak, 1e-6, "it cruises at the top speed");
-        assertEquals(90.0 / 240.0 + 240.0 / 1500.0, there, 0.05, "the time a trapezoid takes");
-        assertEquals(TurretController.servoPositionFor(90.0), servo.getPosition(), 1e-12);
+        double[] was = {0.0};
+        double there = V2Constants.TURRET_MAX_SPEED_DEG_PER_S / V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2 + 90.0 / V2Constants.TURRET_MAX_SPEED_DEG_PER_S;
+        moves(t, there + 0.06, x -> {
+            assertTrue(t.setpointDeg() >= was[0] && t.setpointDeg() <= 90.0 + 1e-9, "never back or past: " + t.setpointDeg());
+            was[0] = t.setpointDeg();
+            return 90.0;
+        });
+        assertEquals(90.0, t.setpointDeg(), 1e-9, "there in the time a trapezoid takes");
     }
 
-    /** The robot spinning at 180 deg/s: the servo is sent the aim itself, not a lagging one. */
+    /** A still robot's position is never quite still. The servo must not feel that (the team, 2026-12-30). */
     @Test
-    void trackingATurningRobotAddsNoLag() {
+    void aStillRobotLeavesTheServoAlone() {
         TurretController t = turret();
-        for (int i = 1; i <= 40; i++) {
-            clock.advance(0.02);
-            t.update();
-            t.setAngleDeg(3.6 * i);
-            assertEquals(3.6 * i, t.setpointDeg(), 1e-9, "tick " + i);
-        }
+        java.util.Random r = new java.util.Random(1);
+        moves(t, 2.0, x -> 40.0);
+        int moves = moves(t, 10.0, x -> 40.0 + 0.1 * r.nextGaussian());
+        assertTrue(moves <= 15, "0.1 deg of noise for 500 loops: moved " + moves);
+        assertEquals(40.0, t.setpointDeg(), V2Constants.TURRET_QUIET_DEG);
     }
 
-    /** A jump while the target moves: it catches up and is then exactly on it. */
+    /** The robot turning at 90 deg/s, then stopping: a little behind on the way, there soon after, never past. */
     @Test
-    void afterAJumpItCatchesAMovingTarget() {
+    void trackingATurningRobotTrailsALittleAndNeverGoesPast() {
         TurretController t = turret();
-        for (int i = 1; i <= 40; i++) {
-            clock.advance(0.02);
-            t.update();
-            t.setAngleDeg(60.0 + i);
-        }
-        assertEquals(100.0, t.setpointDeg(), 1e-9);
+        moves(t, 2.0, x -> {
+            assertTrue(t.setpointDeg() <= 90.0 + 1e-9, "past the aim: " + t.setpointDeg());
+            if (x > 0.5 && x <= 1.0) assertEquals(90.0 * (x - 0.02), t.setpointDeg(), 10.0, "trailing at " + x);
+            return 90.0 * Math.min(x, 1.0);
+        });
+        assertEquals(90.0, t.setpointDeg(), 1e-9);
     }
 
+    /** The robot spinning faster than the turret may go, there and back: the limits still hold. */
     @Test
-    void theEndOfAnOpModeSendsItTheWholeWay() {
+    void aSpinningRobotNeverRushesTheServo() {
         TurretController t = turret();
-        t.setAngleDeg(90.0);
-        t.finishMove();
-        assertEquals(TurretController.servoPositionFor(90.0), servo.getPosition(), 1e-12);
+        moves(t, 4.0, x -> x < 0.5 ? 300.0 * x : x < 1.5 ? 300.0 * (1.0 - x) : x < 2.5 ? 150.0 : -150.0);
+    }
+
+    /** STOP leaves the turret alone; the next OpMode takes it to forward from there, gently. */
+    @Test
+    void theNextOpModeStartsFromWhereTheLastOneLeftIt() {
+        TurretController first = turret();
+        first.setAngleDeg(90.0);
+        settle(first);
+        double left = servo.getPosition();
+        TurretController next = turret();
+        assertEquals(left, servo.getPosition(), 0.0, "INIT does not throw it");
+        moves(next, 2.0, x -> 0.0);
+        assertEquals(0.0, next.setpointDeg(), 1e-9);
     }
 
     @Test
@@ -179,6 +211,7 @@ class TurretControllerTest {
             V2Constants.SERVO_PROFILES_ENABLED = false;
             TurretController t = turret();
             t.setAngleDeg(90.0);
+            t.update();
             assertEquals(TurretController.servoPositionFor(90.0), servo.getPosition(), 1e-12);
         } finally {
             V2Constants.SERVO_PROFILES_ENABLED = saved;

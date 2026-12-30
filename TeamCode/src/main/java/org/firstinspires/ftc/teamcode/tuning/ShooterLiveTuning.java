@@ -93,7 +93,7 @@ public class ShooterLiveTuning extends LinearOpMode {
         TransferController transfer = transferMotor == null ? null : new TransferController(transferMotor);
         GateController gate = gateServo == null ? null
                 : new GateController("Gate", gateServo, () -> V2Constants.GATE_OPEN, () -> V2Constants.GATE_CLOSED);
-        if (turretServo != null) new TurretController(turretServo);   // points it forward
+        TurretController turret = turretServo == null ? null : new TurretController(turretServo);   // forward, gently
 
         TelemetryManager panels = null;
         try {
@@ -102,6 +102,7 @@ public class ShooterLiveTuning extends LinearOpMode {
         }
 
         while (opModeInInit()) {
+            if (turret != null) turret.update();
             PanelsPages.sync();
             telemetry.addLine("SHOOTER LIVE TUNING: open Panels, page \"Shooter\".");
             telemetry.addLine("Nothing spins until you press a button after PLAY.");
@@ -117,6 +118,7 @@ public class ShooterLiveTuning extends LinearOpMode {
         RlogTelemetry.beginLoop();
         try {
             while (opModeIsActive()) {
+                if (turret != null) turret.update();
                 PanelsPages.sync();
                 ShooterController.Config c = MechanismConstants.V2_SHOOTER;
                 if (slower.rose(gamepad1.left_bumper)) c.targetRpm = Math.max(0.0, c.targetRpm - STEP_RPM);

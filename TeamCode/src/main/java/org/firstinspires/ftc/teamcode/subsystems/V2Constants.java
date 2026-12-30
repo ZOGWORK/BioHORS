@@ -121,10 +121,15 @@ public final class V2Constants {
     // and acceleration here is a PLACEHOLDER: lower the acceleration if a move still slams, raise it if slow.
     /** False: every servo move is sent whole, as before. Live in Panels (Switches). */
     public static boolean SERVO_PROFILES_ENABLED = true;
-    /** The turret's profile: top speed deg/s (as TURRET_SPEED_DEG_PER_S, what it is thought to manage) and
-     *  acceleration deg/s^2. A 90 deg turn takes 0.54 s, against 0.38 s flat out. */
-    public static double TURRET_MAX_SPEED_DEG_PER_S = 240.0;
-    public static double TURRET_MAX_ACCEL_DEG_PER_S2 = 1500.0;
+    /** The turret's limits, on everything its servo is sent: deg/s and deg/s^2. Lowered from 240 and 1500 (the
+     *  team, 2026-12-30: an Axon broke, "make the servo smooth"). A 90 deg turn takes about 0.86 s. PLACEHOLDER. */
+    public static double TURRET_MAX_SPEED_DEG_PER_S = 180.0;
+    public static double TURRET_MAX_ACCEL_DEG_PER_S2 = 500.0;
+    /** Once on the aim, the turret servo is sent nothing until the aim has moved this far, degrees (0.3 deg
+     *  is about a third of an inch at 60 in). PLACEHOLDER: raise it if a still robot's turret still twitches. */
+    public static double TURRET_QUIET_DEG = 0.3;
+    /** The hood ignores a change of position smaller than this, servo units (0.3 deg). PLACEHOLDER. */
+    public static double SERVO_QUIET = 0.001;
     /** The flower bar's, servo units per second: DOWN to STOWED takes about 0.5 s. */
     public static double FLOWER_BAR_MAX_SPEED = 2.5;
     public static double FLOWER_BAR_MAX_ACCEL = 15.0;

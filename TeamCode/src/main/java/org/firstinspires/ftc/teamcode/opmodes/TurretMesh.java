@@ -43,6 +43,7 @@ public class TurretMesh extends LinearOpMode {
 
         while (opModeInInit()) {
             turret.setAngleDeg(0.0);
+            turret.update();
             telemetry.addLine("MESH NOW: shooter pointing straight forward");
             addServoLine(turret, servo);
             telemetry.update();
@@ -67,6 +68,7 @@ public class TurretMesh extends LinearOpMode {
             double step = SWEEP_DEG_PER_S * dt;
             commandDeg += Math.max(-step, Math.min(step, targetDeg - commandDeg));
             turret.setAngleDeg(commandDeg);
+            turret.update();
 
             telemetry.addLine("dpad left = left limit, dpad right = right limit, A = forward, bumpers = 5 deg");
             telemetry.addLine("dpad left must turn it LEFT; if not, flip TURRET_DIRECTION");
