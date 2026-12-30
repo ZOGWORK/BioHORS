@@ -38,7 +38,8 @@ public final class ProfiledServo {
     /** Go here, along the profile. */
     public void setPosition(double position) {
         boolean first = Double.isNaN(goal);
-        goal = position;
+        // Noise in what it follows (the hood: the distance) must not keep a servo working.
+        if (first || !V2Constants.SERVO_PROFILES_ENABLED || Math.abs(position - goal) >= V2Constants.SERVO_QUIET) goal = position;
         if (first) finishMove();
         else update();
     }

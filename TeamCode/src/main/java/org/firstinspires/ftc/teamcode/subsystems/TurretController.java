@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -16,11 +17,15 @@ import java.util.function.Supplier;
  * the same sense as field headings. If a positive command turns the turret clockwise on the robot,
  * flip TURRET_DIRECTION in V2Constants.
  *
- * Motion profile (the team, 2026-12-29, V2Constants.SERVO_PROFILES_ENABLED): a big change of aim (PLAY, an
- * X reset, the other cell) speeds up, cruises and slows down instead of being sent whole. Following a
- * target as the robot moves is not slowed: a command changing no faster than TURRET_MAX_SPEED_DEG_PER_S
- * is passed straight on, so the profile adds no lag to the tracking. {@link #commandDeg()} is where it is
- * asked to be, {@link #setpointDeg()} what the servo is being sent now.
+ * Kept gentle on the servo (the team, 2026-12-30: an Axon broke; V2Constants.SERVO_PROFILES_ENABLED):
+ *   - everything it is sent goes through one speed and acceleration limit (TURRET_MAX_*), following the
+ *     hive included. So it trails a turning robot (about 8 deg at 90 deg/s) and catches up as that stops,
+ *     and it never swings past the aim. {@link #isOnTarget()} is false while it trails;
+ *   - once there it rests: the servo is sent nothing new until the aim is TURRET_QUIET_DEG away. Before,
+ *     the noise in a still robot's position moved it, back and forth, every loop;
+ *   - it is written once a loop, in {@link #update()}, which every loop must call;
+ *   - an OpMode's end leaves it where it is, and the next one starts from there, so neither throws it.
+ * {@link #commandDeg()} is where it is asked to be, {@link #setpointDeg()} what the servo was last sent.
  *
  * A servo reports no position, so {@link #estimatedAngleDeg()} is a model: the setpoint, followed at
  * TURRET_SPEED_DEG_PER_S. Use it only to decide when to fire.
@@ -28,9 +33,12 @@ import java.util.function.Supplier;
 public class TurretController {
 
     private final Servo servo;
-    private final ElapsedTime sinceUpdate, sinceCommand, sinceStep;
-    /** How far the setpoint still is from the command, degrees: profiled to 0. */
-    private final MotionProfile behind = new MotionProfile();
+    private static final String KEY_LAST_SENT = "biohors.turretDeg";
+
+    private final ElapsedTime sinceUpdate;
+    /** What the servo is sent, turret degrees. */
+    private final MotionProfile sent = new MotionProfile();
+    private boolean resting = false;
 
     private double commandDeg = 0.0;
     private double estimatedDeg = 0.0;
@@ -44,8 +52,6 @@ public class TurretController {
     public TurretController(Servo servo, Supplier<ElapsedTime> timers) {
         this.servo = servo;
         this.sinceUpdate = timers.get();
-        this.sinceCommand = timers.get();
-        this.sinceStep = timers.get();
         servo.setDirection(V2Constants.TURRET_DIRECTION);
         // Set, not left to the SDK's default: SERVO_RANGE_DEG is for exactly this range, and past it the
         // Axon can spin without stopping.
@@ -53,7 +59,11 @@ public class TurretController {
             ((PwmControl) servo).setPwmRange(
                     new PwmControl.PwmRange(V2Constants.SERVO_PWM_LOW_US, V2Constants.SERVO_PWM_HIGH_US));
         }
-        setAngleDeg(0.0);
+        // From where the last OpMode left it, if one did: forward comes in update(), along the profile.
+        Object last = OpMode.blackboard.get(KEY_LAST_SENT);
+        sent.jumpTo(last instanceof Double ? Math.max(minDeg(), Math.min(maxDeg(), (Double) last)) : 0.0);
+        estimatedDeg = sent.position();
+        write();
     }
 
     /** The right limit, degrees: TURRET_MIN_DEG, or where the servo's measured travel ends if sooner. */
@@ -75,7 +85,7 @@ public class TurretController {
     }
 
     /**
-     * Point the turret at {@code turretDeg}, clamped to the soft limits. Returns false when the
+     * Point the turret at {@code turretDeg}, from the next {@link #update()} on, clamped to the soft limits. Returns false when the
      * angle was outside them (the turret stops at the limit; the driver must turn the chassis).
      * Already turned past a side, it stays on that side: a target straight behind flips between +180
      * and -180, and following that would swing the turret almost a full turn each time.
@@ -86,37 +96,32 @@ public class TurretController {
         if (!lastCommandReachable && Math.abs(commandDeg) > 90.0) {
             clamped = commandDeg > 0 ? maxDeg() : minDeg();
         }
-        double change = clamped - commandDeg;
-        double canFollow = V2Constants.TURRET_MAX_SPEED_DEG_PER_S * Math.min(sinceCommand.seconds(), MotionProfile.MAX_STEP_S);
-        sinceCommand.reset();
         commandDeg = clamped;
-        // A jump: the setpoint stays where it is and is profiled over. Less than one: it moves along.
-        if (Math.abs(change) > canFollow) behind.shift(-change);
-        stepSetpoint();
         return lastCommandReachable;
     }
 
-    /** The servo's next position: the command, plus what is left of the last jump. */
-    private void stepSetpoint() {
-        double dt = sinceStep.seconds();
-        sinceStep.reset();
-        if (V2Constants.SERVO_PROFILES_ENABLED) {
-            behind.step(0.0, dt, V2Constants.TURRET_MAX_SPEED_DEG_PER_S, V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2);
-        } else {
-            behind.jumpTo(0.0);
+    /** The servo's next position, or nothing at all while it rests near enough to the command. */
+    private void step(double dt) {
+        if (!V2Constants.SERVO_PROFILES_ENABLED) {
+            sent.jumpTo(commandDeg);
+            write();
+            return;
         }
+        if (!(dt > 0.0)) return;
+        if (resting && Math.abs(commandDeg - sent.position()) <= V2Constants.TURRET_QUIET_DEG) return;
+        sent.step(commandDeg, dt, V2Constants.TURRET_MAX_SPEED_DEG_PER_S, V2Constants.TURRET_MAX_ACCEL_DEG_PER_S2);
+        resting = sent.position() == commandDeg && sent.velocity() == 0.0;   // step() lands exactly
+        write();
+    }
+
+    private void write() {
         servo.setPosition(clip01(servoPositionFor(setpointDeg())));
+        OpMode.blackboard.put(KEY_LAST_SENT, setpointDeg());
     }
 
-    /** What the servo is being sent, degrees, inside the limits. */
+    /** What the servo was last sent, degrees, inside the limits. */
     public double setpointDeg() {
-        return Math.max(minDeg(), Math.min(maxDeg(), commandDeg + behind.position()));
-    }
-
-    /** Send it the whole way now (the OpMode is ending, no more loops will come). */
-    public void finishMove() {
-        behind.jumpTo(0.0);
-        stepSetpoint();
+        return Math.max(minDeg(), Math.min(maxDeg(), sent.position()));
     }
 
     /**
@@ -152,11 +157,11 @@ public class TurretController {
         return setAngleDeg(angleToTargetDeg(robotX, robotY, robotHeading, targetX, targetY));
     }
 
-    /** Once per loop: the profile's next step, then the position estimate after it. */
+    /** Once per loop: the servo's next step, then the position estimate after it. */
     public void update() {
-        stepSetpoint();
         double dt = sinceUpdate.seconds();
         sinceUpdate.reset();
+        step(dt);
         double step = V2Constants.TURRET_SPEED_DEG_PER_S * dt;
         double error = setpointDeg() - estimatedDeg;
         estimatedDeg += Math.max(-step, Math.min(step, error));

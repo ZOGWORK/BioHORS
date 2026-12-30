@@ -205,8 +205,8 @@ class V2TeleOpSimTest {
                 "blue for 5 s: " + (lastBlue - firstBlue + 1) + " loops");
         assertLightChain(s.get(lastBlue + 5), PURPLE, "back to purple after the blue");
         // The turret has its own 0.9 s hold (RESET_TURRET_HOLD_S, 45 loops), not the light's 5 s.
-        // It gets there along its motion profile, so not at once: about 0.4 s from here.
-        for (int i = firstBlue + 24; i < firstBlue + 40; i++) {
+        // It gets there along its motion profile, so not at once: about 0.7 s from here.
+        for (int i = firstBlue + 36; i < firstBlue + 43; i++) {
             assertEquals(centre, s.get(i).turretServo(), 1e-9, "turret held centred after the reset, tick " + i);
         }
         assertTrue(Math.abs(s.get(firstBlue + 100).turretServo() - centre) > 0.02,
@@ -225,7 +225,7 @@ class V2TeleOpSimTest {
         int firstBlue = -1;
         for (int i = 0; i < s.size() && firstBlue < 0; i++) if (s.get(i).light() == BLUE) firstBlue = i;
         assertTrue(firstBlue >= 74 && firstBlue <= 78, "gamepad2's held X resets after 0.5 s, at tick " + firstBlue);
-        for (int i = firstBlue + 24; i < firstBlue + 40; i++) {   // after its motion profile
+        for (int i = firstBlue + 36; i < firstBlue + 43; i++) {   // after its motion profile
             assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "turret centred by the reset, tick " + i);
         }
     }
@@ -543,15 +543,15 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // The robot stands still, so the aim only moves for the nudge. RB tapped three times from
-        // tick 30, then LB three times from tick 90.
-        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
+        // tick 60 (it has turned to the cell by then), then LB three times from tick 120.
+        List<Sample> s = run(sim, 190, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.right_bumper = tick >= 30 && tick < 60 && (tick - 30) % 10 < 3;
-            g1.left_bumper = tick >= 90 && tick < 120 && (tick - 90) % 10 < 3;
+            g1.right_bumper = tick >= 60 && tick < 90 && (tick - 60) % 10 < 3;
+            g1.left_bumper = tick >= 120 && tick < 150 && (tick - 120) % 10 < 3;
         }, null);
-        double before = s.get(25).turretServo();
-        double afterRight = s.get(80).turretServo();
-        double afterLeft = s.get(140).turretServo();
+        double before = s.get(55).turretServo();
+        double afterRight = s.get(115).turretServo();
+        double afterLeft = s.get(180).turretServo();
         // 2 deg a press, written out (the team asked for 2 deg, up to 20). 1 deg of turret is 1/315
         // of servo travel at 1:1; RIGHT is clockwise, a lower position.
         assertEquals(before - 3 * 2.0 / 315.0, afterRight, 1e-6, "three RB presses: 6 deg right");
@@ -562,15 +562,15 @@ class V2TeleOpSimTest {
     void gamepad2sBumpersNudgeTheTurretToo() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // As above, on gamepad2 alone: RB three times from tick 30, LB once at tick 90.
-        List<Sample> s = run(sim, 150, (phase, tick, g1, g2) -> {
+        // As above, on gamepad2 alone: RB three times from tick 60, LB once at tick 120.
+        List<Sample> s = run(sim, 190, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g2.right_bumper = tick >= 30 && tick < 60 && (tick - 30) % 10 < 3;
-            g2.left_bumper = tick >= 90 && tick < 93;
+            g2.right_bumper = tick >= 60 && tick < 90 && (tick - 60) % 10 < 3;
+            g2.left_bumper = tick >= 120 && tick < 123;
         }, null);
-        double before = s.get(25).turretServo();
-        assertEquals(before - 3 * 2.0 / 315.0, s.get(80).turretServo(), 1e-6, "three gamepad2 RB presses: 6 deg right");
-        assertEquals(before - 2 * 2.0 / 315.0, s.get(140).turretServo(), 1e-6, "one gamepad2 LB press: 2 deg back");
+        double before = s.get(55).turretServo();
+        assertEquals(before - 3 * 2.0 / 315.0, s.get(115).turretServo(), 1e-6, "three gamepad2 RB presses: 6 deg right");
+        assertEquals(before - 2 * 2.0 / 315.0, s.get(180).turretServo(), 1e-6, "one gamepad2 LB press: 2 deg back");
     }
 
     @Test
@@ -595,11 +595,11 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         // RB tapped fifteen times (30 deg asked for); the nudge must stop at 20 deg.
-        List<Sample> s = run(sim, 200, (phase, tick, g1, g2) -> {
+        List<Sample> s = run(sim, 250, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.right_bumper = tick >= 20 && tick < 170 && (tick - 20) % 10 < 3;
+            g1.right_bumper = tick >= 60 && tick < 210 && (tick - 60) % 10 < 3;
         }, null);
-        assertEquals(s.get(19).turretServo() - 20.0 / 315.0, s.get(190).turretServo(), 1e-6,
+        assertEquals(s.get(59).turretServo() - 20.0 / 315.0, s.get(240).turretServo(), 1e-6,
                 "fifteen RB presses: capped at 20 deg right");
     }
 
@@ -868,8 +868,10 @@ class V2TeleOpSimTest {
             if (tick == 60) sim.pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED);
         });
         assertTrue(Math.abs(s.get(55).turretServo() - s.get(30).turretServo()) > 1e-4, "aiming while driving before the fault");
-        double held = s.get(62).turretServo();
-        for (int i = 63; i < 120; i++) {
+        // It finishes the little it was trailing by, then holds.
+        double held = s.get(119).turretServo();
+        assertEquals(held, s.get(62).turretServo(), 2.0 / 315.0, "within 2 deg of its last aim at once");
+        for (int i = 80; i < 120; i++) {
             assertEquals(held, s.get(i).turretServo(), 1e-9, "the turret holds with the Pinpoint faulted, tick " + i);
         }
         assertTrue(telemetrySaid("Y POD NOT DETECTED"), "the telemetry names the missing pod");
@@ -1337,7 +1339,7 @@ class V2TeleOpSimTest {
         double after = Math.abs(cellErrorDeg(s.get(299)));
         assertTrue(before > 30.0, "the robot starts well off the cell: " + before + " deg");
         assertTrue(after < 5.0, "the left trigger turned the chassis to face the cell: " + after + " deg");
-        for (int i = 60; i < 300; i++) {
+        for (int i = 70; i < 300; i++) {
             assertTrue(s.get(i).intakePower() >= 0.0, "no outtake in MANUAL on the left trigger, tick " + i);
             assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(i).turretServo(), 1e-9, "turret locked, tick " + i);
         }
@@ -1409,18 +1411,18 @@ class V2TeleOpSimTest {
         };
     }
 
-    /** The still-robot hold was removed (the team, 2026-12-20): with the robot still, the turret
-     *  follows even a half-degree heading change, every loop. */
+    /** The still-robot hold was removed (the team, 2026-12-20): with the robot still, the turret follows a
+     *  slow heading change. Since 2026-12-30 it may sit up to 0.3 deg off, so noise does not work the servo. */
     @Test
     void withTheRobotStillTheTurretFollowsEvenASmallHeadingChange() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // Half a degree over 4 s (0.125 deg/s): a hold of any size over 0.5 deg would keep the turret still.
-        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, headingCreep(sim, 0.5));
-        double moved = turretDeg(s.get(349)) - turretDeg(s.get(95));
-        assertEquals(-0.5, moved, 0.1, "the turret follows a 0.5 deg heading change: moved " + moved + " deg");
-        assertTrue(turretDeg(s.get(200)) < turretDeg(s.get(95)) - 0.15,
-                "the turret is already following halfway through: " + turretDeg(s.get(200)));
+        List<Sample> s = run(sim, 350, (phase, tick, g1, g2) -> { }, headingCreep(sim, 1.0));   // over ticks 100-300
+        double start = turretDeg(s.get(95));
+        for (int i = 100; i < 350; i++) {
+            double wanted = start - Math.min(1.0, (i - 100) / 200.0);
+            assertEquals(wanted, turretDeg(s.get(i)), 0.35, "follows the heading, tick " + i);
+        }
     }
 
     // ------------------------------------------------------------------ aiming through a pose fault

@@ -345,14 +345,20 @@ Panels to see its numbers, and paste its block into the code. `kI` is not on the
 
 ## 8f. Servo motion profiles
 
-The turret, hood and flower bar speed up and slow down instead of snapping (the gate snaps). No speed or acceleration has been
-measured on the robot. In Panels, with the robot in teleop:
+The turret, hood and flower bar speed up and slow down instead of snapping (the gate snaps). No speed or acceleration
+has been measured on the robot. The turret's were lowered on 2026-12-30 after an Axon broke (cause not known).
 
-1. **Turret** (page TurretHoodFlower): make a big turn (hold X at the reset corner, or MANUAL on and off). If the
-   gears still knock, lower `turretMaxAccel` (1500) by 300 at a time. If it is slow with no knock, raise it.
-2. If the turret arrives after the screen says READY, lower `turretMaxSpeed` (240) and `TURRET_SPEED_DEG_PER_S`.
-3. **Flower bar, hood**: `FLOWER_BAR_MAX_ACCEL`, `HOOD_MAX_ACCEL` in `V2Constants`, the same way.
-4. If anything is wrong, turn `servoProfiles` off on the **Switches** page: every servo snaps.
+**Before a new Axon goes on:** battery out, servo off, turn the turret by hand to both limits. It must turn freely,
+with no tight spot, no hard stop before 155 deg and no wire pulling. Then, with the servo on and a hand on STOP:
+
+1. **Still robot:** Comp TeleOp, aimed at the hive, sticks alone for 10 s. The turret must be still and quiet. If it
+   twitches, raise `TURRET_QUIET_DEG` (0.3, in `V2Constants`) to 0.5.
+2. **Big turn:** hold X at the reset corner, or MANUAL on and off. If the gears knock, lower `turretMaxAccel` (500, page
+   TurretHoodFlower) by 100 at a time. Do not raise it, or `turretMaxSpeed` (180), just to be faster.
+3. After 5 minutes, power off and touch the servo. Warm is fine; too hot to hold means it is fighting something: stop.
+4. If the turret arrives after the screen says READY, lower `TURRET_SPEED_DEG_PER_S`.
+5. **Flower bar, hood**: `FLOWER_BAR_MAX_ACCEL`, `HOOD_MAX_ACCEL` in `V2Constants`, the same way.
+6. Leave `servoProfiles` (**Switches** page) on. Off, the turret is thrown at full speed and follows every bit of noise.
 
 ## 9. SimLoop model numbers (so the sim matches the robot)
 

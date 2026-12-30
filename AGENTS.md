@@ -281,8 +281,12 @@ the wrong reason costs the team more than a plain stop does.
 - **Servo motion profiles (the team, 2026-12-29: "all servos need motion profiling"):** V2's turret, hood and
   flower bar speed up, cruise and slow down (`subsystems/MotionProfile`, `ProfiledServo`; the turret's in
   `TurretController`), so every loop, INIT included, must call `robot.updateServos()` (`updateMechanisms` does) or
-  they stop part way; `robot.stop()` sends them whole (`finishMove`), as no loops follow. The turret profiles only
-  a jump of aim: tracking slower than `TURRET_MAX_SPEED_DEG_PER_S` passes straight through, so it adds no lag
+  they stop part way; `robot.stop()` sends the hood and bar whole (`finishMove`), as no loops follow.
+  **The turret is gentler still (the team, 2026-12-30: an Axon broke; the cause is not known):** one speed and
+  acceleration limit on everything its servo is sent, tracking included (180 deg/s, 500 deg/s^2), so it trails a
+  turning robot a little and never goes past the aim; at rest it is sent nothing until the aim moves
+  `TURRET_QUIET_DEG` (0.3); it is written only in `TurretController.update()`; STOP leaves it where it is, and the next
+  OpMode starts from there (`OpMode.blackboard`, `biohors.turretDeg`). Do not write the turret servo any other way
   (`TurretControllerTest`). `V2Constants.SERVO_PROFILES_ENABLED` (Panels' Switches) turns it off; every speed and
   acceleration is a PLACEHOLDER (`docs/TUNING.md` 8f). In sim it costs the bar 0.1 s. Not profiled:
   the gate (it snaps: the team, 2026-12-29, "the same way it was yesterday"), `ServoRangeTest`, the lights, V1.
