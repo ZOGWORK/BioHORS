@@ -30,14 +30,14 @@ with `autos/` or `TeamCode/src/test/`.
 
 | Item | Current | Where | How | Done when |
 |---|---|---|---|---|
-| X / Y pod offsets | `-0.031`, `-4.655` in (MEASURED: Pinpoint Tuner, 2026-11-05; both pods FORWARD) | `pedro/Constants.java` `localizerConfig` | Tuning OpMode, **Pinpoint Tuner** | Spin the robot in place 10 times: pose drifts < 1 in |
+| X / Y pod offsets | `-0.031`, `-4.655` in (MEASURED: Pinpoint Tuner, 2026-11-05; both pods FORWARD) | `pedro/Constants.java` `localizerConfig` | `http://192.168.43.1:10158`, **2. Pinpoint Tuner** | Spin the robot in place 10 times: pose drifts < 1 in |
 | Pod directions | both `FORWARD` (PLACEHOLDER) | same | Pinpoint Tuner | Push forward: x goes up; push left: y goes up |
 | Sim copy of the offsets | `0.0`, `0.0` | `TeamCode/src/test/.../sim/BioHorsSim.java` `X/Y_POD_OFFSET_IN` | Copy the measured values | Sim and robot agree |
 
 ## 2. Pedro drivetrain (Foresight)
 
 All in `pedro/Constants.java`; the top speeds and decelerations are MEASURED (Foresight on V2, 2026-12-12),
-check each other field's label there. Run **Tuning OpMode -> Foresight Tuner**
+check each other field's label there. Pedro's tuners are a web page the robot hosts, `http://192.168.43.1:10158`: run **3. Foresight Tuner**
 (it prints every field below), paste its output, and keep `autos/robot-v2.json` `kinematics` equal
 (the V2 robot file the Zenith auto reads; V2's are MEASURED already, 2026-12-12; `autos/robot.json` is V1's).
 
