@@ -290,6 +290,12 @@ the wrong reason costs the team more than a plain stop does.
   (`TurretControllerTest`). `V2Constants.SERVO_PROFILES_ENABLED` (Panels' Switches) turns it off; every speed and
   acceleration is a PLACEHOLDER (`docs/TUNING.md` 8f). In sim it costs the bar 0.1 s. Not profiled:
   the gate (it snaps: the team, 2026-12-29, "the same way it was yesterday"), `ServoRangeTest`, the lights, V1.
+- **Turret jam protection (the team, 2026-12-30; never run on a robot):** `subsystems/TurretGuard` reads the Axon's
+  position wire (Analog Input `turretPosition`; `Servo.getPosition()` only repeats the last command) and
+  `TurretController` cuts the servo's signal when it is jammed or turns by itself (`TURRET_JAM_*`, `TURRET_STALL_*`,
+  PLACEHOLDER): red light, a rumble, TURRET JAMMED; hold X or MANUAL tries again (`retry()`). OFF until that input is in
+  the configuration AND `TURRET_SENSE_*` (NaN) are set from Turret Mesh (`docs/TUNING.md` 8g). With it on, the first
+  move after power-on starts from the turret's real angle. Tests: `TurretGuardTest`, `TurretJamSimTest`.
 - **Panels (2026-12-28):** ONLY the four classes in `panels/` are `@Configurable`: `Shooter`, `Shots`, `Switches`,
   `TurretHoodFlower` (at most 10 flat fields each, ordered by `@Sorter`; the team wants no long drop-downs, and
   `PanelsPagesTest` checks it). They mirror the real numbers, which stay in `V2Constants` and the rest; `PanelsPages.sync()`

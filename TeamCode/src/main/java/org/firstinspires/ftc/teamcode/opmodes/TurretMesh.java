@@ -7,7 +7,10 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.panels.PanelsPages;
 import org.firstinspires.ftc.teamcode.subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
+
+import java.util.Locale;
 
 /**
  * Mesh the V2 turret gears, then check its limits. Only the turret servo is used.
@@ -20,6 +23,11 @@ import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
  *   Dpad right ... the right limit (TURRET_MIN_DEG, -155: clockwise seen from above)
  *   A ............ forward (0)
  *   Bumpers ...... 5 deg left / right of where it is now
+ *   X ............ after a jam (TurretGuard let the servo go): try again from where it is
+ *   B ............ jam protection off for this run, to calibrate a new Axon
+ *
+ * Calibrating the Axon's position wire (docs/TUNING.md 8g): let it stop at forward, at the left limit and at
+ * the right limit. The screen then shows the two numbers for V2Constants.TURRET_SENSE_*.
  *
  * Direction check: dpad left must turn the turret LEFT. If it turns right, flip
  * TURRET_DIRECTION in V2Constants.
@@ -35,11 +43,18 @@ public class TurretMesh extends LinearOpMode {
     /** One bumper press, deg. SET BY HAND. */
     public static double NUDGE_DEG = 5.0;
 
+    /** At rest this long, the wire's voltage is that angle's, seconds. SET BY HAND. */
+    static final double SETTLED_S = 1.0;
+
+    /** The wire's volts at rest at the right limit, forward and the left limit; NaN until seen. */
+    private final double[] restVolts = {Double.NaN, Double.NaN, Double.NaN};
+
     @Override
     public void runOpMode() {
         PanelsPages.sync();
         Servo servo = hardwareMap.get(Servo.class, V2Constants.TURRET_NAME);
-        TurretController turret = new TurretController(servo);   // goes to 0 deg (forward)
+        TurretGuard guard = TurretGuard.fromConfig(hardwareMap);
+        TurretController turret = new TurretController(servo, guard);   // goes to 0 deg (forward)
 
         while (opModeInInit()) {
             turret.setAngleDeg(0.0);
@@ -51,7 +66,7 @@ public class TurretMesh extends LinearOpMode {
 
         double targetDeg = 0.0, commandDeg = 0.0;
         boolean lbLast = false, rbLast = false;
-        ElapsedTime loop = new ElapsedTime();
+        ElapsedTime loop = new ElapsedTime(), atRest = new ElapsedTime();
         while (opModeIsActive()) {
             double dt = loop.seconds();
             loop.reset();
@@ -63,18 +78,55 @@ public class TurretMesh extends LinearOpMode {
             if (gamepad1.right_bumper && !rbLast) targetDeg = commandDeg - NUDGE_DEG;
             lbLast = gamepad1.left_bumper;
             rbLast = gamepad1.right_bumper;
+            if (gamepad1.b) guard.switchOff();
+            if (turret.jammed()) {
+                targetDeg = commandDeg = turret.setpointDeg();   // stay where it is
+                if (gamepad1.x) turret.retry();
+            }
             targetDeg = Math.max(TurretController.minDeg(), Math.min(TurretController.maxDeg(), targetDeg));
 
             double step = SWEEP_DEG_PER_S * dt;
             commandDeg += Math.max(-step, Math.min(step, targetDeg - commandDeg));
             turret.setAngleDeg(commandDeg);
             turret.update();
+            if (turret.jammed() || commandDeg != targetDeg || turret.setpointDeg() != targetDeg) atRest.reset();
+            if (atRest.seconds() >= SETTLED_S) {
+                if (targetDeg == TurretController.minDeg()) restVolts[0] = guard.volts();
+                if (targetDeg == 0.0) restVolts[1] = guard.volts();
+                if (targetDeg == TurretController.maxDeg()) restVolts[2] = guard.volts();
+            }
+
+            if (turret.jammed()) telemetry.addLine("#### JAMMED: the servo is OFF. Clear it, then X to try again ####");
 
             telemetry.addLine("dpad left = left limit, dpad right = right limit, A = forward, bumpers = 5 deg");
             telemetry.addLine("dpad left must turn it LEFT; if not, flip TURRET_DIRECTION");
             telemetry.addData("Target (deg, + = left)", "%.0f", targetDeg);
             addServoLine(turret, servo);
+            addWireLines(guard, turret);
             telemetry.update();
+        }
+    }
+
+    private void addWireLines(TurretGuard guard, TurretController turret) {
+        if (Double.isNaN(guard.volts())) {
+            telemetry.addData("Jam protection", "OFF: no \"%s\" analog input in the configuration", V2Constants.TURRET_SENSE_NAME);
+            return;
+        }
+        telemetry.addData("Jam protection", !guard.active() ? "OFF: not calibrated, or switched off"
+                : Double.isNaN(turret.measuredDeg()) ? "NO READING: check the wire, or calibrate"
+                : String.format(Locale.ROOT, "ON, turret really at %.1f deg", turret.measuredDeg()));
+        telemetry.addData("Position wire", "%.3f V now | right %.3f, forward %.3f, left %.3f",
+                guard.volts(), restVolts[0], restVolts[1], restVolts[2]);
+        if (Double.isNaN(restVolts[0] + restVolts[1] + restVolts[2])) {
+            telemetry.addLine("To calibrate: stop 1 s at forward (A), the left limit and the right limit");
+            return;
+        }
+        double[] c = TurretGuard.calibrate(TurretController.minDeg(), restVolts[0], restVolts[1],
+                TurretController.maxDeg(), restVolts[2]);
+        if (c == null) {
+            telemetry.addLine("CALIBRATION BAD: the three voltages are not on a line. Check the wire and that it reached each spot");
+        } else {
+            telemetry.addData("SEND THIS", "TURRET_SENSE_FORWARD_VOLTS = %.4f, TURRET_SENSE_DEG_PER_VOLT = %.2f", c[0], c[1]);
         }
     }
 

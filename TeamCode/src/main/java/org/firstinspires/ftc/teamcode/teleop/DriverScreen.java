@@ -56,6 +56,10 @@ final class DriverScreen {
                     : f.poseOk ? "  auto-aim: turning to the cell"
                     : "  auto-aim off: bad pose (" + poseProblem(f.poseUsable) + "), aim by hand");
         }
+        if (robot.turret.jammed()) {
+            telemetry.addLine("########  TURRET JAMMED: its servo is OFF  ########");
+            telemetry.addLine("  clear it, then hold X at the reset spot (or double-tap X) to try again");
+        }
         telemetry.addData("Shot", shotLine(f));
 
         Boolean aboard = robot.pollenAboard.loaded();
@@ -142,6 +146,8 @@ final class DriverScreen {
                 robot.pollenAboard.speedFraction(), V2Constants.TRANSFER_LOADED_SPEED_FRACTION);
         telemetry.addData("Turret cmd", "%.1f deg (est %.1f)", robot.turret.commandDeg(),
                 robot.turret.estimatedAngleDeg());
+        telemetry.addData("Turret real", Double.isNaN(robot.turret.measuredDeg()) ? "no position wire (jam protection off)"
+                : String.format(Locale.ROOT, "%.1f deg", robot.turret.measuredDeg()));
         telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f deg%s", f.pose.x(), f.pose.y(),
                 Math.toDegrees(f.pose.heading()), f.poseOk ? "" : "  INVALID");
         telemetry.addData("Pinpoint", robot.pinpointStatusText());

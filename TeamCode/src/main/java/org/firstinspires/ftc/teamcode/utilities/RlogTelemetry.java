@@ -219,6 +219,8 @@ public final class RlogTelemetry {
             Logger.recordOutput("Turret/commandDeg", robot.turret.commandDeg());
             Logger.recordOutput("Turret/setpointDeg", robot.turret.setpointDeg());
             Logger.recordOutput("Turret/estimatedDeg", robot.turret.estimatedAngleDeg());
+            if (!Double.isNaN(robot.turret.measuredDeg())) Logger.recordOutput("Turret/measuredDeg", robot.turret.measuredDeg());
+            Logger.recordOutput("Turret/jammed", robot.turret.jammed());
             Logger.recordOutput("Turret/onTarget", robot.turret.isOnTarget());
             Logger.recordOutput("Turret/reachable", robot.turret.lastCommandReachable());
             Logger.recordOutput("Intake/power", robot.intake.getPower());

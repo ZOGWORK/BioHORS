@@ -151,6 +151,7 @@ final class V2TeleOpCommands {
     Command manualToggle() {
         return Commands.instant(() -> {
             manual = !manual;
+            robot.turret.retry();       // let go by the jam guard: one more try
             if (manual) {
                 gamepad1.rumbleBlips(2);
                 gamepad2.rumbleBlips(2);
@@ -169,6 +170,7 @@ final class V2TeleOpCommands {
     Command reset() {
         return Commands.instant(() -> {
             nudgeDeg = 0.0;
+            robot.turret.retry();       // let go by the jam guard: one more try
             robot.lights.showResetBlue();
             sinceTurretReset.reset();   // the turret's own hold, not the light's 5 s
             turretResetHold.schedule(); // requires the turret: replaces a hold still running
