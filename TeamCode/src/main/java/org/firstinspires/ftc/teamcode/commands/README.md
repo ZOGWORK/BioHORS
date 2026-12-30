@@ -35,6 +35,11 @@ public void runOpMode() {
 }
 ```
 
+**A new auto does not write this loop.** Extend `auto/V2AutoBase`, which runs it with the guaranteed
+park, and write two methods, `startPose()` and `routine()`, from its blocks (`step`, `inOrder`,
+`together`, `when`, `drive`, `shoot`, `intakeOn`, ...). `auto/PracticeAuto` is the example to copy;
+`docs/guides/Daniel-Robot-Guide.pdf` is the step-by-step guide.
+
 ## What there is
 
 `V2Commands` (requirements are the subsystem objects; instant = finishes the loop it starts):
