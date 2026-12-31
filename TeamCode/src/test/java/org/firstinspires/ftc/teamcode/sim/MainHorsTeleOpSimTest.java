@@ -1246,7 +1246,7 @@ class MainHorsTeleOpSimTest {
     void bIsIgnoredDuringTheVolleyAndDpadShootersStayOnAfter() {
         BioHorsSim sim = new BioHorsSim();
         startAt(sim, "RED", -13.0, -63.0, Math.PI / 2.0);
-        VolleyTrace t = volleyRun(sim, 260, 250, (phase, tick, g1, g2) -> {
+        VolleyTrace t = volleyRun(sim, 320, 310, (phase, tick, g1, g2) -> {   // the 2.6 s window ends about tick 280
             if (phase != OpModePhase.ACTIVE) return;
             g1.dpad_down = tick >= 2 && tick < 5;    // shooters on, at speed long before the volley
             g1.y = tick >= 150 && tick < 152;
@@ -1262,11 +1262,11 @@ class MainHorsTeleOpSimTest {
     void aStandingBRequestSurvivesTheVolleyEnding() {
         BioHorsSim sim = new BioHorsSim();
         startAt(sim, "RED", -13.0, -63.0, Math.PI / 2.0);
-        VolleyTrace t = volleyRun(sim, 260, 250, (phase, tick, g1, g2) -> {
+        VolleyTrace t = volleyRun(sim, 320, 310, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             g1.dpad_down = tick >= 2 && tick < 5;
             g1.b = tick >= 140 && tick < 143;        // the driver's own request: gates open
-            g1.y = tick >= 150 && tick < 152;        // a volley on top, ends about tick 200
+            g1.y = tick >= 150 && tick < 152;        // a volley on top, ends about tick 280
         });
         assertTrue(t.pollenGateLate && t.nectarGateLate, "the driver's B request still holds the gates open");
     }

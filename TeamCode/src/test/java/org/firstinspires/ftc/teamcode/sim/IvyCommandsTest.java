@@ -53,6 +53,7 @@ class IvyCommandsTest {
         double window = TwoTipV2Auto.VOLLEY * ScoreCommand.FEED_S_PER_PIECE + ScoreCommand.FEED_EXTRA_S;
         assertEquals(window, fireEnd - fireStart, 1.5 * TICK_S, "fired for its window: " + seen);
         assertEquals(0, bb.get(IvyCommandsProbe.GATE_WRONG_TICKS), "gate open exactly while firing: " + seen);
+        assertEquals(0, bb.get(IvyCommandsProbe.FEED_WRONG_TICKS), "fed at 0.95 all through the volley: " + seen);
 
         assertEquals("ARRIVED", bb.get(IvyCommandsProbe.LEG1), seen);
         double leg1X = (Double) bb.get(IvyCommandsProbe.LEG1_END_X);

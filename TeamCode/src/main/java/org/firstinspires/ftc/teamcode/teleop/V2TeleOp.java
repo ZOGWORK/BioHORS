@@ -578,7 +578,7 @@ public class V2TeleOp extends LinearOpMode {
             f.probing = probing;
             if (outtaking) {
                 robot.intake.outtake();
-                robot.transfer.setPower(-V2Constants.TRANSFER_FEED_POWER);
+                robot.transfer.setPower(-V2Constants.TRANSFER_OUTTAKE_POWER);
             } else {
                 robot.intake.setPower(firing ? V2Constants.INTAKE_FEED_POWER
                         : intaking || probing ? IntakeController.INTAKE_POWER : 0.0);

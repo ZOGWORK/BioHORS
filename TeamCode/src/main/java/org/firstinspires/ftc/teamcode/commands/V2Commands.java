@@ -164,13 +164,12 @@ public final class V2Commands {
         }).requiring(robot.intake, robot.transfer);
     }
 
-    /** Feeding the shooter: intake at {@link V2Constants#INTAKE_FEED_POWER}, transfer at
-     *  {@link V2Constants#TRANSFER_FEED_POWER}. Instant; the motors keep running (open the gate
+    /** Feeding the shooter: intake and transfer at the autos' {@link V2Constants#AUTO_FEED_POWER}. Instant; the motors keep running (open the gate
      *  yourself, or use {@link AutoVolley}). Requires the intake and transfer. */
     public static CommandBuilder intakeFeed(BioHorsV2Robot robot) {
         return Commands.instant(() -> {
-            robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);
-            robot.transfer.feed();
+            robot.intake.setPower(V2Constants.AUTO_FEED_POWER);
+            robot.transfer.setPower(V2Constants.AUTO_FEED_POWER);
         }).requiring(robot.intake, robot.transfer);
     }
 

@@ -102,10 +102,12 @@ public final class MechanismConstants {
         V2_SHOOTER.kS = 0.06;
         // kP: the autotune's own 0.0109 (2026-12-11), rounded down; 0.02 (the team, 2026-12-12, one motor)
         // moved the power 0.86 for each 43 rpm step of the hub's velocity. Shots are recovered by the
-        // bang-bang below, not by this. NEEDS CHECKING on the robot with two motors.
-        V2_SHOOTER.kP = 0.01;
+        // bang-bang below, not by this. SET BY HAND (the team, 2026-12-31, live in Panels, two motors): at 0.01 the
+        // wheel swung about 3130-3310 rpm while waiting to shoot at 3230; at 0.003 about 3110-3230 at 3200, and the
+        // grouping came good. The autos use it too: NEEDS CHECKING there.
+        V2_SHOOTER.kP = 0.003;
         V2_SHOOTER.kI = 0.000000; // CALIBRATED FROM ROBOT (autotune, unchanged)
-        V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
+        V2_SHOOTER.kD = 0.0002; // SET BY HAND (the team, 2026-12-31, in Panels), turned down with kP; the autotune had 0.000602
         // Bang-bang spin-up and shot recovery (the team, 2026-12-28): full power from this far below the
         // target. SET FROM SIM; the V2 Shooter Tuner picks it on the robot. NEEDS CHECKING there.
         V2_SHOOTER.bangBangRpm = 100.0;

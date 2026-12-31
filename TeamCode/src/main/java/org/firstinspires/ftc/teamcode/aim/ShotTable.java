@@ -21,9 +21,9 @@ public final class ShotTable {
     public static double[] RPM = {3180, 3180, 3190, 3220, 3250, 3270, 3280, 3320, 3330, 3350};
     /** Multiplies every speed in the table: the one number to change after real shots (slip, wheel
      *  wear, compression). Live in Panels. SET BY HAND (the team, 2026-12-31): the 3230 rpm they
-     *  trimmed to with the dpad and shot at, against the default row's 3250. 1.04 (3380), tried just before,
-     *  sent the balls far too high. */
-    public static double RPM_SCALE = 0.994;
+     *  trimmed to with the dpad and shot at, against the default row's 3250 (0.994). 1.04 (3380), tried just before,
+     *  sent the balls far too high. 0.985 later that day, in Panels: 3200 in MANUAL, as some still went long. */
+    public static double RPM_SCALE = 0.985;
     /** The distance used with no usable pose and in MANUAL, inches: the middle of the usual range.
      *  SET BY HAND. */
     public static double DEFAULT_DISTANCE_IN = 52.0;

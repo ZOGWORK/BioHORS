@@ -32,8 +32,8 @@ import java.util.function.BooleanSupplier;
  *       gate. Once {@code ready} holds it starts firing; if it has not held for
  *       {@link TwoTipV2Auto#VOLLEY_WAIT_S} + {@link ScoreCommand#SPINUP_TIMEOUT_S} the volley is
  *       SKIPPED (finishes with {@link #skipped()} true, nothing fed).</li>
- *   <li><b>Each loop, firing</b>: gate open, intake at {@link V2Constants#INTAKE_FEED_POWER}, transfer
- *       feeding, the shooter's target {@link V2Constants#AUTO_SHOOTER_RPM} plus teleop's volley boost
+ *   <li><b>Each loop, firing</b>: gate open, intake and transfer at
+ *       {@link V2Constants#AUTO_FEED_POWER}, the shooter's target {@link V2Constants#AUTO_SHOOTER_RPM} plus teleop's volley boost
  *       ({@link VolleySequence#boostRpmAt}) when {@link V2Constants#AUTO_VOLLEY_BOOST} is on, for
  *       {@code pieces} x {@link ScoreCommand#FEED_S_PER_PIECE} + {@link ScoreCommand#FEED_EXTRA_S}.
  *       Then the gate shuts, the target goes back to AUTO_SHOOTER_RPM, the intake-current sensor is
@@ -142,8 +142,8 @@ public final class AutoVolley implements Command {
         robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM
                 + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(timer.seconds(), V2Constants.AUTO_BOOST_RPM_PER_SHOT) : 0.0));
         if (firing) {
-            robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);
-            robot.transfer.feed();
+            robot.intake.setPower(V2Constants.AUTO_FEED_POWER);
+            robot.transfer.setPower(V2Constants.AUTO_FEED_POWER);
         } else {
             robot.intake.setPower(IntakeController.INTAKE_POWER);
             robot.transfer.setPower(V2Constants.TRANSFER_INTAKE_POWER);

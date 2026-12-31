@@ -97,7 +97,7 @@ class PanelsPagesTest {
             assertEquals(2987, MechanismConstants.V2_SHOOTER.targetRpm, 0.0);
             assertTrue(V2Constants.SHOOTER_TWO_MOTORS);
             assertEquals(DcMotorSimple.Direction.FORWARD, V2Constants.SHOOTER_2_DIRECTION);
-            assertTrue(PanelsPages.changes().contains("V2_SHOOTER.kP: 0.01 -> 0.0123"), PanelsPages.changes().toString());
+            assertTrue(PanelsPages.changes().contains("V2_SHOOTER.kP: 0.003 -> 0.0123"), PanelsPages.changes().toString());
         } finally {
             Shooter.kP = kP;
             Shooter.targetRpm = rpm;

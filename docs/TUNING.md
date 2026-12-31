@@ -298,7 +298,7 @@ shooter fitted:
 4. To turn it off, `shotTable` on the **Switches** page, before INIT: the hood is then left alone and the speed is
    the Shooter page's `targetRpm`. While on, that number does nothing in teleop.
 5. Shoot from about 40, 52 and 70 in. If all are short or long by about the same, change
-   `ShotTable.RPM_SCALE` (0.994 since 2026-12-31, 3230 rpm in MANUAL; 1.004 = 1 % faster than that). If only one distance is off, change that row.
+   `ShotTable.RPM_SCALE` (0.985 since 2026-12-31, 3200 rpm in MANUAL; 0.995 = 1 % faster than that). If only one distance is off, change that row.
 
 Inside about 38 in and more than 50 deg to the side of the cell, the shot has no room for error.
 Past 60 deg to the side the table is not set for it.

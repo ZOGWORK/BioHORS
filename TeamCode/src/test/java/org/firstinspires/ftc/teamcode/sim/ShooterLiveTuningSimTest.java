@@ -91,7 +91,7 @@ class ShooterLiveTuningSimTest {
         assertEquals(0.5 * t.get(480)[0], t.get(480)[1], 1e-9, "shooter2Power halves shooter2");
 
         assertEquals(GATE_OPEN, t.get(520)[3], 1e-9, "Y opens the gate");
-        assertEquals(0.95, t.get(510)[4], 1e-9, "and feeds");
+        assertEquals(0.65, t.get(510)[4], 1e-9, "and feeds");
         assertTrue(Math.abs(t.get(535)[3] - GATE_OPEN) > 0.1, "let go: shut");
 
         assertEquals(1.0, t.get(535)[5], 0.0);
@@ -118,8 +118,9 @@ class ShooterLiveTuningSimTest {
                     (k, page) -> {
                         if (k == 250) page.accept("targetRpm", 2600.0);
                     }, new ArrayList<>());
-            assertEquals(3170, t.get(245)[2], 40, "3120 and one trim press");
-            assertEquals(2650, t.get(495)[2], 40, "the typed 2600 and the same trim");
+            // kP 0.003 settles about 50 rpm under in this sim (about 30 on the robot, its log of 2026-12-31).
+            assertEquals(3170, t.get(245)[2], 60, "3120 and one trim press");
+            assertEquals(2650, t.get(495)[2], 60, "the typed 2600 and the same trim");
         } finally {
             OpMode.blackboard.remove(ConfiguredV2TeleOp.ALWAYS_FULL);
             OpMode.blackboard.remove(ConfiguredV2TeleOp.SHOT_TABLE);

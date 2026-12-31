@@ -31,6 +31,7 @@ public class IvyCommandsProbe extends LinearOpMode {
     static final String FIRE_START_S = "ivycmd.fireStartS";
     static final String FIRE_END_S = "ivycmd.fireEndS";
     static final String GATE_WRONG_TICKS = "ivycmd.gateWrongTicks";
+    static final String FEED_WRONG_TICKS = "ivycmd.feedWrongTicks";
     static final String VOLLEY_FIRED = "ivycmd.volleyFired";
     static final String LEG1 = "ivycmd.leg1";
     static final String LEG1_END_X = "ivycmd.leg1EndX";
@@ -67,7 +68,7 @@ public class IvyCommandsProbe extends LinearOpMode {
             Scheduler.schedule(V2Commands.shooterOn(robot, V2Constants.AUTO_SHOOTER_RPM),
                     V2Commands.turretForward(robot),
                     Groups.sequential(volley, leg1, leg2));
-            int gateWrong = 0;
+            int gateWrong = 0, feedWrong = 0;
             double fireStart = Double.NaN, fireEnd = Double.NaN, leg2Start = Double.NaN, leg2GaveUp = Double.NaN;
             while (opModeIsActive()) {
                 follower.update();
@@ -77,6 +78,9 @@ public class IvyCommandsProbe extends LinearOpMode {
                 if (volley.firing() && Double.isNaN(fireStart)) fireStart = t;
                 if (volley.fired() && Double.isNaN(fireEnd)) fireEnd = t;
                 if (volley.active() && volley.firing() == robot.gate.isClosed()) gateWrong++;
+                // The autos' own feed, 0.95, written out here on purpose: teleop's 0.65 is too slow for their 1.8 s.
+                if (volley.active() && volley.firing()
+                        && (robot.intake.getPower() != 0.95 || robot.transfer.getPower() != 0.95)) feedWrong++;
                 if (leg2.outcome() == DriveLeg.Outcome.RUNNING && Double.isNaN(leg2Start)) leg2Start = t;
                 if (leg2.outcome() == DriveLeg.Outcome.STUCK && Double.isNaN(leg2GaveUp)) leg2GaveUp = t;
                 if (leg1.outcome() == DriveLeg.Outcome.ARRIVED && !blackboard.containsKey(LEG1_END_X)) {
@@ -86,6 +90,7 @@ public class IvyCommandsProbe extends LinearOpMode {
                 blackboard.put(FIRE_START_S, fireStart);
                 blackboard.put(FIRE_END_S, fireEnd);
                 blackboard.put(GATE_WRONG_TICKS, gateWrong);
+                blackboard.put(FEED_WRONG_TICKS, feedWrong);
                 blackboard.put(VOLLEY_FIRED, volley.fired());
                 blackboard.put(LEG1, leg1.outcome().name());
                 blackboard.put(LEG2, leg2.outcome().name());
