@@ -80,10 +80,10 @@ public final class V2Constants {
     public static final double SERVO_PWM_LOW_US = 600.0;
     public static final double SERVO_PWM_HIGH_US = 2400.0;
     /** REVERSE when a rising servo position turns the turret clockwise, so that positive turret degrees
-     *  are CCW. CARRIED OVER from the goBILDA servos (MEASURED, the team, 2026-12-03); the Axon is also
-     *  listed as clockwise with a rising pulse (SPEC). NEEDS CHECKING: Turret Mesh's dpad left must turn
-     *  the turret left. */
-    public static Servo.Direction TURRET_DIRECTION = Servo.Direction.REVERSE;
+     *  are CCW. FORWARD for the Axon: SET BY HAND (the team, 2026-12-31: on the robot the turret turned to the
+     *  opposite side of the hive). It was REVERSE, MEASURED with the old goBILDA servos and never checked with
+     *  the Axon. NEEDS CHECKING: Turret Mesh's dpad left must turn the turret left. */
+    public static Servo.Direction TURRET_DIRECTION = Servo.Direction.FORWARD;
 
     /** Servo position with the shooter pointing straight forward (turret 0 deg): the servo's middle, so
      *  it reaches as far left as right. It was 0.633 with the goBILDA servos, whose travel was too short
