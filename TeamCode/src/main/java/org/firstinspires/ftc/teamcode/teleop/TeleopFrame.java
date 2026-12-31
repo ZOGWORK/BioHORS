@@ -70,6 +70,17 @@ final class TeleopFrame {
     /** The bumpers' nudge, degrees, + = left. */
     double nudgeDeg;
 
+    // ----- Is the shooter facing the hive (V2TeleOp.checkFacing) -----
+    /** How far the shooter points from the aim point, degrees, + = the hive is to its left; NaN when the position
+     *  cannot say. */
+    double aimErrorDeg = Double.NaN;
+    /** Plainly turned away: Y must not shoot. */
+    boolean facingAway;
+    /** Lined up with the hive. */
+    boolean aimed;
+    /** Seconds since PLAY when Y was last refused for facing away. */
+    double facingAwayAtS = Double.NEGATIVE_INFINITY;
+
     // ----- Shooter, gate and feed -----
     boolean shooterFault;
     /** The Y volley's gate is open and it feeds. */

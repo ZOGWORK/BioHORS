@@ -127,6 +127,9 @@ public final class PanelsPages {
         number("AIM_TOWARD_OPENING_IN", () -> Switches.aimTowardOpeningIn, v -> Switches.aimTowardOpeningIn = v,
                 () -> FieldTargets.AIM_TOWARD_OPENING_IN, v -> FieldTargets.AIM_TOWARD_OPENING_IN = v);
 
+        number("Y_NEEDS_HIVE (1 = true)", () -> num(Switches.yNeedsHive), v -> Switches.yNeedsHive = v != 0.0,
+                () -> num(V2Constants.Y_NEEDS_HIVE), v -> V2Constants.Y_NEEDS_HIVE = v != 0.0);
+
         number("SERVO_RANGE_DEG", () -> TurretHoodFlower.turretServoTravelDeg, v -> TurretHoodFlower.turretServoTravelDeg = v,
                 () -> V2Constants.SERVO_RANGE_DEG, v -> V2Constants.SERVO_RANGE_DEG = v);
         number("TURRET_MIN_DEG", () -> TurretHoodFlower.turretRightLimitDeg, v -> TurretHoodFlower.turretRightLimitDeg = v,

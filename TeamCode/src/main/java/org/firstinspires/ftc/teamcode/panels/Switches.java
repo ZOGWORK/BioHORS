@@ -23,5 +23,7 @@ public final class Switches {
     @Sorter(sort = 4) public static boolean shotTable = V2Constants.SHOT_TABLE_ENABLED;
     /** On: the turret, hood and flower bar speed up and slow down smoothly. Off: they snap. */
     @Sorter(sort = 5) public static boolean servoProfiles = V2Constants.SERVO_PROFILES_ENABLED;
+    /** Teleop: Y does not shoot while the robot faces away from the hive. */
+    @Sorter(sort = 7) public static boolean yNeedsHive = V2Constants.Y_NEEDS_HIVE;
     @Sorter(sort = 6) public static double aimTowardOpeningIn = FieldTargets.AIM_TOWARD_OPENING_IN;
 }

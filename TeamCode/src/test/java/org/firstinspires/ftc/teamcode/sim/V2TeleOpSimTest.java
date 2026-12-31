@@ -520,40 +520,29 @@ class V2TeleOpSimTest {
         assertTrue(open > 0, "the volley fired on the timeout");
     }
 
-    /** A volley that fires at speed blinks green twice, then goes purple for the rest of the fire
-     *  window and after it (the team, 2026-12-14). Written out on purpose: the blink step 0.15 s
-     *  (V2Constants.LIGHT_SHOT_BLINK_STEP_S) is 7.5 loops at 50 Hz, so green, purple, green, purple
-     *  over the first 30 loops after the gate opens. */
+    /** An aimed volley that fires at speed goes green, purple, green... for the whole fire window, then purple (the
+     *  team, 2026-12-31). Written out on purpose: 0.15 s a colour, so green about half of the 2.6 s window. */
     @Test
-    void aVolleyAtSpeedBlinksGreenTwiceThenPurple() {
+    void anAimedVolleyGoesGreenAndPurpleWhileItFires() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
-            if (phase == OpModePhase.ACTIVE) g1.y = tick >= 10 && tick < 13;
+            if (phase == OpModePhase.ACTIVE) g1.y = tick >= 60 && tick < 63;   // the turret is on the hive by then
         }, null);
-        int firstOpen = -1, lastOpen = -1;
+        int firstOpen = -1, lastOpen = -1, green = 0, runs = 0;
         for (int i = 0; i < s.size(); i++) {
-            if (s.get(i).gate() == V2Constants.GATE_OPEN) {
-                if (firstOpen < 0) firstOpen = i;
-                lastOpen = i;
+            if (s.get(i).gate() != V2Constants.GATE_OPEN) continue;
+            if (firstOpen < 0) firstOpen = i;
+            lastOpen = i;
+            if (s.get(i).light == V2Constants.LIGHT_GREEN) {
+                green++;
+                if (s.get(i - 1).light != V2Constants.LIGHT_GREEN) runs++;
             }
         }
         assertTrue(firstOpen > 0, "the volley fired");
-        int greenRuns = 0;
-        boolean wasGreen = false;
-        for (int i = firstOpen - 2; i < firstOpen + 40; i++) {
-            boolean green = s.get(i).light == V2Constants.LIGHT_GREEN;
-            if (green && !wasGreen) greenRuns++;
-            wasGreen = green;
-        }
-        assertEquals(2, greenRuns, "two green blinks as the volley fires");
-        assertLightChain(s.get(firstOpen + 2), GREEN, "first blink");
-        assertLightChain(s.get(firstOpen + 10), PURPLE, "between the blinks");
-        assertLightChain(s.get(firstOpen + 17), GREEN, "second blink");
-        for (int i = firstOpen + 32; i < s.size(); i++) {
-            assertLightChain(s.get(i), PURPLE, "purple after the blink, tick " + i);
-        }
-        assertTrue(lastOpen > firstOpen + 32, "the fire window outlasts the blink");
+        assertEquals(65, green, 10, "green half the window's 130 loops");
+        assertTrue(runs >= 7 && runs <= 10, "green comes back about every 0.3 s: " + runs);
+        for (int i = lastOpen + 3; i < s.size(); i++) assertLightChain(s.get(i), PURPLE, "purple after it, tick " + i);
     }
 
     @Test
