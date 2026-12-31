@@ -465,10 +465,10 @@ class V2TeleOpSimTest {
         assertTrue(firstOpen > 0, "the volley opened the gate");
         // The shooter must spin up first: not the loop after Y.
         assertTrue(firstOpen >= 10 + 5, "the gate waits for the shooter to spin up, opened at tick " + firstOpen);
-        // FIRE_WINDOW_S is 2.2 s (time for 4 pollen at the 0.8 feed) = 110 loops at 0.02 s, written
+        // FIRE_WINDOW_S is 2.6 s (time for the last of 4 pollen) = 130 loops at 0.02 s, written
         // out here on purpose.
         int openLoops = lastOpen - firstOpen + 1;
-        assertTrue(openLoops >= 109 && openLoops <= 111, "open for the 2.2 s window: " + openLoops + " loops");
+        assertTrue(openLoops >= 129 && openLoops <= 131, "open for the 2.6 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
             // The volley feeds the intake and the transfer at 0.8 (the team, 2026-12-31),
@@ -1391,7 +1391,7 @@ class V2TeleOpSimTest {
             g1.right_stick_x = tick >= 265 && tick < 290 ? 0.5f : 0f;   // turned off the cell by hand
         }, null);
         // In MANUAL: the left trigger aims the chassis, the turret is locked.
-        assertTrue(Math.abs(cellErrorDeg(s.get(239))) < 5.0, "MANUAL: the chassis faced the cell");
+        assertTrue(Math.abs(cellErrorDeg(s.get(239))) < 1.0, "MANUAL: the chassis faced the cell");
         assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(239).turretServo(), 1e-9, "MANUAL: turret locked");
         // Back in turret mode: the left trigger outtakes, the chassis is not turned by it, the turret tracks.
         double heading = s.get(360).headingRad;   // after the hand turn's coast has died away

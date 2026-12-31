@@ -23,6 +23,29 @@ public class AimController {
     // command. PLACEHOLDER: NEEDS MEASUREMENT (spin in place at full yaw, read the Pinpoint).
     public static double MAX_TURN_RATE_RAD_PER_S = 5.0;
 
+    // ----- finishTurnCommand (V2's MANUAL aim): the robot's own turns ended 2 to 3 deg off, either side, in
+    // the 2026-12-31 logs, after swinging up to 10 deg past. All PLACEHOLDER, checked in AimFinishTest only.
+    /** Lined up within this, radians. */
+    public static double FINISH_TOLERANCE_RAD = Math.toRadians(0.7);
+    /** Yaw command per radian off. */
+    public static double FINISH_KP = 1.5;
+    /** Brakes the turn as it nears the target: yaw command per rad/s of turn rate. */
+    public static double FINISH_KD = 0.2;
+    /** Stopped short of the target: the push grows this much a second, yaw command, until it turns. */
+    public static double FINISH_PUSH_PER_S = 0.5;
+    /** The most that push may add. */
+    public static double FINISH_PUSH_MAX = 0.25;
+    /** The push grows while turning slower than this, and fades while turning faster than FINISH_FAST, rad/s. */
+    static final double FINISH_STOPPED_RAD_PER_S = Math.toRadians(8.0);
+    static final double FINISH_FAST_RAD_PER_S = Math.toRadians(30.0);
+    /** No call for this long is a new aim, s. */
+    static final double FINISH_NEW_AIM_S = 0.25;
+
+    private double finishLastS = Double.NaN;
+    private double finishLastHeadingRad;
+    private double finishPush;
+    private double finishLastSide;
+
     // Ball-flight lead (leadAimPoint). The ball keeps the robot's velocity in flight, so a moving
     // robot aims at a point shifted against its motion.
     // Average HORIZONTAL (ground) speed of a shot from leaving the robot to reaching the cell, in/s,
@@ -157,6 +180,46 @@ public class AimController {
         }
         ccw = Math.max(-MAX_YAW, Math.min(MAX_YAW, ccw));
         return -ccw; // CCW-positive -> DriveController's clockwise-positive yaw
+    }
+
+    /**
+     * As {@link #yawCommand}, but it finishes the turn: it brakes before the target instead of swinging past,
+     * goes on to {@link #FINISH_TOLERANCE_RAD}, and pushes harder while friction holds the robot short.
+     *
+     * @param nowS the OpMode's time, seconds; call it every loop while aiming
+     */
+    public double finishTurnCommand(double robotX, double robotY, double robotHeading, double vx, double vy,
+                                    double targetX, double targetY, double nowS) {
+        double error = wrap(desiredHeading(robotX, robotY, targetX, targetY) - robotHeading);
+        lastHeadingErrorRad = error;
+        double bearingRate = bearingRate(robotX, robotY, vx, vy, targetX, targetY);
+        double dt = nowS - finishLastS;
+        double rate = bearingRate;   // the first loop of an aim: no turn rate yet, so no brake
+        if (dt > 0 && dt <= FINISH_NEW_AIM_S) {
+            rate = wrap(robotHeading - finishLastHeadingRad) / dt;
+        } else {
+            finishPush = 0.0;
+            dt = 0.0;
+        }
+        finishLastS = nowS;
+        finishLastHeadingRad = robotHeading;
+
+        double turning = rate - bearingRate;   // 0 while the robot keeps up with the target
+        double ccw = bearingRate / MAX_TURN_RATE_RAD_PER_S - FINISH_KD * turning;
+        if (Math.abs(error) <= FINISH_TOLERANCE_RAD) {
+            finishPush = 0.0;
+        } else {
+            double side = Math.signum(error);
+            if (side != finishLastSide) finishPush = 0.0;   // swung past: that push was too much
+            finishLastSide = side;
+            if (Math.abs(turning) < FINISH_STOPPED_RAD_PER_S) {
+                finishPush = Math.min(FINISH_PUSH_MAX, finishPush + FINISH_PUSH_PER_S * dt);
+            } else if (Math.abs(turning) > FINISH_FAST_RAD_PER_S) {
+                finishPush = Math.max(0.0, finishPush - 2 * FINISH_PUSH_PER_S * dt);
+            }
+            ccw += side * (FINISH_KP * Math.abs(error) + MIN_YAW + finishPush);
+        }
+        return -Math.max(-MAX_YAW, Math.min(MAX_YAW, ccw));
     }
 
     /** Heading error from the last {@link #yawCommand} call, radians CCW. */

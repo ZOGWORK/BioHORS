@@ -485,8 +485,8 @@ public class V2TeleOp extends LinearOpMode {
                 double[] target = FieldTargets.shotAimPoint(alliance, cell);
                 double[] aimPoint = AimController.leadAimPoint(pose.x(), pose.y(), velocity[0], velocity[1],
                         target[0], target[1], V2Constants.BALL_GROUND_SPEED_IN_PER_S);
-                double yaw = chassisAim.yawCommand(pose.x(), pose.y(), pose.heading(), velocity[0], velocity[1],
-                        aimPoint[0], aimPoint[1]);
+                double yaw = chassisAim.finishTurnCommand(pose.x(), pose.y(), pose.heading(), velocity[0], velocity[1],
+                        aimPoint[0], aimPoint[1], sincePlay.seconds());
                 // As V1: yaw has priority, translation gets only the headroom the aim yaw leaves.
                 double a = DriveController.shapeTranslation(-gamepad1.left_stick_y) * scale;
                 double l = DriveController.shapeTranslation(gamepad1.left_stick_x) * scale;

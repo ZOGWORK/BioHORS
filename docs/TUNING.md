@@ -290,9 +290,9 @@ shooter fitted:
 2. **Both motors.** Leave `twoMotors` on (it is by default since 2026-12-28) and press X. If they fight, the code cuts
    `shooter2` after 0.25 s and the screen says so. Then tune (8e).
 3. **Hood servo.** It stays at 0 at every distance (the team, 2026-12-30: `HOOD_POS_AT_25` and `HOOD_POS_AT_15`, both 0),
-   so only the speed follows the distance. To make the hood follow it too: in V2Constants set `HOOD_POS_AT_25` to 0.5 and
-   `HOOD_POS_AT_15` to 0.467, install, take the hood gear off, run **Hood Sweep**, and put the gear on with the hood at
-   its lowest while it holds. Then park at about 36 in and lower `hoodPositionAt15Deg` on Panels' **TurretHoodFlower**
+   so only the speed follows the distance. To make the hood follow it too: take the hood gear off, run **Hood Sweep**, and put the gear on with the hood at
+   its lowest while it holds 0.5. Then run nothing until V2Constants has `HOOD_POS_AT_25` 0.5 and `HOOD_POS_AT_15` 0.467
+   and that build is installed: any other OpMode would drive the hood far past its stop. Then park at about 36 in and lower `hoodPositionAt15Deg` on Panels' **TurretHoodFlower**
    page, 0.01 at a time, until close shots go in. Watch the hood: a higher number pushes it down, and too far either
    way drives it into a stop.
 4. To turn it off, `shotTable` on the **Switches** page, before INIT: the hood is then left alone and the speed is

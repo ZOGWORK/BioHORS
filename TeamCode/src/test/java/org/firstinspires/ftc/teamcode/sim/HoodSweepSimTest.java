@@ -57,7 +57,7 @@ class HoodSweepSimTest {
         for (int i = INIT + 6; i < s.size() - 1; i++) {
             assertTrue(Math.abs(s.get(i)[0] - s.get(i - 1)[0]) < 0.003, "no jump, tick " + i);
         }
-        for (int i = INIT + 1410; i < INIT + 1590; i++) assertEquals(0.0, s.get(i)[0], 1e-9, "holds the robot's lowest to mesh, tick " + i);
+        for (int i = INIT + 1410; i < INIT + 1590; i++) assertEquals(0.5, s.get(i)[0], 1e-9, "holds the middle to mesh, tick " + i);
         for (double[] t : s) assertEquals(s.get(0)[1], t[1], 1e-9, "only the hood servo is driven");
     }
 

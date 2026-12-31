@@ -399,7 +399,9 @@ public final class V2Constants {
      *  motors now, so rapid fire); 0.95 SET BY HAND (the team, 2026-12-31: at full power the balls ran together and pulled
      *  the wheel from 3230 to 2655 rpm in one volley); 0.65 SET BY HAND (the team, later on 2026-12-31, in Panels, with
      *  VolleySequence.FIRE_WINDOW_S 2.6): the middle balls missed at 0.95 and 0.8, leaving before the wheel was back; 0.8 again SET BY HAND
-     *  (the team, that evening: 0.65 was too slow), with the steadier wheel of kP 0.003. */
+     *  (the team, that evening: 0.65 was too slow), with the steadier wheel of kP 0.003;
+     *  0.9 with the intake at 1.0 was tried later that evening: the wheel
+     *  fell to 2640 to 2850 rpm and the last two balls missed, so 0.8 for both again. */
     public static double TRANSFER_FEED_POWER = 0.8;
     /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-21: 0.9; 1.0 from 2026-12-13, tuned on the robot in Panels). Intaking stays at IntakeController.INTAKE_POWER. */
     public static double INTAKE_FEED_POWER = 0.8;   // SET BY HAND (the team, 2026-12-31, in Panels), with the transfer
