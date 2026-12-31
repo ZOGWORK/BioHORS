@@ -11,6 +11,10 @@ import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
  * V2TeleOp's button actions as Ivy commands, and the driver state they change (teleop only; the
  * shared factories are in commands/V2Commands). The OpMode schedules one on a button's press; the
@@ -47,6 +51,10 @@ final class V2TeleOpCommands {
     double nudgeDeg = 0.0;
     /** The hood's position (dpad up raises it; an X tap puts it back to the auto's). */
     double hoodPos = V2Constants.HOOD_AUTO_POS;   // the auto's shot angle, the lowest
+    /** RegressionTeleOp: the hood servo's position, set by the bumpers. */
+    double hoodServoPos = V2Constants.HOOD_POS_AT_25;
+    /** RegressionTeleOp: the points saved so far, oldest first. */
+    final List<String> points = new ArrayList<>();
     /** This loop's shooter encoder fault, read before the robot's update (the volley's ready reads it). */
     boolean shooterFault = false;
 
@@ -105,6 +113,35 @@ final class V2TeleOpCommands {
         // Read every loop, so a new target typed into Panels applies at once, with the driver's trim kept.
         double base = V2Constants.SHOT_TABLE_ENABLED ? ShotTable.rpmAt(distanceIn) : MechanismConstants.V2_SHOOTER.targetRpm;
         return Math.max(0.0, base + fullRpm - startRpm);
+    }
+
+    // ----- RegressionTeleOp's -----
+
+    /** Dpad left / right there: the speed a RegressionTeleOp.RPM_STEP down / up. */
+    Command stepRpm(int sign) {
+        return Commands.instant(() -> fullRpm = Math.max(0.0, fullRpm + sign * RegressionTeleOp.RPM_STEP));
+    }
+
+    /** A bumper there: the hood servo a RegressionTeleOp.HOOD_STEP down (-1) / up (+1), within HOOD_REACH. */
+    Command stepHoodServo(int sign) {
+        return Commands.instant(() -> {
+            double lo = Math.max(0.0, V2Constants.HOOD_POS_AT_25 - RegressionTeleOp.HOOD_REACH);
+            double hi = Math.min(1.0, V2Constants.HOOD_POS_AT_25 + RegressionTeleOp.HOOD_REACH);
+            hoodServoPos = Math.max(lo, Math.min(hi, hoodServoPos + sign * RegressionTeleOp.HOOD_STEP));
+        });
+    }
+
+    /** Dpad up there: keep this distance, speed and hood. With no pose there is no distance: three short rumbles. */
+    Command savePoint(double distanceIn, boolean poseOk) {
+        return Commands.instant(() -> {
+            if (!poseOk || Double.isNaN(distanceIn)) {
+                gamepad1.rumbleBlips(3);
+                return;
+            }
+            points.add(String.format(Locale.ROOT, "%.1f in: %.0f rpm, hood %.3f", distanceIn,
+                    fullRpmAt(Double.NaN), hoodServoPos));
+            gamepad1.rumble(200);
+        });
     }
 
     /** Dpad up: the hood a step higher. */

@@ -272,6 +272,13 @@ public class BioHorsV2Robot {
         else if (hood != null) hood.setPosition(position);
     }
 
+    /** Puts the adjustable hood's servo at a bare position, for finding the shot table's points by hand
+     *  (teleop/RegressionTeleOp, which keeps it near HOOD_POS_AT_25). Its angle is then not known. */
+    public void setHoodServo(double position) {
+        hoodDeg = Double.NaN;
+        if (hood != null) hood.setPosition(position);
+    }
+
     /** Tilts the adjustable hood to deg back from vertical, kept within HOOD_STEEP_DEG to HOOD_FLAT_DEG. */
     public void setHoodDeg(double deg) {
         hoodDeg = Math.max(V2Constants.HOOD_STEEP_DEG, Math.min(V2Constants.HOOD_FLAT_DEG, deg));

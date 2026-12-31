@@ -29,6 +29,10 @@ final class TeleopLog {
         RlogTelemetry.record("Turret/leadDeg", f.leadDeg);
         RlogTelemetry.record("Shot/distanceIn", f.distanceIn);
         if (V2Constants.SHOT_TABLE_ENABLED) RlogTelemetry.record("Hood/deg", robot.getHoodDeg());
+        if (f.findingShots) {
+            RlogTelemetry.record("Hood/servo", cmds.hoodServoPos);
+            RlogTelemetry.record("Shot/points", String.join("; ", cmds.points));
+        }
         RlogTelemetry.record("Turret/nudgeDeg", f.nudgeDeg);
         RlogTelemetry.record("Teleop/manual", cmds.manual);
         RlogTelemetry.record("Shooter/fullSpeed", f.fullSpeed);
