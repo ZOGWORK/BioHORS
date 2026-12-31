@@ -22,8 +22,19 @@ public final class ShotTable {
     /** Multiplies every speed in the table: the one number to change after real shots (slip, wheel
      *  wear, compression). Live in Panels. SET BY HAND (the team, 2026-12-31): the 3230 rpm they
      *  trimmed to with the dpad and shot at, against the default row's 3250 (0.994). 1.04 (3380), tried just before,
-     *  sent the balls far too high. 0.985 later that day, in Panels: 3200 in MANUAL, as some still went long. */
-    public static double RPM_SCALE = 0.985;
+     *  sent the balls far too high. 0.985 later that day (3200 in MANUAL), then 0.975 (3170), as
+     *  nearly every ball still went a little long. Now 0.968, 3150 in MANUAL: CALIBRATED FROM ROBOT, this sim's scoring
+     *  speeds fitted to that day's 35 called balls (RobotVolleysTest, docs/data/robot-volleys.csv), all from 49 to 56 in:
+     *  other distances rest on the sim's shape. NEEDS CHECKING on the robot. */
+    public static double RPM_SCALE = 0.968;
+    /** Flywheel rpm at each distance while the hood does NOT move, before RPM_SCALE (the V3 Testing TeleOp's). SET FROM
+     *  SIM (ShotTableTest.fixedHoodSweepIsPrinted, hood at 21 deg: the real angle is not measured, but from 52 in out these
+     *  also score at 19 to 25), times 3250 / 3190 so that its 52 in row is RPM's: RPM_SCALE, found on the robot from about
+     *  there, then holds for both. Closer than 44 in hardly anything scores with the hood this flat: those rows only hold. */
+    public static double[] FIXED_HOOD_RPM = {3240, 3240, 3240, 3220, 3250, 3290, 3340, 3390, 3420, 3460};
+    /** A distance past this is a lost position, not a shot: the field's corner is 73 in from the cell. SPEC, rounded up. */
+    public static final double FARTHEST_SHOT_IN = 80.0;
+
     /** The distance used with no usable pose and in MANUAL, inches: the middle of the usual range.
      *  SET BY HAND. */
     public static double DEFAULT_DISTANCE_IN = 52.0;
@@ -40,6 +51,12 @@ public final class ShotTable {
      *  change the target every loop. NaN: the default distance. */
     public static double rpmAt(double distanceIn) {
         return Math.round(at(RPM, distanceIn) * RPM_SCALE / 10.0) * 10.0;
+    }
+
+    /** The speed for a shot from this far with a hood that does not move, rpm, in steps of 10. NaN, or further than any
+     *  shot: the default distance. */
+    public static double fixedHoodRpmAt(double distanceIn) {
+        return Math.round(at(FIXED_HOOD_RPM, distanceIn > FARTHEST_SHOT_IN ? Double.NaN : distanceIn) * RPM_SCALE / 10.0) * 10.0;
     }
 
     private static double at(double[] values, double distanceIn) {

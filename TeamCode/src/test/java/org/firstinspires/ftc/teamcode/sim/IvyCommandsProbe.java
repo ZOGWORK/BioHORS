@@ -78,7 +78,7 @@ public class IvyCommandsProbe extends LinearOpMode {
                 if (volley.firing() && Double.isNaN(fireStart)) fireStart = t;
                 if (volley.fired() && Double.isNaN(fireEnd)) fireEnd = t;
                 if (volley.active() && volley.firing() == robot.gate.isClosed()) gateWrong++;
-                // The autos' own feed, 0.95, written out here on purpose: teleop's 0.65 is too slow for their 1.8 s.
+                // The autos' own feed, 0.95, written out here on purpose: teleop's is too slow for their 1.8 s.
                 if (volley.active() && volley.firing()
                         && (robot.intake.getPower() != 0.95 || robot.transfer.getPower() != 0.95)) feedWrong++;
                 if (leg2.outcome() == DriveLeg.Outcome.RUNNING && Double.isNaN(leg2Start)) leg2Start = t;

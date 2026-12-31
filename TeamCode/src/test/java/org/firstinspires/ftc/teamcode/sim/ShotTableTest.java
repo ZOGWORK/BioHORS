@@ -63,7 +63,7 @@ class ShotTableTest {
     }
 
     /** True if one ball from a turret pivot at (px, py) seats in RED's south cell. */
-    private static boolean seats(double[] p, double hoodDeg, double rpm, double yawErrDeg) {
+    static boolean seats(double[] p, double hoodDeg, double rpm, double yawErrDeg) {
         return seats(p, false, hoodDeg, rpm, yawErrDeg);
     }
 
@@ -152,6 +152,26 @@ class ShotTableTest {
         System.out.printf(Locale.ROOT, "SIDE %d shots: middle %d, teleops' aim %d; missed %s%n", shots, middle, shots - missed.size(), missed);
         assertTrue(missed.isEmpty(), "missed from the side: " + missed);
         assertTrue(middle < 0.85 * shots, "the shift matters here: the middle scored " + middle + " of " + shots);
+    }
+
+    /** The fixed hood's speeds score from 44 in to the corner, from every side up to 60 deg, a little off too. */
+    @Test
+    void theFixedHoodsSpeedsScoreFrom44InchesOut() {
+        double[] a = FieldTargets.shotAimPoint(Alliance.RED, FieldTargets.Cell.SOUTH);
+        List<String> missed = new ArrayList<>();
+        for (int d = 44; d <= 72; d += 2) {
+            for (int b = 0; b <= 60; b += 20) {
+                double[] p = {CELL[0] - d * Math.sin(Math.toRadians(b)), CELL[1] - d * Math.cos(Math.toRadians(b))};
+                double turn = Math.toDegrees(Math.atan2(a[1] - p[1], a[0] - p[0]) - Math.atan2(CELL[1] - p[1], CELL[0] - p[0]));
+                for (double off : new double[] {-40, 0, 40}) {
+                    double rpm = ShotTable.fixedHoodRpmAt(d) * 3190 / 3250 + off;   // back to this sim's speeds
+                    if (!seats(p, 21, rpm, turn)) missed.add(d + " in " + b + " deg " + off);
+                }
+            }
+        }
+        assertTrue(missed.isEmpty(), "missed: " + missed);
+        assertTrue(!seats(spot(71, 43), 21, 3190, 0), "the 52 in speed falls short from the corner");
+        assertEquals(3250, ShotTable.fixedHoodRpmAt(129), 1e-9, "a lost position: the default speed");
     }
 
     /** The auto's angle and speed with the new shooter, from the auto spots' distances. */
@@ -315,6 +335,31 @@ class ShotTableTest {
                     }
                 }
                 row.append(String.format(Locale.ROOT, "  %d deg %.1f/%d", b, total / n, worst));
+            }
+            System.out.println(row);
+        }
+    }
+
+    /** The sweep behind ShotTable.FIXED_HOOD_RPM: with the hood at one angle, the speeds that score at each distance
+     *  from every side up to 60 deg, aimed as the teleops aim, and their middle. */
+    @Test
+    @EnabledIfSystemProperty(named = "sim.sweeps", matches = "true")
+    void fixedHoodSweepIsPrinted() {
+        double[] a = FieldTargets.shotAimPoint(Alliance.RED, FieldTargets.Cell.SOUTH);
+        for (int hood = 15; hood <= 25; hood += 2) {
+            int deg = hood;
+            StringBuilder row = new StringBuilder("FIXED hood " + hood + ":");
+            for (int d = 32; d <= 72; d += 4) {
+                int dist = d;
+                int[] ok = IntStream.rangeClosed(140, 210).parallel().map(r -> r * 20).filter(r -> {
+                    for (int b = 0; b <= 60; b += 20) {
+                        double[] p = {CELL[0] - dist * Math.sin(Math.toRadians(b)), CELL[1] - dist * Math.cos(Math.toRadians(b))};
+                        double turn = Math.toDegrees(Math.atan2(a[1] - p[1], a[0] - p[0]) - Math.atan2(CELL[1] - p[1], CELL[0] - p[0]));
+                        if (!seats(p, deg, r, turn)) return false;
+                    }
+                    return true;
+                }).sorted().toArray();
+                row.append(ok.length == 0 ? "  " + d + ":none" : String.format(Locale.ROOT, "  %d:%d-%d(%d)", d, ok[0], ok[ok.length - 1], (ok[0] + ok[ok.length - 1]) / 2));
             }
             System.out.println(row);
         }

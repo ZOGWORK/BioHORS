@@ -60,8 +60,8 @@ class RegressionTeleOpSimTest {
     void theDpadAndBumpersSetTheShotAndDpadUpSavesIt() {
         List<String> screens = new ArrayList<>();
         List<double[]> t = run(400, screens, (p, k, g1, g2) -> {
-            g1.dpad_right = k == 20 || k == 30 || k == 40;   // 3200 + 60
-            g1.dpad_left = k == 50;                          // - 20 = 3240
+            g1.dpad_right = k == 20 || k == 30 || k == 40;   // 3150 + 60
+            g1.dpad_left = k == 50;                          // - 20 = 3190
             g1.right_bumper = k == 60 || k == 70;            // 0 + 0.010
             g1.left_bumper = k == 80;                        // - 0.005
             g1.dpad_up = k == 120;
@@ -71,10 +71,10 @@ class RegressionTeleOpSimTest {
         assertEquals(0.005, t.get(110)[0], 1e-9, "a left bumper press takes one back");
         assertEquals(0.5, t.get(110)[1], 1e-9, "gamepad1's bumpers leave the turret forward");
         String last = screens.get(screens.size() - 1);
-        assertTrue(last.contains("1) 41.2 in: 3240 rpm, hood 0.005"), "the saved point: " + last);
+        assertTrue(last.contains("1) 41.2 in: 3190 rpm, hood 0.005"), "the saved point: " + last);
         double rpmFiring = Double.NaN;   // at the volley's end
         for (double[] s : t) if (s[5] == 0.72) rpmFiring = s[4];
-        assertEquals(3240, rpmFiring, 60, "the volley ran at the driver's speed, not the distance's 3140");
+        assertEquals(3190, rpmFiring, 60, "the volley ran at the driver's speed, not the distance's 3080");
     }
 
     /** At the servo's end (0) the left bumper does nothing; the right bumper stops at 0.05. */

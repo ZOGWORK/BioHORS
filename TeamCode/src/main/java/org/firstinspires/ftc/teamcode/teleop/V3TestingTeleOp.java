@@ -10,6 +10,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  *   - the drive can be capped, V2Constants.PRACTICE_DRIVE_SCALE (no cap since 2026-12-29);
  *   - the left trigger outtakes at once, with no 1.5 s hold (the team, 2026-12-29);
  *   - B (either gamepad) opens and shuts the gate (the team, 2026-12-29).
+ *   - the shooter speed follows the distance in MANUAL too, by a table for a hood that does not move
+ *     (ShotTable.FIXED_HOOD_RPM; the team, 2026-12-31); the Regression line shows it.
  * Not for matches: shots take a spin-up longer and the robot stops later.
  */
 @TeleOp(name = "🐝 V3 Testing TeleOp")

@@ -303,6 +303,7 @@ public class V2TeleOp extends LinearOpMode {
         // The button actions as Ivy commands, and the driver state they change (manual, shooterOff,
         // fullRpm, nudgeDeg, gateToggledOpen, hoodPos, the Y volley): see V2TeleOpCommands.
         V2TeleOpCommands cmds = new V2TeleOpCommands(robot, gamepad1, gamepad2);
+        cmds.fixedHoodTable = practice();
         cmds.manual = findingShots();   // its turret stays forward; a double tap of X still toggles it
         VolleySequence volley = cmds.volleySequence;
         ElapsedTime sincePlay = new ElapsedTime();
@@ -622,7 +623,9 @@ public class V2TeleOp extends LinearOpMode {
             f.fullSpeed = fullSpeed;
             // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
             // pollen), so the 4th of a rapid fire is not short.
-            double fullRpm = cmds.fullRpmAt(shotDistanceIn);
+            // In practice the speed follows the distance in MANUAL too, while the position is good.
+            double fullRpm = cmds.fullRpmAt(practice() && f.poseOk ? f.distanceIn : shotDistanceIn);
+            if (practice() && V2Constants.SHOT_TABLE_ENABLED) f.regressionRpm = fullRpm;
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm()
                     : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!cmds.shooterOff);

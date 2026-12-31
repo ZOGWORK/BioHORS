@@ -51,6 +51,8 @@ final class TeleopFrame {
     boolean cellDown;
 
     // ----- Driver -----
+    /** V3 Testing TeleOp: the speed the distance asks for, rpm; NaN in every other teleop. */
+    double regressionRpm = Double.NaN;
     /** RegressionTeleOp: the driver sets the speed and the hood, to find the shot table's points. */
     boolean findingShots;
     /** Gamepad1's left trigger is held (outtake, or the chassis aim in MANUAL). */
