@@ -404,7 +404,7 @@ public final class V2Constants {
      *  fell to 2640 to 2850 rpm and the last two balls missed, so 0.8 for both again. */
     public static double TRANSFER_FEED_POWER = 0.8;
     /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-21: 0.9; 1.0 from 2026-12-13, tuned on the robot in Panels). Intaking stays at IntakeController.INTAKE_POWER. */
-    public static double INTAKE_FEED_POWER = 0.8;   // SET BY HAND (the team, 2026-12-31, in Panels), with the transfer
+    public static double INTAKE_FEED_POWER = 0.9;   // SET BY HAND (the team, 2026-12-31): 0.8 felt slow; the transfer stays at 0.8
     /** Intake and transfer power while an auto's volley fires, [0, 1]. SET BY HAND (the team, 2026-12-31): the 0.95 teleop
      *  had before the slower feeds. The autos keep it because their gate is open only ScoreCommand's 1.8 s for 4, set for a fast feed. */
     public static double AUTO_FEED_POWER = 0.95;
@@ -485,8 +485,8 @@ public final class V2Constants {
 
     // ===== Teleop shooter speed =====
     /** The flywheel's speed in teleop with no pollen aboard, rpm: always spinning, so a spin-up
-     *  starts part way. SET BY HAND (the team, 2026-12-12: "idle at 500"; was V1's 800, carried over). */
-    public static double SHOOTER_IDLE_RPM = 500.0;
+     *  starts part way. SET BY HAND (the team, 2026-12-31, in Panels: "working so well"; 500 from 2026-12-12). */
+    public static double SHOOTER_IDLE_RPM = 2000.0;
     /** True: from PLAY the teleop holds the shooter at full speed (MechanismConstants.V2_SHOOTER's
      *  targetRpm plus the trims) all the time and never drops to SHOOTER_IDLE_RPM. False: idle
      *  without pollen, full speed with pollen aboard or a volley. Dpad down still turns it off; INIT

@@ -90,7 +90,7 @@ import java.util.List;
  * and STOWED when let go. Its dpad up raises the hood; its sticks and dpad left / right do nothing. Either driver's last
  * move wins.
  *
- * Shooter: off in INIT; from PLAY it idles at V2Constants.SHOOTER_IDLE_RPM (500), and runs at full
+ * Shooter: off in INIT; from PLAY it idles at V2Constants.SHOOTER_IDLE_RPM (2000), and runs at full
  * speed (V2_SHOOTER's targetRpm plus the trims) while any pollen is aboard or through a Y volley
  * (the team, 2026-12-12). With V2Constants.SHOOTER_ALWAYS_FULL on it holds full speed all the
  * time instead. Dpad down turns it off either way. Pollen aboard is found while the
@@ -593,9 +593,11 @@ public class V2TeleOp extends LinearOpMode {
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_OUTTAKE_POWER);
             } else {
-                robot.intake.setPower(firing ? V2Constants.INTAKE_FEED_POWER
+                boolean lastBall = firing && volley.feedingLastBall();
+                robot.intake.setPower(lastBall ? VolleySequence.LAST_BALL_FEED : firing ? V2Constants.INTAKE_FEED_POWER
                         : intaking || probing ? IntakeController.INTAKE_POWER : 0.0);
-                if (firing) robot.transfer.feed();
+                if (lastBall) robot.transfer.setPower(VolleySequence.LAST_BALL_FEED);
+                else if (firing) robot.transfer.feed();
                 // Collecting against the shut gate: eased off with 2 or 3 aboard. An open gate feeds in full.
                 else robot.transfer.setPower(intaking && !bGateOpen ? robot.stack.transferCollectPower()
                         : intaking || probing ? V2Constants.TRANSFER_INTAKE_POWER : 0.0);

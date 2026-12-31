@@ -471,10 +471,12 @@ class V2TeleOpSimTest {
         assertTrue(openLoops >= 129 && openLoops <= 131, "open for the 2.6 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
-            // The volley feeds the intake and the transfer at 0.8 (the team, 2026-12-31),
-            // written out here on purpose.
-            assertEquals(0.8, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.8 in the volley, tick " + i);
-            assertEquals(0.8, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.8 in the volley, tick " + i);
+            // The volley feeds the intake at 0.9 and the transfer at 0.8 (the team, 2026-12-31), then both
+            // at full power from 1.1 s = 55 loops in, for the last pollen: written out here on purpose.
+            if (Math.abs(i - firstOpen - 55) <= 1) continue;   // the switch, a loop either way
+            boolean last = i - firstOpen > 55;
+            assertEquals(last ? 1.0 : 0.9, Math.abs(s.get(i).intakePower), 1e-9, "intake in the volley, tick " + i);
+            assertEquals(last ? 1.0 : 0.8, Math.abs(s.get(i).transferPower), 1e-9, "transfer in the volley, tick " + i);
         }
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
@@ -619,10 +621,10 @@ class V2TeleOpSimTest {
                 "fifteen RB presses: capped at 20 deg right");
     }
 
-    // Written out here on purpose, not read from the code: V2's idle (500 rpm, SET BY HAND: the team, 2026-12-12) and the pollen
+    // Written out here on purpose, not read from the code: V2's idle (2000 rpm, SET BY HAND: the team, 2026-12-31) and the pollen
     // shooter's full target (the shot table's close row, 3180 rpm, times 0.968: SET BY HAND, the team, 2026-12-31). A pollen against the gate is modelled as half the
     // transfer's torque (a clear value: what a real one does is not measured).
-    static final double IDLE_RPM = 500.0;
+    static final double IDLE_RPM = 2000.0;
     static final double FULL_RPM = 3080.0;
     static final double POLLEN_AGAINST_GATE = 0.5;
 
@@ -714,7 +716,7 @@ class V2TeleOpSimTest {
         for (int i = 150; i < s.size() && firstOpen < 0; i++) if (s.get(i).gate() == V2Constants.GATE_OPEN) firstOpen = i;
         assertTrue(firstOpen > 0, "the volley fired");
         // Spun up first: within 15 % of full when the gate opens (it overshoots and settles), far
-        // from the idle 500 a volley that fired at once would have.
+        // from the idle a volley that fired at once would have.
         assertTrue(s.get(firstOpen).shooterRpm() > 0.85 * FULL_RPM,
                 "spun up before the gate opened (tick " + firstOpen + "): " + s.get(firstOpen).shooterRpm() + " rpm");
         for (int i = 550; i < 600; i++) {
@@ -727,7 +729,7 @@ class V2TeleOpSimTest {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
         List<Double> power = new ArrayList<>();
-        // Y at tick 150 (no pollen): full speed, the volley, then back to the 500 idle, far below.
+        // Y at tick 150 (no pollen): full speed, the volley, then back to the idle, well below.
         List<Sample> s = run(sim, 900, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
             power.add(sim.shooter.getPower());
@@ -765,8 +767,9 @@ class V2TeleOpSimTest {
         List<Sample> s = run(sim, 500, (phase, tick, g1, g2) -> {
             if (phase == OpModePhase.ACTIVE) power.add(sim.shooter.getPower());
         }, null);
-        // From 4 s in, settled at the 500 idle: the power stays steady (no jumps of 0.1 or more, never
-        // cut to 0) and the wheel holds the idle within 25 rpm.
+        // From 4 s in, settled at the idle: the power stays steady (no jumps of 0.1 or more, never
+        // cut to 0) and the wheel holds the idle within 80 rpm (the robot held
+        // 1930 to 2045 at 2000 in its logs, 2026-12-31).
         double lo = Double.MAX_VALUE, hi = 0.0, maxStep = 0.0;
         for (int i = 200; i < 500; i++) {
             maxStep = Math.max(maxStep, Math.abs(power.get(i) - power.get(i - 1)));
@@ -775,7 +778,7 @@ class V2TeleOpSimTest {
             assertTrue(power.get(i) > 0.0, "the idle's power is never cut to 0, tick " + i);
         }
         assertTrue(maxStep < 0.1, "the idle's power changes by less than 0.1 a loop: " + maxStep);
-        assertTrue(lo > IDLE_RPM - 25.0 && hi < IDLE_RPM + 25.0, "the idle holds within 25 rpm: " + lo + ".." + hi);
+        assertTrue(lo > IDLE_RPM - 80.0 && hi < IDLE_RPM + 80.0, "the idle holds within 80 rpm: " + lo + ".." + hi);
     }
 
     // ---------------------------------------------------------------- V1's utilities on V2

@@ -144,7 +144,7 @@ class CompAndTestingTeleOpSimTest {
         assertEquals(0.0, s.get(245).transfer, 1e-9, "3 aboard, the transfer is off");
         double feed = 0.0;
         for (int i = 260; i < 700; i++) feed = Math.max(feed, s.get(i).transfer);
-        assertEquals(V2Constants.TRANSFER_FEED_POWER, feed, 1e-9, "the volley feeds");
+        assertEquals(1.0, feed, 1e-9, "the volley feeds, at full power for its last pollen");
     }
 
     /** Practice: the left trigger outtakes at once. Comp: not before it is held 1.5 s. */
