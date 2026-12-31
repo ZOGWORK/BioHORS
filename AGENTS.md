@@ -299,7 +299,7 @@ the wrong reason costs the team more than a plain stop does.
 - **Panels (2026-12-28):** ONLY the four classes in `panels/` are `@Configurable`: `Shooter`, `Shots`, `Switches`,
   `TurretHoodFlower` (at most 10 flat fields each, ordered by `@Sorter`; the team wants no long drop-downs, and
   `PanelsPagesTest` checks it). They mirror the real numbers, which stay in `V2Constants` and the rest; `PanelsPages.sync()`
-  copies both ways, in `BioHorsV2Robot`'s constructor and every loop. To expose a number, add a field and one line in
+  copies both ways, in `BioHorsV2Robot`'s constructor and every loop. Sloth runs the OpModes on a second copy of the team's classes, which Panels cannot see; `PanelsTwin` keeps the pages' two copies the same (2026-12-31: before it, nothing typed into Panels reached the robot). To expose a number, add a field and one line in
   `PanelsPages`; never put `@Configurable` anywhere else. `tuning/ShooterLiveTuning` ("🐝 Shooter Live Tuning") tunes one
   or both shooter motors by hand from the Shooter page (`docs/TUNING.md` 8e).
 - **Hardware names** (must match the Robot Controller config, and the fakes in every sim test):
