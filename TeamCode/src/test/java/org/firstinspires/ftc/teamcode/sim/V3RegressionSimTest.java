@@ -33,7 +33,7 @@ class V3RegressionSimTest {
     /** The wheel's true speed at the end of a Y volley from this spot, rpm. */
     private double volleyRpm(String opMode, boolean manual, double x, double y) {
         BioHorsV2Sim sim = new BioHorsV2Sim();
-        V2TeleOpSimTest.startAt(sim, x, y, 0.0);
+        V2TeleOpSimTest.startAt(sim, x, y, Math.atan2(-15.264 - y, -12.75 - x));   // facing the hive: Y needs it
         double[] firing = {Double.NaN};
         OpModeRunResult result = OpModeRunner.forTeamClass(opMode, sim.hardwareMap)
                 .teamPackages("org.firstinspires.ftc.teamcode.", SimClockLoader.PEDRO_PATHING)

@@ -14,9 +14,10 @@ import org.firstinspires.ftc.teamcode.utilities.EndgameAlerts;
  *   - the shooter fault latching, or the turret's servo let go (TurretGuard): one long LEFT-side rumble (unlike every other cue);
  *   - READY: a short one, at most once every V2TeleOp.READY_CUE_COOLDOWN_S;
  *   - four pollen aboard (FULL): a short one;
+ *   - Y with the robot facing away from the hive: four blips, and no shot;
  *   - the endgame starting: three blips; FINAL_WARNING_S before the end: one long one.
  * Lights: steady green only when READY with four aboard and no volley running (the team,
- * 2026-12-14); a volley that fired at speed blinks green twice, then purple; red on a fault; the
+ * 2026-12-14); an aimed volley that fired at speed goes green, purple, green...; red on a fault; the
  * park blink at the end (IndicatorLights decides between them).
  *
  * The shooter-fault cue runs where the loop reads the fault, before the feed; the others after the
@@ -29,7 +30,6 @@ final class DriverCues {
     private final Edge turretJam = new Edge(false);
     private final Edge ready = new Edge(false);
     private final Edge full = new Edge(false);
-    private final Edge firedAtSpeed = new Edge(false);
     private final ElapsedTime sinceReadyCue = new ElapsedTime();
     private boolean readyCued = false;
     private final EndgameAlerts alerts = new EndgameAlerts();
@@ -48,18 +48,24 @@ final class DriverCues {
         }
     }
 
+    /** Y was refused, or a volley stopped: the robot faces away from the hive. Four quick rumbles, unlike the rest. */
+    void facingAway() {
+        gamepad1.rumbleBlips(4);
+        gamepad2.rumbleBlips(4);
+    }
+
     /**
      * After the robot's update: the READY, FULL and endgame rumbles, the shot blink and the lights.
      *
      * @param ready         READY this loop
      * @param fullAboard    four pollen aboard (IntakeCurrentSensor)
-     * @param firedAtSpeedNow the running volley fired at speed (VolleySequence.firedAtSpeed)
+     * @param aimedVolley   a volley that fired at speed is firing, aimed at the hive
      * @param volleyRunning a Y volley is running
      * @param shooterFault  the shooter's encoder fault
      * @param poseOk        the pose is good enough for READY
      * @param matchTimeS    seconds since PLAY
      */
-    void update(boolean ready, boolean fullAboard, boolean firedAtSpeedNow, boolean volleyRunning,
+    void update(boolean ready, boolean fullAboard, boolean aimedVolley, boolean volleyRunning,
                 boolean shooterFault, boolean poseOk, double matchTimeS) {
         if (turretJam.rose(robot.turret.jammed())) {
             gamepad1.rumble(1.0, 0.0, 1000);
@@ -84,8 +90,8 @@ final class DriverCues {
             gamepad2.rumble(800);
         }
         // The light: steady green only when READY with four pollen aboard (the team, 2026-12-14),
-        // and a volley that fired at speed blinks green twice, then purple (it empties the hopper).
-        if (firedAtSpeed.rose(firedAtSpeedNow)) robot.lights.showShotBlink();
+        // and green and purple in turn while an aimed volley fires (the team, 2026-12-31).
+        robot.lights.setShotBlink(aimedVolley);
         boolean greenReady = ready && fullAboard && !volleyRunning;
         robot.lights.updateTeleop(greenReady, shooterFault, !poseOk, EndgameAlerts.remainingS(matchTimeS));
     }

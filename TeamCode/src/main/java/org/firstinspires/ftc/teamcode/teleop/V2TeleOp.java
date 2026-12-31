@@ -556,7 +556,21 @@ public class V2TeleOp extends LinearOpMode {
             if (findingShots()) robot.setHoodServo(cmds.hoodServoPos);
             else if (V2Constants.SHOT_TABLE_ENABLED) robot.setHoodDeg(ShotTable.hoodDegAt(shotDistanceIn));
             else robot.setHood(cmds.hoodPos);
-            if (yBtn.rose(gamepad1.y || gamepad2.y)) Scheduler.schedule(cmds.volleyToggle());
+            // Y shoots only toward the hive. While something is turning the shooter there (the turret, or the
+            // left trigger in MANUAL) the volley spins up and waits for it; else a Y facing away does nothing.
+            checkFacing(robot, cmds, f);
+            boolean turningToHive = !cmds.manual || ltHeld;
+            cmds.aimAllowsShot = !f.facingAway && (!(cmds.manual && ltHeld) || f.aimed || Double.isNaN(f.aimErrorDeg));
+            boolean yPressed = yBtn.rose(gamepad1.y || gamepad2.y);
+            boolean refused = yPressed && !volley.running() && f.facingAway && !turningToHive;
+            if (yPressed && !refused) Scheduler.schedule(cmds.volleyToggle());
+            // Still (or by now) facing away as the gate would open: no shot.
+            boolean stopped = volley.requestsGates() && f.facingAway;
+            if (stopped) cmds.volley.cancel();
+            if (refused || stopped) {
+                f.facingAwayAtS = sincePlay.seconds();
+                cues.facingAway();
+            }
 
             // ----- Shooter fault: no feeding into a flywheel whose speed nobody can read -----
             boolean shooterFault = robot.shooter.encoderFault();
@@ -655,7 +669,7 @@ public class V2TeleOp extends LinearOpMode {
 
             // ----- Cues (rumbles and lights) and the battery -----
             double matchS = sincePlay.seconds();
-            cues.update(ready, robot.intakeFull.isFull(), volley.firedAtSpeed(), volley.running(),
+            cues.update(ready, robot.intakeFull.isFull(), volley.firedAtSpeed() && f.aimed, volley.running(),
                     shooterFault, poseOk, matchS);
             battery.update(robot.batteryVolts(), dt);
             f.matchS = matchS;
@@ -674,5 +688,21 @@ public class V2TeleOp extends LinearOpMode {
             log.record(robot, cmds, f, sincePlay.seconds(), previousLoggingMs);
             previousLoggingMs = stageTimer.seconds() * 1000.0;
         }
+    }
+
+    /** Where the shooter points against the aim point: sets the frame's aimErrorDeg, facingAway and aimed. */
+    private static void checkFacing(BioHorsV2Robot robot, V2TeleOpCommands cmds, TeleopFrame f) {
+        f.aimErrorDeg = Double.NaN;
+        // A lost position (or one further out than any shot) cannot say where the hive is: Y then shoots.
+        if (f.poseOk && !f.searching && f.distanceIn <= ShotTable.FARTHEST_SHOT_IN) {
+            double[] target = FieldTargets.shotAimPoint(f.alliance, f.cell);
+            double toHiveDeg = TurretController.angleToTargetDeg(f.pose.x(), f.pose.y(), f.pose.heading(), target[0], target[1]);
+            f.aimErrorDeg = Math.toDegrees(AimController.wrap(Math.toRadians(toHiveDeg - robot.turret.estimatedAngleDeg())));
+        }
+        double off = Math.abs(f.aimErrorDeg);   // NaN compares false below
+        f.facingAway = V2Constants.Y_NEEDS_HIVE && off > V2Constants.Y_FACING_AWAY_DEG;
+        // In turret mode the bumpers' nudge is the driver's own correction, so it counts as aimed.
+        f.aimed = cmds.manual ? off <= V2Constants.Y_AIMED_DEG
+                : !Double.isNaN(f.aimErrorDeg) && f.reachable && Math.abs(f.aimErrorDeg + f.nudgeDeg + f.trimDeg) <= V2Constants.Y_AIMED_DEG;
     }
 }

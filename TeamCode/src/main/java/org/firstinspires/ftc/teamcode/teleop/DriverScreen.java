@@ -65,6 +65,10 @@ final class DriverScreen {
                     : f.poseOk ? "  auto-aim: turning to the cell"
                     : "  auto-aim off: bad pose (" + poseProblem(f.poseUsable) + "), aim by hand");
         }
+        if (f.matchS - f.facingAwayAtS < 3.0) {
+            telemetry.addLine("########  NO SHOT: facing away from the hive  ########");
+            telemetry.addLine("  hold left trigger to face it, then Y. Wrong? hold X at the reset spot");
+        }
         if (robot.turret.jammed()) {
             telemetry.addLine("########  TURRET JAMMED: its servo is OFF  ########");
             telemetry.addLine("  clear it, then hold X at the reset spot (or double-tap X) to try again");

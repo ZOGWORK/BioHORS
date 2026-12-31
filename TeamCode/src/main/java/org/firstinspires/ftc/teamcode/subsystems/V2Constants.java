@@ -319,9 +319,17 @@ public final class V2Constants {
     /** Each colour of the park blink, seconds: purple 1 s, yellow 1 s, and so on. SET BY HAND (the
      *  team, 2026-12-13). */
     public static double LIGHT_PARK_BLINK_STEP_S = 1.0;
-    /** Each colour of the shot blink, seconds: a teleop volley that fired at speed blinks green twice
-     *  (green, purple, green, purple) and then shows purple (the team, 2026-12-14). The step length
-     *  is PLACEHOLDER: the team asked for two blinks, not a speed; change it here. */
+    /** Teleop: Y does not shoot while the shooter faces away from the hive (the team, 2026-12-31). With the position
+     *  lost nobody can tell, so Y shoots. Live on Panels' Switches page. */
+    public static boolean Y_NEEDS_HIVE = true;
+    /** Facing away: further than this from the hive, degrees. SET BY HAND: the team asked for "in the general
+     *  direction, definitely shoot", so only a robot plainly turned away is stopped. */
+    public static double Y_FACING_AWAY_DEG = 60.0;
+    /** Aimed: within this, degrees, for the green and purple lights and for a Y with the auto-aim held. SET BY HAND: volleys
+     *  2.9 deg off went in 4 of 4 on the robot (2026-12-31). */
+    public static double Y_AIMED_DEG = 3.0;
+    /** Each colour of the shot blink, seconds: an aimed teleop volley that fired at speed goes green, purple, green...
+     *  for as long as it fires (the team, 2026-12-31; two blinks from 2026-12-14). The step length is PLACEHOLDER. */
     public static double LIGHT_SHOT_BLINK_STEP_S = 0.15;
     // Five colours (the team): purple, green, blue, red (2026-12-12), and yellow only in the park
     // blink (2026-12-13). No white. Brightness cannot be set: the PWM signal picks the colour only.

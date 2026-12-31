@@ -14,8 +14,8 @@ import java.util.function.Supplier;
  *   BLUE steady .... LIGHT_RESET_HOLD_S after an X reset ({@link #showResetBlue()}); wins over red
  *   RED ............ something is badly wrong: a shooter fault, a jammed turret or an invalid pose ({@link #setFault},
  *                    or updateTeleop's flags)
- *   GREEN x2 ....... a teleop volley that fired at speed: green, purple, green, purple,
- *                    LIGHT_SHOT_BLINK_STEP_S each ({@link #showShotBlink()}), then the rest of this list
+ *   GREEN / PURPLE . an aimed teleop volley that fired at speed, for as long as it fires,
+ *                    LIGHT_SHOT_BLINK_STEP_S each ({@link #setShotBlink})
  *   GREEN .......... ready to shoot, and nothing else (the caller decides: teleop's READY with
  *                    four pollen aboard, the auto's volley ready or firing)
  *   PURPLE ......... otherwise, also at the start (INIT with the pre-match check passing)
@@ -50,10 +50,10 @@ public class IndicatorLights {
         resetTimer.reset();
     }
 
-    /** A teleop volley just fired at speed: blink green twice (restarts the blink if already blinking). */
-    public void showShotBlink() {
-        shotBlinking = true;
-        shotTimer.reset();
+    /** True while an aimed teleop volley fires: green and purple in turn, from green. */
+    public void setShotBlink(boolean on) {
+        if (on && !shotBlinking) shotTimer.reset();
+        shotBlinking = on;
     }
 
     /** True while the reset blue is held. The light only: the turret keeps its own reset hold. */
@@ -106,11 +106,8 @@ public class IndicatorLights {
         }
         if (shotBlinking) {
             long step = (long) Math.floor(shotTimer.seconds() / Math.max(1e-3, V2Constants.LIGHT_SHOT_BLINK_STEP_S));
-            if (step < 4) {               // two blinks: green, purple, green, purple
-                show(step % 2 == 0 ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
-                return;
-            }
-            shotBlinking = false;
+            show(step % 2 == 0 ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
+            return;
         }
         show(ready ? V2Constants.LIGHT_GREEN : V2Constants.LIGHT_PURPLE);
     }

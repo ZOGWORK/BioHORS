@@ -60,6 +60,9 @@ final class V2TeleOpCommands {
     /** This loop's shooter encoder fault, read before the robot's update (the volley's ready reads it). */
     boolean shooterFault = false;
 
+    /** This loop: nothing about the aim makes a volley wait (V2TeleOp). */
+    boolean aimAllowsShot = true;
+
     final VolleySequence volleySequence = new VolleySequence();
     /** The Y volley. Scheduled while, and only while, the sequence is running (it finishes when the
      *  sequence is back to IDLE, in the same Scheduler.execute() that updated it). */
@@ -79,7 +82,7 @@ final class V2TeleOpCommands {
         this.fullRpm = robot.shooter.getTargetRpm();
         this.startRpm = fullRpm;
         this.volley = V2Commands.teleopVolley(volleySequence,
-                () -> !shooterFault && robot.shooter.isAtTarget());
+                () -> !shooterFault && aimAllowsShot && robot.shooter.isAtTarget());
         this.turretResetHold = Commands.waitUntil(() -> !turretResetHolding()).requiring(robot.turret);
     }
 
