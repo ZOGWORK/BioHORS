@@ -239,11 +239,11 @@ public final class BioHorsV2Sim implements MatchRobot {
 
     /**
      * How the real turret is built: a rising PHYSICAL servo position (what the servo does with no
-     * direction setting) turns the turret CLOCKWISE seen from above. MEASURED (the team,
-     * 2026-12-03: with the old goBILDA servos FORWARD, Turret Mesh's dpad left turned the turret right). The
-     * robot code is not told this; it is why V2Constants reverses the turret servo.
+     * direction setting) turns the turret COUNTER-CLOCKWISE seen from above, with the Axon (the team,
+     * 2026-12-31: with it REVERSED, as the old goBILDA servos needed, the turret went to the opposite side).
+     * The robot code is not told this; it is why V2Constants does not reverse the turret servo.
      */
-    static final boolean TURRET_RAW_RISE_TURNS_CW = true;
+    static final boolean TURRET_RAW_RISE_TURNS_CW = false;
 
     /** The physical servo position the gears were meshed at: where Turret Mesh's INIT holds the
      *  servo with the shooter forward, given the code's direction setting. */
