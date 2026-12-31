@@ -41,9 +41,12 @@ public class VolleySequence {
      *  first, so the later pollen of a rapid-fire 4 leave as fast as the first: each shot takes
      *  speed out of the flywheel and it has not all come back by the 4th. SET BY HAND (the team,
      *  2026-12-12: "it'll do 3 of them, but the last ball needs a little bit more power", it hits
-     *  the bottom of the rim). SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: "my new perfect"; 3115 rpm / 70 was too jittery, 3140 / 60 the previous best): +195 rpm by the 4th. Raised to 68 (the team, 2026-12-13, in Panels: "more compensation for the last few balls"): +204 by the 4th. 0 turns it off. Steps, not a ramp: a target change resets the shooter's integral
+     *  the bottom of the rim). SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: "my new perfect"; 3115 rpm / 70 was too jittery, 3140 / 60 the previous best): +195 rpm by the 4th. Raised to 68 (the team, 2026-12-13, in Panels: "more compensation for the last few balls"): +204 by the 4th. 0 turns it off.
+     *  OFF in teleop since 2026-12-31: with two motors the wheel is back at speed by the third pollen, and the
+     *  logs show each later one leaving about 200 rpm faster than the first, which is this boost. The autos
+     *  keep it (V2Constants.AUTO_BOOST_RPM_PER_SHOT). Steps, not a ramp: a target change resets the shooter's integral
      *  and derivative, so it changes once a pollen, not every loop. */
-    public static double BOOST_RPM_PER_SHOT = 68.0;
+    public static double BOOST_RPM_PER_SHOT = 0.0;
     /** One pollen every this many seconds in the window: the auto's cadence (ScoreCommand
      *  FEED_S_PER_PIECE). SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these). */
     public static double BOOST_SHOT_SPACING_S = 0.4;
@@ -113,13 +116,17 @@ public class VolleySequence {
         return boostRpmAt(timer.seconds());
     }
 
-    /** The boost this many seconds into a fire window: one BOOST_RPM_PER_SHOT step a pollen after the
-     *  first, up to BOOST_MAX_RPM. The autos' volleys use it too (the team, 2026-12-13: the auto's
-     *  last pollen fell short with no boost). */
+    /** The teleop's boost this many seconds into a fire window: one BOOST_RPM_PER_SHOT step a pollen after
+     *  the first, up to BOOST_MAX_RPM. */
     public static double boostRpmAt(double fireSeconds) {
+        return boostRpmAt(fireSeconds, BOOST_RPM_PER_SHOT);
+    }
+
+    /** The same with another step a pollen: the autos' volleys (V2Constants.AUTO_BOOST_RPM_PER_SHOT). */
+    public static double boostRpmAt(double fireSeconds, double rpmPerShot) {
         if (!(BOOST_SHOT_SPACING_S > 0) || !(fireSeconds >= 0)) return 0.0;
         double shotsBefore = Math.floor(fireSeconds / BOOST_SHOT_SPACING_S + 1e-6);
-        return Math.max(0.0, Math.min(BOOST_MAX_RPM, BOOST_RPM_PER_SHOT * shotsBefore));
+        return Math.max(0.0, Math.min(BOOST_MAX_RPM, rpmPerShot * shotsBefore));
     }
 
     /** The volley's own gate request, ORed with the driver's B request. */

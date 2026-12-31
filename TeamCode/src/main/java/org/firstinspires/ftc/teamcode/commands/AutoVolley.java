@@ -140,7 +140,7 @@ public final class AutoVolley implements Command {
         }
         // The outputs, as the autos' mechanisms() in a shooting state.
         robot.shooter.setTargetRpm(V2Constants.AUTO_SHOOTER_RPM
-                + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(timer.seconds()) : 0.0));
+                + (firing && V2Constants.AUTO_VOLLEY_BOOST ? VolleySequence.boostRpmAt(timer.seconds(), V2Constants.AUTO_BOOST_RPM_PER_SHOT) : 0.0));
         if (firing) {
             robot.intake.setPower(V2Constants.INTAKE_FEED_POWER);
             robot.transfer.feed();
