@@ -505,7 +505,7 @@ class V2TeleOpSimTest {
         startAt(sim, -40.0, -40.0, 0.0);
         List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3310 -> 4560
+            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3160 -> 4410
             g1.y = tick >= 60 && tick < 63;
         }, null);
         int open = 0;
@@ -620,10 +620,10 @@ class V2TeleOpSimTest {
     }
 
     // Written out here on purpose, not read from the code: V2's idle (500 rpm, SET BY HAND: the team, 2026-12-12) and the pollen
-    // shooter's full target (the shot table's close row, 3180 rpm, times 1.04: SET BY HAND, the team, 2026-12-31). A pollen against the gate is modelled as half the
+    // shooter's full target (the shot table's close row, 3180 rpm, times 0.994: SET BY HAND, the team, 2026-12-31). A pollen against the gate is modelled as half the
     // transfer's torque (a clear value: what a real one does is not measured).
     static final double IDLE_RPM = 500.0;
-    static final double FULL_RPM = 3310.0;
+    static final double FULL_RPM = 3160.0;
     static final double POLLEN_AGAINST_GATE = 0.5;
 
     @Test
@@ -1099,7 +1099,7 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_DIR, dir.toString());
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
         sim.setTransferLoad(POLLEN_AGAINST_GATE);   // pollen aboard: the shooter goes to full speed
-        final double TABLE_RPM = 3310.0;   // 3180 x 1.04, ShotTable's speed for this spot's 41 in, written out
+        final double TABLE_RPM = 3160.0;   // 3180 x 0.994, ShotTable's speed for this spot's 41 in, written out
         int ticks = 300;
         List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> {
             // No PLAY check: the driver's intake, held for 1 s, finds the pollen.
