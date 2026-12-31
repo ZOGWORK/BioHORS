@@ -60,7 +60,7 @@ import java.util.List;
  *   A ..................... flower bar DOWN (collect from a flower) / STOWED. While it is down the
  *                           drive is capped at MainHorsTeleOp.BAR_DOWN_SPEED_CAP.
  *   Right trigger ......... intake in (the transfer runs at TRANSFER_INTAKE_POWER meanwhile)
- *   Left trigger (hold) ... outtake, once held OUTTAKE_DELAY_S (2 s; at once in the V3
+ *   Left trigger (hold) ... outtake, once held OUTTAKE_DELAY_S (1.5 s; at once in the V3
  *                           Testing TeleOp): intake and transfer both
  *                           run out until it is let go. In MANUAL: V1's chassis
  *                           auto-aim instead (the robot turns to face our hive's cell, the driver
@@ -169,9 +169,9 @@ public class V2TeleOp extends LinearOpMode {
      *  short enough that the hold-X reset (MainHorsTeleOp.RESET_HOLD_S) is never mistaken for it. */
     public static double DOUBLE_TAP_S = 0.4;
     /** Gamepad1's left trigger outtakes only once it has been held this long, seconds (so a brush of
-     *  the trigger does not throw pollen out). SET BY HAND (the team, 2026-12-20). The V3 Testing TeleOp has no
+     *  the trigger does not throw pollen out). SET BY HAND (the team, 2026-12-31; 2.0 from 2026-12-20). The V3 Testing TeleOp has no
      *  delay (the team, 2026-12-29). */
-    public static double OUTTAKE_DELAY_S = 2.0;
+    public static double OUTTAKE_DELAY_S = 1.5;
     /** How often the Driver Station screen is rebuilt, seconds. PLACEHOLDER: the Driver Station shows
      *  a new screen every 250 ms (the SDK's default transmission interval), so 0.1 s loses nothing a
      *  driver can see; building it every loop only cost loop time. */

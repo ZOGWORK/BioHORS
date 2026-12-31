@@ -1308,20 +1308,20 @@ class V2TeleOpSimTest {
     }
 
     @Test
-    void theLeftTriggerOuttakesOnlyOnceHeldTwoSeconds() {
+    void theLeftTriggerOuttakesOnlyOnceHeldASecondAndAHalf() {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         startAt(sim, -40.0, -40.0, 0.0);
-        // Held 1.5 s from tick 20 (too short), then held 3 s from tick 120.
+        // Held 1.2 s from tick 20 (too short), then held 3 s from tick 120.
         List<Sample> s = run(sim, 300, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.left_trigger = (tick >= 20 && tick < 95) || (tick >= 120 && tick < 270) ? 1f : 0f;
+            g1.left_trigger = (tick >= 20 && tick < 80) || (tick >= 120 && tick < 270) ? 1f : 0f;
         }, null);
-        // OUTTAKE_DELAY_S, SET BY HAND (the team, 2026-12-20): 2 s = 100 loops, written out.
-        for (int i = 0; i < 218; i++) {
-            assertTrue(s.get(i).intakePower() >= 0.0, "no outtake before 2 s of holding, tick " + i);
+        // OUTTAKE_DELAY_S, SET BY HAND (the team, 2026-12-31): 1.5 s = 75 loops, written out.
+        for (int i = 0; i < 193; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "no outtake before 1.5 s of holding, tick " + i);
         }
-        for (int i = 222; i < 270; i++) {
-            assertTrue(s.get(i).intakePower() < 0.0 && s.get(i).transferPower() < 0.0, "outtaking after 2 s, tick " + i);
+        for (int i = 197; i < 270; i++) {
+            assertTrue(s.get(i).intakePower() < 0.0 && s.get(i).transferPower() < 0.0, "outtaking after 1.5 s, tick " + i);
         }
         for (int i = 273; i < 300; i++) {
             assertTrue(s.get(i).intakePower() >= 0.0, "it stops when let go, tick " + i);
@@ -1395,11 +1395,11 @@ class V2TeleOpSimTest {
         assertEquals(V2Constants.TURRET_CENTRE_POS, s.get(239).turretServo(), 1e-9, "MANUAL: turret locked");
         // Back in turret mode: the left trigger outtakes, the chassis is not turned by it, the turret tracks.
         double heading = s.get(360).headingRad;   // after the hand turn's coast has died away
-        // The trigger went down at 300; it outtakes once held OUTTAKE_DELAY_S (2 s = 100 loops).
-        for (int i = 305; i < 396; i++) {
-            assertTrue(s.get(i).intakePower() >= 0.0, "not yet: the outtake waits 2 s, tick " + i);
+        // The trigger went down at 300; it outtakes once held OUTTAKE_DELAY_S (1.5 s = 75 loops).
+        for (int i = 305; i < 371; i++) {
+            assertTrue(s.get(i).intakePower() >= 0.0, "not yet: the outtake waits 1.5 s, tick " + i);
         }
-        for (int i = 405; i < 450; i++) {
+        for (int i = 380; i < 450; i++) {
             assertTrue(s.get(i).intakePower() < 0.0, "out of MANUAL the left trigger outtakes again, tick " + i);
         }
         assertEquals(heading, s.get(449).headingRad, Math.toRadians(1.0), "no chassis aim out of MANUAL");

@@ -147,7 +147,7 @@ class CompAndTestingTeleOpSimTest {
         assertEquals(V2Constants.TRANSFER_FEED_POWER, feed, 1e-9, "the volley feeds");
     }
 
-    /** Practice: the left trigger outtakes at once. Comp: not before it is held 2 s. */
+    /** Practice: the left trigger outtakes at once. Comp: not before it is held 1.5 s. */
     @Test
     void onlyTheTestingTeleOpOuttakesAtOnce() throws IOException {
         for (String opMode : new String[] {COMP, TESTING}) {
@@ -156,11 +156,11 @@ class CompAndTestingTeleOpSimTest {
             List<Tick> s = run("practice-outtake", opMode, sim, 200,
                     (p, t, g1, g2) -> g1.left_trigger = p == OpModePhase.ACTIVE && t >= 20 && t < 170 ? 1f : 0f, t -> { });
             for (int i = 0; i < 18; i++) assertTrue(s.get(i).intake >= 0.0, opMode + ": not pulled yet, tick " + i);
-            for (int i = 22; i < 116; i++) {
+            for (int i = 22; i < 91; i++) {
                 assertEquals(testing, s.get(i).intake < 0.0 && s.get(i).transfer < 0.0, opMode + ": outtaking, tick " + i);
             }
-            for (int i = 124; i < 168; i++) {
-                assertTrue(s.get(i).intake < 0.0 && s.get(i).transfer < 0.0, opMode + ": held over 2 s, tick " + i);
+            for (int i = 99; i < 168; i++) {
+                assertTrue(s.get(i).intake < 0.0 && s.get(i).transfer < 0.0, opMode + ": held over 1.5 s, tick " + i);
             }
             for (int i = 173; i < 200; i++) assertTrue(s.get(i).intake >= 0.0, opMode + ": let go, tick " + i);
         }
