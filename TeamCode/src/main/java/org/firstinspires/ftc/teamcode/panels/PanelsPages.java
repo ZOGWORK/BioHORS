@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.panels;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
@@ -50,6 +51,12 @@ public final class PanelsPages {
     }
 
     private static final List<Link> LINKS = new ArrayList<>();
+    /** The copy of the pages Panels itself edits: its own library's loader finds them. Only on the robot
+     *  (Android calls its VM Dalvik): the sims load a new copy of the team's classes for every run, and
+     *  would hand one run's numbers to the next. */
+    private static final PanelsTwin TWIN = "Dalvik".equals(System.getProperty("java.vm.name"))
+            ? new PanelsTwin(Configurable.class.getClassLoader(), Shooter.class, Shots.class, Switches.class, TurretHoodFlower.class)
+            : new PanelsTwin(null);
 
     private static void number(String codeName, DoubleSupplier page, DoubleConsumer setPage, DoubleSupplier robot, DoubleConsumer setRobot) {
         LINKS.add(new Link(codeName, page, setPage, robot, setRobot));
@@ -141,6 +148,7 @@ public final class PanelsPages {
 
     /** Typed into Panels: to the robot. Changed by the code: to the page. Both at once: Panels wins. */
     public static synchronized void sync() {
+        TWIN.read();
         for (Link l : LINKS) {
             double page = l.page.getAsDouble();
             if (page != l.last) {
@@ -154,6 +162,7 @@ public final class PanelsPages {
                 }
             }
         }
+        TWIN.write();
     }
 
     /** What differs from the code this app was built from, one line each: what to save, as all of it is

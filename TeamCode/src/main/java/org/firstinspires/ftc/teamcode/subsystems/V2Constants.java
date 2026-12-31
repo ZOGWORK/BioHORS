@@ -396,10 +396,11 @@ public final class V2Constants {
     // ===== Transfer =====
     /** Transfer power while firing (feeds the shooter), [0, 1]; also, negated, the outtake. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);
      *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21); full power SET BY HAND (the team, 2026-12-29: two shooter
-     *  motors now, so rapid fire). */
-    public static double TRANSFER_FEED_POWER = 1.0;
+     *  motors now, so rapid fire); 0.95 SET BY HAND (the team, 2026-12-31: at full power the balls ran together and pulled
+     *  the wheel from 3230 to 2655 rpm in one volley). */
+    public static double TRANSFER_FEED_POWER = 0.95;
     /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-21: 0.9; 1.0 from 2026-12-13, tuned on the robot in Panels). Intaking stays at IntakeController.INTAKE_POWER. */
-    public static double INTAKE_FEED_POWER = 0.9;
+    public static double INTAKE_FEED_POWER = 0.95;   // SET BY HAND (the team, 2026-12-31), 0.9 before
     /** Transfer power while intaking but not firing, [0, 1]: pulls pollen up the stages so four
      *  stack against the closed gate. PLACEHOLDER: lower it if the pollen jam against the gate. */
     public static double TRANSFER_INTAKE_POWER = 1.0;
