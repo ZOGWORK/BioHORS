@@ -398,12 +398,13 @@ public final class V2Constants {
      *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21); full power SET BY HAND (the team, 2026-12-29: two shooter
      *  motors now, so rapid fire); 0.95 SET BY HAND (the team, 2026-12-31: at full power the balls ran together and pulled
      *  the wheel from 3230 to 2655 rpm in one volley); 0.65 SET BY HAND (the team, later on 2026-12-31, in Panels, with
-     *  VolleySequence.FIRE_WINDOW_S 2.6): the middle balls missed at 0.95 and 0.8, leaving before the wheel was back. */
-    public static double TRANSFER_FEED_POWER = 0.65;
+     *  VolleySequence.FIRE_WINDOW_S 2.6): the middle balls missed at 0.95 and 0.8, leaving before the wheel was back; 0.8 again SET BY HAND
+     *  (the team, that evening: 0.65 was too slow), with the steadier wheel of kP 0.003. */
+    public static double TRANSFER_FEED_POWER = 0.8;
     /** Intake power while firing (a volley), [0, 1]. SET BY HAND (the team, 2026-12-21: 0.9; 1.0 from 2026-12-13, tuned on the robot in Panels). Intaking stays at IntakeController.INTAKE_POWER. */
-    public static double INTAKE_FEED_POWER = 0.65;   // SET BY HAND (the team, 2026-12-31, in Panels), with the transfer
+    public static double INTAKE_FEED_POWER = 0.8;   // SET BY HAND (the team, 2026-12-31, in Panels), with the transfer
     /** Intake and transfer power while an auto's volley fires, [0, 1]. SET BY HAND (the team, 2026-12-31): the 0.95 teleop
-     *  had before 0.65. The autos keep it because their gate is open only ScoreCommand's 1.8 s for 4, set for a fast feed. */
+     *  had before the slower feeds. The autos keep it because their gate is open only ScoreCommand's 1.8 s for 4, set for a fast feed. */
     public static double AUTO_FEED_POWER = 0.95;
     /** Transfer power, negated, while outtaking, [0, 1]. SET BY HAND (the team, 2026-12-31): what it was before the slower feed. */
     public static double TRANSFER_OUTTAKE_POWER = 0.95;

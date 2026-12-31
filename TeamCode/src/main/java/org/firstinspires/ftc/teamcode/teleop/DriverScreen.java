@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
+import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.robot.BioHorsV2Robot;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeCurrentSensor;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
@@ -69,6 +70,11 @@ final class DriverScreen {
             telemetry.addLine("  clear it, then hold X at the reset spot (or double-tap X) to try again");
         }
         telemetry.addData("Shot", shotLine(f));
+        if (!Double.isNaN(f.regressionRpm)) {   // V3 Testing: always shown, as the wheel idles until Y
+            boolean known = f.poseOk && f.distanceIn <= ShotTable.FARTHEST_SHOT_IN;
+            telemetry.addData("Regression", known ? String.format(Locale.ROOT, "%.0f in -> %.0f rpm", f.distanceIn, f.regressionRpm)
+                    : String.format(Locale.ROOT, "POSITION LOST, %.0f rpm: hold X at the reset spot", f.regressionRpm));
+        }
 
         Boolean aboard = robot.pollenAboard.loaded();
         telemetry.addData("Pollen", "%s%s", robot.intakeFull.isFull() ? "FULL (4)"

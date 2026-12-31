@@ -51,6 +51,8 @@ final class V2TeleOpCommands {
     double nudgeDeg = 0.0;
     /** The hood's position (dpad up raises it; an X tap puts it back to the auto's). */
     double hoodPos = V2Constants.HOOD_AUTO_POS;   // the auto's shot angle, the lowest
+    /** V3 Testing TeleOp: the speed follows the distance for a hood that does not move (ShotTable.FIXED_HOOD_RPM). */
+    boolean fixedHoodTable = false;
     /** RegressionTeleOp: the hood servo's position, set by the bumpers. */
     double hoodServoPos = V2Constants.HOOD_POS_AT_25;
     /** RegressionTeleOp: the points saved so far, oldest first. */
@@ -111,7 +113,8 @@ final class V2TeleOpCommands {
      *  trim, or fullRpm with the table off. */
     double fullRpmAt(double distanceIn) {
         // Read every loop, so a new target typed into Panels applies at once, with the driver's trim kept.
-        double base = V2Constants.SHOT_TABLE_ENABLED ? ShotTable.rpmAt(distanceIn) : MechanismConstants.V2_SHOOTER.targetRpm;
+        double base = V2Constants.SHOT_TABLE_ENABLED ? (fixedHoodTable ? ShotTable.fixedHoodRpmAt(distanceIn) : ShotTable.rpmAt(distanceIn))
+                : MechanismConstants.V2_SHOOTER.targetRpm;
         return Math.max(0.0, base + fullRpm - startRpm);
     }
 

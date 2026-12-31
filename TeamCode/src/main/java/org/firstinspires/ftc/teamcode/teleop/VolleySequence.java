@@ -34,9 +34,9 @@ public class VolleySequence {
     /** How long the gates are requested once the shooters are at speed, seconds. SET BY HAND (the
      *  team, 2026-12-12: "rapid fire 4"): 1.8 s, the auto's time for a volley of 4 (ScoreCommand:
      *  4 x FEED_S_PER_PIECE 0.4 + FEED_EXTRA_S 0.2, PLACEHOLDER cadence); was 1.0 (MAINHORS26's whole
-     *  sequence was 1050 ms, from a flywheel that was already spinning). 2.6 SET BY HAND (the team, 2026-12-31, in Panels):
-     *  time for 4 at V2Constants' slower 0.65 feed. The autos have their own time (AutoVolley). */
-    public static double FIRE_WINDOW_S = 2.6;
+     *  sequence was 1050 ms, from a flywheel that was already spinning). 2.2 SET BY HAND (the team, 2026-12-31): time
+     *  for 4 at V2Constants' 0.8 feed (2.6 at 0.65). The autos have their own time (AutoVolley). */
+    public static double FIRE_WINDOW_S = 2.2;
 
     /** During the fire window the shooter's target steps up this many rpm for each pollen after the
      *  first, so the later pollen of a rapid-fire 4 leave as fast as the first: each shot takes

@@ -465,16 +465,16 @@ class V2TeleOpSimTest {
         assertTrue(firstOpen > 0, "the volley opened the gate");
         // The shooter must spin up first: not the loop after Y.
         assertTrue(firstOpen >= 10 + 5, "the gate waits for the shooter to spin up, opened at tick " + firstOpen);
-        // FIRE_WINDOW_S is 2.6 s (time for 4 pollen at the 0.65 feed) = 130 loops at 0.02 s, written
+        // FIRE_WINDOW_S is 2.2 s (time for 4 pollen at the 0.8 feed) = 110 loops at 0.02 s, written
         // out here on purpose.
         int openLoops = lastOpen - firstOpen + 1;
-        assertTrue(openLoops >= 129 && openLoops <= 131, "open for the 2.6 s window: " + openLoops + " loops");
+        assertTrue(openLoops >= 109 && openLoops <= 111, "open for the 2.2 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
-            // The volley feeds the intake and the transfer at 0.65 (the team, 2026-12-31),
+            // The volley feeds the intake and the transfer at 0.8 (the team, 2026-12-31),
             // written out here on purpose.
-            assertEquals(0.65, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.65 in the volley, tick " + i);
-            assertEquals(0.65, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.65 in the volley, tick " + i);
+            assertEquals(0.8, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.8 in the volley, tick " + i);
+            assertEquals(0.8, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.8 in the volley, tick " + i);
         }
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
@@ -505,7 +505,7 @@ class V2TeleOpSimTest {
         startAt(sim, -40.0, -40.0, 0.0);
         List<Sample> s = run(sim, 450, (phase, tick, g1, g2) -> {
             if (phase != OpModePhase.ACTIVE) return;
-            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3130 -> 4380
+            g1.dpad_right = tick < 50 && tick % 2 == 0;        // 25 trims of +50: 3080 -> 4330
             g1.y = tick >= 60 && tick < 63;
         }, null);
         int open = 0;
@@ -620,10 +620,10 @@ class V2TeleOpSimTest {
     }
 
     // Written out here on purpose, not read from the code: V2's idle (500 rpm, SET BY HAND: the team, 2026-12-12) and the pollen
-    // shooter's full target (the shot table's close row, 3180 rpm, times 0.985: SET BY HAND, the team, 2026-12-31). A pollen against the gate is modelled as half the
+    // shooter's full target (the shot table's close row, 3180 rpm, times 0.968: SET BY HAND, the team, 2026-12-31). A pollen against the gate is modelled as half the
     // transfer's torque (a clear value: what a real one does is not measured).
     static final double IDLE_RPM = 500.0;
-    static final double FULL_RPM = 3130.0;
+    static final double FULL_RPM = 3080.0;
     static final double POLLEN_AGAINST_GATE = 0.5;
 
     @Test
@@ -1099,7 +1099,7 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_DIR, dir.toString());
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
         sim.setTransferLoad(POLLEN_AGAINST_GATE);   // pollen aboard: the shooter goes to full speed
-        final double TABLE_RPM = 3140.0;   // 3183 x 0.985 = 3135.3, to the nearest 10: ShotTable's speed for this spot's 41.2 in, written out
+        final double TABLE_RPM = 3080.0;   // 3183 x 0.968 = 3081.1, to the nearest 10: ShotTable's speed for this spot's 41.2 in, written out
         int ticks = 300;
         List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> {
             // No PLAY check: the driver's intake, held for 1 s, finds the pollen.

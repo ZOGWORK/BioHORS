@@ -1,0 +1,13 @@
+# Real volleys: distance from the robot's log, wheel speed just before each ball (mean of the first six dips),
+# made / went long / fired as the driver called them. 2026-12-31, two motors, hood servo at 0. Add rows as you shoot;
+# RobotVolleysTest checks that aim/ShotTable still agrees with them.
+run,at_s,distance_in,wheel_rpm,made,long,balls
+165319,181,52,3268,4,0,4
+165319,202,53,3267,2,2,4
+165319,231,54,3284,3,1,4
+165319,245,53,3275,4,0,4
+165319,290,53,3222,3,1,4
+165319,308,49,3201,3,0,3
+165319,339,56,3208,4,0,4
+165319,356,55,3200,4,0,4
+165319,1033,55,3221,3,1,4
