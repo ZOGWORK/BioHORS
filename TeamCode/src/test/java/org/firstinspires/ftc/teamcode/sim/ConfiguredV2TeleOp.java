@@ -48,6 +48,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String GATE_ON_B = "sim.v2.gateToggleOnB";
     /** {V2Constants.TURRET_SENSE_FORWARD_VOLTS, TURRET_SENSE_DEG_PER_VOLT} for this run (not calibrated yet). */
     static final String TURRET_SENSE = "sim.v2.turretSense";
+    /** True: the hood as designed (DesignedHood), not the robot's own fixed one. */
+    static final String DESIGNED_HOOD = "sim.v2.designedHood";
     /** The match log's folder and file (RlogTelemetry); with them set, the teleop logs there, live server off. */
     static final String LOG_DIR = "sim.v2.logDir";
     static final String LOG_FILE = "sim.v2.logFile";
@@ -111,6 +113,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         double savedBoost = VolleySequence.BOOST_RPM_PER_SHOT;
         boolean savedGateOnB = V2Constants.GATE_TOGGLE_ON_B;
         double savedVolts = V2Constants.TURRET_SENSE_FORWARD_VOLTS, savedPerVolt = V2Constants.TURRET_SENSE_DEG_PER_VOLT;
+        Runnable robotsHood = Boolean.TRUE.equals(blackboard.get(DESIGNED_HOOD)) ? DesignedHood.set() : () -> { };
         boolean savedHive = V2Constants.HIVE_CAMERA_ENABLED;
         double savedBarDown = V2Constants.FLOWER_BAR_DOWN;
         blackboard.put(SET_BAR_DOWN, (java.util.function.DoubleConsumer) v -> V2Constants.FLOWER_BAR_DOWN = v);
@@ -147,6 +150,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             V2Constants.FLOWER_BAR_DOWN = savedBarDown;
             V2Constants.TURRET_SENSE_FORWARD_VOLTS = savedVolts;
             V2Constants.TURRET_SENSE_DEG_PER_VOLT = savedPerVolt;
+            robotsHood.run();
             V2Constants.HIVE_CAMERA_ENABLED = savedHive;
             V2Constants.HOOD_ENABLED = savedHood;
             V2Constants.SHOT_TABLE_ENABLED = savedTable;

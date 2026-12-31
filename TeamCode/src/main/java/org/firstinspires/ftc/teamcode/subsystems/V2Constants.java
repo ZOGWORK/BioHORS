@@ -121,10 +121,12 @@ public final class V2Constants {
     // and acceleration here is a PLACEHOLDER: lower the acceleration if a move still slams, raise it if slow.
     /** False: every servo move is sent whole, as before. Live in Panels (Switches). */
     public static boolean SERVO_PROFILES_ENABLED = true;
-    /** The turret's limits, on everything its servo is sent: deg/s and deg/s^2. Lowered from 240 and 1500 (the
-     *  team, 2026-12-30: an Axon broke, "make the servo smooth"). A 90 deg turn takes about 0.86 s. PLACEHOLDER. */
-    public static double TURRET_MAX_SPEED_DEG_PER_S = 180.0;
-    public static double TURRET_MAX_ACCEL_DEG_PER_S2 = 500.0;
+    /** The turret's limits, on everything its servo is sent: deg/s and deg/s^2. 180 and 500 (2026-12-30, after
+     *  an Axon broke) were too slow for how fast the team turns: more than 10 deg behind for 36 % of the run of
+     *  2026-12-31 15:34 (its log), against 19 % at these numbers, replayed. TURRET_QUIET_DEG, not these, is what
+     *  keeps a still robot's turret still. A 90 deg turn takes about 0.5 s. PLACEHOLDER. */
+    public static double TURRET_MAX_SPEED_DEG_PER_S = 300.0;
+    public static double TURRET_MAX_ACCEL_DEG_PER_S2 = 1500.0;
     /** Once on the aim, the turret servo is sent nothing until the aim has moved this far, degrees (0.3 deg
      *  is about a third of an inch at 60 in). PLACEHOLDER: raise it if a still robot's turret still twitches. */
     public static double TURRET_QUIET_DEG = 0.3;
@@ -245,13 +247,14 @@ public final class V2Constants {
      *  in the exported pose. */
     public static final double HOOD_STEEP_DEG = 15.0, HOOD_FLAT_DEG = 25.0;
     /** The hood servo's position for the farthest shot (25 deg): the hood's lowest, and where it goes at INIT.
-     *  SET BY HAND (the team, 2026-12-29: at 0.2 the hood was still pressed down; 0.5 to try). NEEDS
-     *  CHECKING on the robot. */
-    public static double HOOD_POS_AT_25 = 0.5;
-    /** Its position for the closest shot (15 deg). NEEDS MEASUREMENT: worked out from the gears, 1:1 (54 T
-     *  on 54 T, MEASURED FROM CAD) on a 300 deg servo (SPEC), so 10 deg of hood is 10 / 300 = 0.0333.
-     *  BELOW HOOD_POS_AT_25: above 0.2 a higher number seemed to push the hood down (the team, 2026-12-29). NEEDS CHECKING at 0.5. */
-    public static double HOOD_POS_AT_15 = HOOD_POS_AT_25 - 10.0 / 300.0;
+     *  SET BY HAND (the team, on the robot since 2026-12-30: they typed -1, which the SDK sends as 0). It was
+     *  0.5 on 2026-12-29. 0 is the servo's end: re-mesh the gear before asking for less. */
+    public static double HOOD_POS_AT_25 = 0.0;
+    /** Its position for the closest shot (15 deg). SET BY HAND, the same as HOOD_POS_AT_25: the hood stays put
+     *  at every distance, as on the robot since 2026-12-30. To move it with the distance again, re-mesh the gear
+     *  (Hood Sweep) at a HOOD_POS_AT_25 with room below it: 10 deg of hood is about 0.0333 LESS (worked out from
+     *  the gears, 1:1, on a 300 deg servo; NEEDS MEASUREMENT). */
+    public static double HOOD_POS_AT_15 = 0.0;
     /** The autos' hood angle while SHOT_TABLE_ENABLED, degrees back from vertical. SET FROM SIM
      *  (ShotTableTest): scores at AUTO_SHOOTER_RPM from the auto spots' 47 to 54 in. */
     public static double HOOD_AUTO_DEG = 19.0;
