@@ -15,6 +15,7 @@ import org.horizon36596.simloop.opmode.OpModePhase;
 import org.horizon36596.simloop.opmode.OpModeRunner;
 import org.horizon36596.simloop.simclock.SimClockLoader;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -39,8 +40,25 @@ class ShotTableTest {
     /** The table is set for shots up to this far off the cell's straight-on (south) line, degrees. */
     private static final int MAX_BEARING_DEG = 60;
 
+    private double robotsScale;
+
+    /** The table as found in this sim; RPM_SCALE is the real robot's correction, set by the team. */
+    @BeforeEach
+    void unscaled() {
+        robotsScale = ShotTable.RPM_SCALE;
+        ShotTable.RPM_SCALE = 1.0;
+    }
+
+    @Test
+    void theScaleRaisesEverySpeed() {
+        ShotTable.RPM_SCALE = 1.04;
+        assertEquals(3380, ShotTable.rpmAt(Double.NaN), 1e-9);
+        assertEquals(3480, ShotTable.rpmAt(200), 1e-9);
+    }
+
     @AfterEach
     void clear() {
+        ShotTable.RPM_SCALE = robotsScale;
         OpMode.blackboard.clear();
     }
 

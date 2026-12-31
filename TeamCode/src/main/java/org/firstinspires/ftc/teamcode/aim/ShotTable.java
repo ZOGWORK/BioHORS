@@ -20,8 +20,10 @@ public final class ShotTable {
     /** Flywheel rpm at each distance, before RPM_SCALE. SET FROM SIM. */
     public static double[] RPM = {3180, 3180, 3190, 3220, 3250, 3270, 3280, 3320, 3330, 3350};
     /** Multiplies every speed in the table: the one number to change after real shots (slip, wheel
-     *  wear, compression). PLACEHOLDER 1.0. Live in Panels. */
-    public static double RPM_SCALE = 1.0;
+     *  wear, compression). Live in Panels. SET BY HAND (the team, 2026-12-31: "more rpm", the last ball falls
+     *  short). Their logs that day: the four balls take the wheel from 3250 to about 2800 rpm with both motors
+     *  already at full power, so kP and kF cannot help that ball; a higher start, or a slower feed, can. */
+    public static double RPM_SCALE = 1.04;
     /** The distance used with no usable pose and in MANUAL, inches: the middle of the usual range.
      *  SET BY HAND. */
     public static double DEFAULT_DISTANCE_IN = 52.0;
