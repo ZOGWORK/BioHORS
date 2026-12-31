@@ -61,7 +61,7 @@ class V2HiveCameraSimTest {
 
     /** How far left of RED's south cell the turret really points, degrees. */
     private static double aimErrorDeg(HiveCameraSim cam) {
-        double toCell = Math.atan2(-9.264 - cam.pivotY(), -12.75 - cam.pivotX());   // SPEC: FieldTargets' cell middle
+        double toCell = Math.atan2(-15.264 - cam.pivotY(), -12.75 - cam.pivotX());   // the cell's middle (SPEC -9.264), 6 in toward its opening
         return Math.toDegrees(Math.IEEEremainder(cam.turretDirRad() - toCell, 2 * Math.PI));
     }
 

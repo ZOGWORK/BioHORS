@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * The Regression TeleOp, unchanged, on the V2 sim at (-40, -40), 41.2 in from the cell: gamepad1's dpad
- * and bumpers set the speed and the hood, dpad up saves the point, the left trigger outtakes, and the
+ * and bumpers set the speed and the hood, dpad up saves the point, the left trigger aims the chassis, and the
  * turret stays forward. Steps and speeds are written out here, not read from the code.
  */
 class RegressionTeleOpSimTest {
@@ -30,7 +30,7 @@ class RegressionTeleOpSimTest {
         OpMode.blackboard.clear();
     }
 
-    /** Per ACTIVE tick: hood servo, turret servo, intake, transfer, true shooter rpm, gate, biggest wheel power. */
+    /** Per ACTIVE tick: hood servo, turret servo, intake, transfer, true shooter rpm, gate, biggest wheel power, degrees off the cell. */
     private static List<double[]> run(int active, List<String> screens, GamepadScript pads) {
         BioHorsV2Sim sim = new BioHorsV2Sim();
         V2TeleOpSimTest.startAt(sim, -40.0, -40.0, 0.0);
@@ -45,8 +45,11 @@ class RegressionTeleOpSimTest {
                     sim.step(dt);
                     double drive = 0.0;
                     for (com.qualcomm.robotcore.hardware.DcMotor m : sim.driveMotors) drive = Math.max(drive, Math.abs(m.getPower()));
+                    // RED's south cell (SPEC -12.75, -9.264), 6 in toward its opening.
+                    double cellErrorDeg = Math.toDegrees(Math.IEEEremainder(Math.atan2(-15.264 - sim.drivePlant.getY(),
+                            -12.75 - sim.drivePlant.getX()) - sim.drivePlant.getHeading(), 2 * Math.PI));
                     t.add(new double[] {sim.hood.getPosition(), sim.turretServo.getPosition(), sim.intake.getPower(),
-                            sim.transfer.getPower(), sim.shooterRpm(), sim.gate.getPosition(), drive});
+                            sim.transfer.getPower(), sim.shooterRpm(), sim.gate.getPosition(), drive, cellErrorDeg});
                 })
                 .run();
         for (List<String> s : result.telemetry().transmissions()) screens.add(String.join("\n", s));
@@ -85,14 +88,14 @@ class RegressionTeleOpSimTest {
         assertEquals(0.05, t.get(199)[0], 1e-9, "stops at its reach");
     }
 
-    /** The left trigger outtakes at once and never turns the robot, as MANUAL's auto-aim would. */
+    /** Held in MANUAL, the left trigger turns the robot to the cell, as in the Comp TeleOp, and never outtakes. */
     @Test
-    void theLeftTriggerOuttakesInsteadOfAimingTheChassis() {
-        List<double[]> t = run(80, new ArrayList<>(), (p, k, g1, g2) -> g1.left_trigger = k >= 20 ? 1f : 0f);
-        assertTrue(t.get(15)[2] >= 0.0, "nothing before the trigger");
-        for (int k = 24; k < 78; k++) {   // the last sample is after STOP
-            assertTrue(t.get(k)[2] < 0.0 && t.get(k)[3] < 0.0, "outtaking, tick " + k);
-            assertEquals(0.0, t.get(k)[6], 1e-9, "the chassis stays still, tick " + k);
+    void theLeftTriggerTurnsTheRobotToTheCellAndDoesNotOuttake() {
+        List<double[]> t = run(250, new ArrayList<>(), (p, k, g1, g2) -> g1.left_trigger = k >= 20 ? 1f : 0f);
+        assertTrue(Math.abs(t.get(15)[7]) > 40, "facing away from it at first: " + t.get(15)[7]);
+        assertEquals(0.0, t.get(245)[7], 3.0, "facing its aim point after holding the trigger");
+        for (int k = 0; k < 248; k++) {
+            assertTrue(t.get(k)[2] >= 0.0 && t.get(k)[3] >= 0.0, "never outtakes, tick " + k);
         }
     }
 }

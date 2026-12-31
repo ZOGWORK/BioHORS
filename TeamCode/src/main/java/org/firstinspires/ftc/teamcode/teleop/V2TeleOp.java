@@ -479,9 +479,9 @@ public class V2TeleOp extends LinearOpMode {
             // a bad pose the trigger does nothing and the driver turns by hand.
             boolean ltHeld = gamepad1.left_trigger > TRIGGER;
             f.leftTriggerHeld = ltHeld;
-            boolean chassisAiming = cmds.manual && ltHeld && poseOk && !findingShots();
+            boolean chassisAiming = cmds.manual && ltHeld && poseOk;
             if (chassisAiming) {
-                double[] target = FieldTargets.cellAimPoint(alliance, cell);
+                double[] target = FieldTargets.shotAimPoint(alliance, cell);
                 double[] aimPoint = AimController.leadAimPoint(pose.x(), pose.y(), velocity[0], velocity[1],
                         target[0], target[1], V2Constants.BALL_GROUND_SPEED_IN_PER_S);
                 double yaw = chassisAim.yawCommand(pose.x(), pose.y(), pose.heading(), velocity[0], velocity[1],
@@ -578,9 +578,9 @@ public class V2TeleOp extends LinearOpMode {
             boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
             // Outtake: gamepad1's left trigger, once held OUTTAKE_DELAY_S (at once in practice). In MANUAL it aims the
             // chassis instead. Gamepad2 has no outtake (its A did, until 2026-12-20).
-            boolean ltOuttakeHeld = gamepad1.left_trigger > TRIGGER && (!cmds.manual || findingShots());
+            boolean ltOuttakeHeld = gamepad1.left_trigger > TRIGGER && !cmds.manual;
             if (ltOuttakeBtn.rose(ltOuttakeHeld)) ltOuttakeSinceS = sincePlay.seconds();
-            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= (practice() || findingShots() ? 0.0 : OUTTAKE_DELAY_S);
+            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= (practice() ? 0.0 : OUTTAKE_DELAY_S);
             boolean intaking = gamepad1.right_trigger > TRIGGER || gamepad2.right_trigger > TRIGGER;
             if (ltOuttakeHeld || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
             boolean probing = !probeDone;

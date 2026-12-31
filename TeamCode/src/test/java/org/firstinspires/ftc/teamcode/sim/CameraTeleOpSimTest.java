@@ -59,7 +59,7 @@ class CameraTeleOpSimTest {
 
     /** How far left of RED's south cell the turret really points, degrees. */
     private double aimErrorDeg() {
-        double toCell = Math.atan2(-9.264 - camera.pivotY(), -12.75 - camera.pivotX());   // SPEC: FieldTargets' cell middle
+        double toCell = Math.atan2(-15.264 - camera.pivotY(), -12.75 - camera.pivotX());   // the cell's middle (SPEC -9.264), 6 in toward its opening
         return Math.toDegrees(Math.IEEEremainder(camera.turretDirRad() - toCell, 2 * Math.PI));
     }
 
