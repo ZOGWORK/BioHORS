@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.horizon36596.simloop.sim.FakeTimer;
 import org.horizon36596.simloop.sim.SimElapsedTime;
+import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 import org.junit.jupiter.api.Test;
 
 /** The Y volley's phases on a simulated clock: spin-up timeout, fire window length, cancel. */
@@ -62,24 +63,37 @@ class VolleySequenceTest {
     /** The target boost: 0 while spinning up, climbing through the fire window, capped, 0 after. */
     @Test
     void theTargetClimbsThroughTheFireWindowSoTheLastPollenIsNotShort() {
-        volley.press();
-        run(0.3, false);
-        assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost while spinning up");
-        run(TICK, true);                                    // at speed: the window starts
-        double first = volley.boostRpm();
-        run(1.2, true);                                     // the 4th pollen: 1.2 s into the window
-        double fourth = volley.boostRpm();
-        assertTrue(first < 10.0, "the first pollen leaves at about the plain speed: +" + first);
-        assertEquals(Math.min(VolleySequence.BOOST_MAX_RPM, 3 * VolleySequence.BOOST_RPM_PER_SHOT), fourth, 1e-9,
-                "the 4th gets three steps: +" + fourth);
-        // Steps, not a ramp: the target changes once a pollen (a change resets the shooter's I and D).
-        double before = volley.boostRpm();
-        run(TICK, true);
-        assertEquals(before, volley.boostRpm(), 1e-9, "no change loop to loop between pollen");
-        assertTrue(fourth >= 100.0, "a real boost by the 4th: +" + fourth);
-        run(3.0, true);
-        assertFalse(volley.running());
-        assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost after the volley");
+        double saved = VolleySequence.BOOST_RPM_PER_SHOT;
+        VolleySequence.BOOST_RPM_PER_SHOT = 68.0;   // teleop's is off; the steps still have to work
+        try {
+            volley.press();
+            run(0.3, false);
+            assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost while spinning up");
+            run(TICK, true);                                    // at speed: the window starts
+            double first = volley.boostRpm();
+            run(1.2, true);                                     // the 4th pollen: 1.2 s into the window
+            double fourth = volley.boostRpm();
+            assertTrue(first < 10.0, "the first pollen leaves at about the plain speed: +" + first);
+            assertEquals(Math.min(VolleySequence.BOOST_MAX_RPM, 3 * VolleySequence.BOOST_RPM_PER_SHOT), fourth, 1e-9,
+                    "the 4th gets three steps: +" + fourth);
+            // Steps, not a ramp: the target changes once a pollen (a change resets the shooter's I and D).
+            double before = volley.boostRpm();
+            run(TICK, true);
+            assertEquals(before, volley.boostRpm(), 1e-9, "no change loop to loop between pollen");
+            assertTrue(fourth >= 100.0, "a real boost by the 4th: +" + fourth);
+            run(3.0, true);
+            assertFalse(volley.running());
+            assertEquals(0.0, volley.boostRpm(), 1e-9, "no boost after the volley");
+        } finally {
+            VolleySequence.BOOST_RPM_PER_SHOT = saved;
+        }
+    }
+
+    /** Teleop's pollen all leave at one speed; the autos keep their own steps. */
+    @Test
+    void teleopHasNoBoostAndTheAutosKeepTheirs() {
+        assertEquals(0.0, VolleySequence.boostRpmAt(1.3), 1e-9);
+        assertEquals(204.0, VolleySequence.boostRpmAt(1.3, V2Constants.AUTO_BOOST_RPM_PER_SHOT), 1e-9);
     }
 
     /** firedAtSpeed: true through the window of a volley that started at speed, false for one that

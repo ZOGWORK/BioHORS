@@ -94,15 +94,16 @@ public final class MechanismConstants {
         // PD (classic ZN) candidate, Ku 0.029103 Tu 0.4430 s, kF sweep at 12.15 V; kS not measured.
         V2_SHOOTER.ffReferenceVoltage = 12.0;
         V2_SHOOTER.ffReferenceMaxTicksPerSec = 1889.1;
-        // kF: SET BY HAND (the team, tuned live in Panels on the robot, 2026-12-12: back to the autotune's
-        // 1.0 from the 1.05 set earlier that day).
-        // kP: SET BY HAND (the team chose 0.02, 2026-12-12). History: the autotune gave 0.010865; the team
-        // tuned 0.03 live in Panels, but 0.03 is just above the autotune's ultimate gain Ku 0.029103, and in
-        // the V2 sim it rang 3070-3196 rpm around 3150 for good. 0.02 is between them. NEEDS CHECKING on
-        // the robot: hold 3150 rpm and fire a volley, and watch the rpm settle without ringing.
-        V2_SHOOTER.kF = 1.0;      // SET BY HAND (the team, tuned live in Panels on the robot, 2026-12-12)
-        V2_SHOOTER.kS = 0.0;
-        V2_SHOOTER.kP = 0.02;     // SET BY HAND (the team, 2026-12-12; Panels 0.03 rang, autotune 0.010865)
+        // kF, kS: CALIBRATED FROM ROBOT (the team's logs, 2026-12-31, two motors; they asked for less): holding 500 rpm
+        // took 0.143 of 12 V and holding about 3260 took 0.61, and this is the line through both. The 1.0
+        // before was tuned with one motor and pushed 0.2 too much at 3260. MAINHORS26's two-motor shooter
+        // comes to 0.75-0.80 in these units.
+        V2_SHOOTER.kF = 0.70;
+        V2_SHOOTER.kS = 0.06;
+        // kP: the autotune's own 0.0109 (2026-12-11), rounded down; 0.02 (the team, 2026-12-12, one motor)
+        // moved the power 0.86 for each 43 rpm step of the hub's velocity. Shots are recovered by the
+        // bang-bang below, not by this. NEEDS CHECKING on the robot with two motors.
+        V2_SHOOTER.kP = 0.01;
         V2_SHOOTER.kI = 0.000000; // CALIBRATED FROM ROBOT (autotune, unchanged)
         V2_SHOOTER.kD = 0.000602; // CALIBRATED FROM ROBOT (autotune, unchanged)
         // Bang-bang spin-up and shot recovery (the team, 2026-12-28): full power from this far below the
@@ -115,7 +116,7 @@ public final class MechanismConstants {
         // feedforward of about 0.12: in the sim (hub-like encoder) the idle's power jumped 0..0.65
         // and the wheel swung 434-708 rpm. At kP 0.006, kD 0 it holds 487-509 at power 0.07-0.18.
         V2_SHOOTER.gainScheduleRpm = new double[] {500.0, 2500.0};
-        V2_SHOOTER.gainScheduleKp = new double[] {0.006, Double.NaN};  // 500: SET FROM SIM (2026-12-12)
+        V2_SHOOTER.gainScheduleKp = new double[] {0.002, Double.NaN};  // 500: SET FROM SIM (2026-12-31; 0.006 moved the power 0.3 a step on the robot)
         V2_SHOOTER.gainScheduleKi = new double[] {0.0, Double.NaN};    // 500: SET FROM SIM (2026-12-12)
         V2_SHOOTER.gainScheduleKd = new double[] {0.0, Double.NaN};    // 500: SET FROM SIM (2026-12-12)
 

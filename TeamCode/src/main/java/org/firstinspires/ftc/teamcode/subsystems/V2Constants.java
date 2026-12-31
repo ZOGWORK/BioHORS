@@ -271,6 +271,9 @@ public final class V2Constants {
      *  team, 2026-12-13: the auto's last pollen fell short at 3150 with no boost). The sim flywheel has
      *  no per-shot dip, so there the boost only adds speed: the physics tests turn it off. */
     public static boolean AUTO_VOLLEY_BOOST = true;
+    /** The autos' boost step, rpm a pollen after the first. The team's number for one motor (2026-12-13), kept
+     *  here because teleop's is off since 2026-12-31. NEEDS CHECKING on the robot with two motors. */
+    public static double AUTO_BOOST_RPM_PER_SHOT = 68.0;
 
     // ===== Gate (one, in front of the shooter) =====
     /** SET BY HAND (the team, 2026-12-21: open a very tiny bit more, 0.7 -> 0.72; 0.7 from 2026-12-06,
