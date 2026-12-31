@@ -214,6 +214,11 @@ public class V2TeleOp extends LinearOpMode {
         return false;
     }
 
+    /** True in the Regression TeleOp: the driver sets the speed and the hood by hand (see RegressionTeleOp). */
+    protected boolean findingShots() {
+        return false;
+    }
+
     /** True in the Camera TeleOp: the camera is always asked for, and corrects the heading too. */
     protected boolean cameraAim() {
         return false;
@@ -298,6 +303,7 @@ public class V2TeleOp extends LinearOpMode {
         // The button actions as Ivy commands, and the driver state they change (manual, shooterOff,
         // fullRpm, nudgeDeg, gateToggledOpen, hoodPos, the Y volley): see V2TeleOpCommands.
         V2TeleOpCommands cmds = new V2TeleOpCommands(robot, gamepad1, gamepad2);
+        cmds.manual = findingShots();   // its turret stays forward; a double tap of X still toggles it
         VolleySequence volley = cmds.volleySequence;
         ElapsedTime sincePlay = new ElapsedTime();
         // The match log (SolversScope / AdvantageScope): a file on the Control Hub, and live on
@@ -337,6 +343,8 @@ public class V2TeleOp extends LinearOpMode {
         double ltOuttakeSinceS = 0.0;
         TeleopFrame f = new TeleopFrame();
         f.alliance = alliance;
+        f.findingShots = findingShots();
+        Edge hoodLowerBtn = new Edge(gamepad1.left_bumper), hoodHigherBtn = new Edge(gamepad1.right_bumper);
         HiveVision hive = hiveCamera == null ? null : new HiveVision();
         f.hiveCamera = hiveCamera;
         f.hive = hive;
@@ -471,7 +479,7 @@ public class V2TeleOp extends LinearOpMode {
             // a bad pose the trigger does nothing and the driver turns by hand.
             boolean ltHeld = gamepad1.left_trigger > TRIGGER;
             f.leftTriggerHeld = ltHeld;
-            boolean chassisAiming = cmds.manual && ltHeld && poseOk;
+            boolean chassisAiming = cmds.manual && ltHeld && poseOk && !findingShots();
             if (chassisAiming) {
                 double[] target = FieldTargets.cellAimPoint(alliance, cell);
                 double[] aimPoint = AimController.leadAimPoint(pose.x(), pose.y(), velocity[0], velocity[1],
@@ -528,20 +536,24 @@ public class V2TeleOp extends LinearOpMode {
             f.pose = pose;
 
             // ----- Turret: aims at our hive's cell plus the nudge; holds where it is with no usable pose -----
-            if (lbBtn.rose(gamepad1.left_bumper || gamepad2.left_bumper)) Scheduler.schedule(cmds.nudge(+1));
-            if (rbBtn.rose(gamepad1.right_bumper || gamepad2.right_bumper)) Scheduler.schedule(cmds.nudge(-1));
+            // In the Regression TeleOp gamepad1's bumpers are the hood's.
+            if (lbBtn.rose((gamepad1.left_bumper && !findingShots()) || gamepad2.left_bumper)) Scheduler.schedule(cmds.nudge(+1));
+            if (rbBtn.rose((gamepad1.right_bumper && !findingShots()) || gamepad2.right_bumper)) Scheduler.schedule(cmds.nudge(-1));
+            if (hoodLowerBtn.rose(gamepad1.left_bumper) && findingShots()) Scheduler.schedule(cmds.stepHoodServo(-1));
+            if (hoodHigherBtn.rose(gamepad1.right_bumper) && findingShots()) Scheduler.schedule(cmds.stepHoodServo(+1));
             turretAim.update(robot, cmds, f);
 
             // ----- Shooter buttons: dpad down off / on (cancels a volley), the rpm trim (gamepad1's
             // alone, as on V1), the hood a step up (X, above, puts it back down), Y the volley -----
             if (dpadDownBtn.rose(gamepad1.dpad_down || gamepad2.dpad_down)) Scheduler.schedule(cmds.shooterOnOff());
-            if (dpadLeftBtn.rose(gamepad1.dpad_left)) Scheduler.schedule(cmds.trimRpm(-1));
-            if (dpadRightBtn.rose(gamepad1.dpad_right)) Scheduler.schedule(cmds.trimRpm(+1));
-            if (dpadUpBtn.rose(gamepad1.dpad_up || gamepad2.dpad_up)) Scheduler.schedule(cmds.hoodUp());
+            if (dpadLeftBtn.rose(gamepad1.dpad_left)) Scheduler.schedule(findingShots() ? cmds.stepRpm(-1) : cmds.trimRpm(-1));
+            if (dpadRightBtn.rose(gamepad1.dpad_right)) Scheduler.schedule(findingShots() ? cmds.stepRpm(+1) : cmds.trimRpm(+1));
+            if (dpadUpBtn.rose(gamepad1.dpad_up || gamepad2.dpad_up)) Scheduler.schedule(findingShots() ? cmds.savePoint(f.distanceIn, f.poseOk) : cmds.hoodUp());
             // The shot table (V2Constants.SHOT_TABLE_ENABLED): the hood and the full speed follow the
             // distance. In MANUAL, or with no pose, both sit at the table's default distance.
-            double shotDistanceIn = cmds.manual || !f.turretPoseOk ? Double.NaN : f.distanceIn;
-            if (V2Constants.SHOT_TABLE_ENABLED) robot.setHoodDeg(ShotTable.hoodDegAt(shotDistanceIn));
+            double shotDistanceIn = cmds.manual || findingShots() || !f.turretPoseOk ? Double.NaN : f.distanceIn;
+            if (findingShots()) robot.setHoodServo(cmds.hoodServoPos);
+            else if (V2Constants.SHOT_TABLE_ENABLED) robot.setHoodDeg(ShotTable.hoodDegAt(shotDistanceIn));
             else robot.setHood(cmds.hoodPos);
             if (yBtn.rose(gamepad1.y || gamepad2.y)) Scheduler.schedule(cmds.volleyToggle());
 
@@ -566,9 +578,9 @@ public class V2TeleOp extends LinearOpMode {
             boolean bGateOpen = gateToggledOpen && (!shooterFault || V2Constants.GATE_TOGGLE_IGNORES_SHOOTER_FAULT);
             // Outtake: gamepad1's left trigger, once held OUTTAKE_DELAY_S (at once in practice). In MANUAL it aims the
             // chassis instead. Gamepad2 has no outtake (its A did, until 2026-12-20).
-            boolean ltOuttakeHeld = gamepad1.left_trigger > TRIGGER && !cmds.manual;
+            boolean ltOuttakeHeld = gamepad1.left_trigger > TRIGGER && (!cmds.manual || findingShots());
             if (ltOuttakeBtn.rose(ltOuttakeHeld)) ltOuttakeSinceS = sincePlay.seconds();
-            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= (practice() ? 0.0 : OUTTAKE_DELAY_S);
+            boolean outtaking = ltOuttakeHeld && sincePlay.seconds() - ltOuttakeSinceS >= (practice() || findingShots() ? 0.0 : OUTTAKE_DELAY_S);
             boolean intaking = gamepad1.right_trigger > TRIGGER || gamepad2.right_trigger > TRIGGER;
             if (ltOuttakeHeld || intaking || firing || gateToggledOpen || sincePlay.seconds() >= V2Constants.BALL_PROBE_S) probeDone = true;
             boolean probing = !probeDone;

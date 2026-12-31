@@ -51,6 +51,8 @@ final class TeleopFrame {
     boolean cellDown;
 
     // ----- Driver -----
+    /** RegressionTeleOp: the driver sets the speed and the hood, to find the shot table's points. */
+    boolean findingShots;
     /** Gamepad1's left trigger is held (outtake, or the chassis aim in MANUAL). */
     boolean leftTriggerHeld;
     /** The flower bar is down, so the drive is capped. */

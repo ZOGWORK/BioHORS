@@ -50,7 +50,14 @@ final class DriverScreen {
         sinceScreen.reset();
         VolleySequence volley = cmds.volleySequence;
 
-        if (cmds.manual) {
+        if (f.findingShots) {
+            telemetry.addLine(cmds.manual ? "====  FINDING SHOTS (turret locked forward)  ====" : "====  FINDING SHOTS (turret aiming)  ====");
+            telemetry.addData("Now", "%s: %.0f rpm, hood %s", !f.poseOk || Double.isNaN(f.distanceIn) ? "NO POSITION (hold X at the reset spot)"
+                    : String.format(Locale.ROOT, "%.1f in", f.distanceIn), cmds.fullRpmAt(Double.NaN),
+                    robot.hood == null ? "none in the config" : String.format(Locale.ROOT, "%.3f", cmds.hoodServoPos));
+            telemetry.addLine("  dpad left / right = rpm, bumpers = hood, dpad up = save this point");
+            for (int i = 0; i < cmds.points.size(); i++) telemetry.addLine("  " + (i + 1) + ") " + cmds.points.get(i));
+        } else if (cmds.manual) {
             telemetry.addLine("========  MANUAL (turret locked forward)  ========");
             telemetry.addLine(!f.leftTriggerHeld ? "  hold left trigger: the chassis faces the cell; double-tap X: turret mode"
                     : f.poseOk ? "  auto-aim: turning to the cell"
@@ -77,7 +84,8 @@ final class DriverScreen {
                 : f.bGateOpen ? (f.shooterFault ? "OPEN (B, shooter fault ignored)" : "OPEN (B)")
                 : f.shooterFault && (f.gateToggledOpen || volley.running()) ? "SHUT (shooter fault)"
                 : volley.running() ? "Y volley: spinning up" : "closed";
-        if (V2Constants.SHOT_TABLE_ENABLED && (showDetails || robot.hood == null)) {   // it follows the distance (aim/ShotTable)
+        if (f.findingShots) {   // on the Now line
+        } else if (V2Constants.SHOT_TABLE_ENABLED && (showDetails || robot.hood == null)) {   // it follows the distance (aim/ShotTable)
             telemetry.addData("Hood", robot.hood == null ? "none in the config" : String.format(Locale.ROOT,
                     "%.1f deg from the distance", robot.getHoodDeg()));
         } else if (V2Constants.HOOD_ENABLED && !V2Constants.SHOT_TABLE_ENABLED) {      // a fitted hood is the driver's to move
