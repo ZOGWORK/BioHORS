@@ -47,6 +47,7 @@ public final class SimV2ZenithAuto extends AutoFromFile {
 
     @Override
     protected ZenithRobot createRobot() {
+        DesignedHood.set();   // each run has its own class loader, so nothing to put back
         return new BioHorsV2ZenithRobot() {
             @Override
             public Command step(String id, Command body) {

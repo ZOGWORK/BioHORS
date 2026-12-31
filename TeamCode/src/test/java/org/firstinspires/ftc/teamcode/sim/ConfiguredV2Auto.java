@@ -18,6 +18,7 @@ public final class ConfiguredV2Auto extends TwoTipV2Auto {
     @Override
     public void runOpMode() {
         double saved = TwoTipV2Auto.LAST_FLOWER_TIME_NEEDED_S;
+        Runnable robotsHood = DesignedHood.set();
         boolean savedBoost = V2Constants.AUTO_VOLLEY_BOOST;
         try {
             if (blackboard.containsKey(VOLLEY_BOOST)) {
@@ -28,6 +29,7 @@ public final class ConfiguredV2Auto extends TwoTipV2Auto {
             }
             super.runOpMode();
         } finally {
+            robotsHood.run();
             TwoTipV2Auto.LAST_FLOWER_TIME_NEEDED_S = saved;
             V2Constants.AUTO_VOLLEY_BOOST = savedBoost;
         }

@@ -336,7 +336,22 @@ class V2TeleOpSimTest {
         OpMode.blackboard.remove(ConfiguredV2TeleOp.SHOT_TABLE);
     }
 
-    /** As the robot runs: the hood sits at 0.5 (the team, 2026-12-29) from INIT, and the servo's number only drops closer in
+    /** As the robot runs since 2026-12-30: the hood stays at 0 from INIT on, at every distance. */
+    @Test
+    void theRobotsHoodStaysWhereTheTeamPutIt() {
+        for (double[] at : new double[][] {{-62.5, -62.4}, {-20.0, -46.0}}) {
+            BioHorsV2Sim sim = new BioHorsV2Sim();
+            sim.hood.setPosition(0.4);   // somewhere else, so only the opmode can put it there
+            startAt(sim, at[0], at[1], 0.0);
+            List<Double> hood = new ArrayList<>();
+            run(sim, 100, (phase, tick, g1, g2) -> {
+                if (phase == OpModePhase.ACTIVE) hood.add(sim.hood.getPosition());
+            }, null);
+            for (double p : hood) assertEquals(0.0, p, 1e-9);
+        }
+    }
+
+    /** The hood as designed: it sits at 0.5 from INIT, and the servo's number only drops closer in
      *  (on the robot a higher number pushed the hood down into its stop). */
     @Test
     void theHoodStartsAtItsLowestAndLiftsCloserIn() {
@@ -344,6 +359,7 @@ class V2TeleOpSimTest {
         for (double[] at : new double[][] {{-62.5, -62.4}, {-48.0, -56.0}, {-40.0, -50.0}, {-20.0, -46.0}}) {   // far to near
             BioHorsV2Sim sim = new BioHorsV2Sim();
             startAt(sim, at[0], at[1], 0.0);
+            OpMode.blackboard.put(ConfiguredV2TeleOp.DESIGNED_HOOD, true);
             List<Double> init = new ArrayList<>(), hood = new ArrayList<>();
             run(sim, 100, (phase, tick, g1, g2) -> {
                 if (phase == OpModePhase.INIT_LOOP) init.add(sim.hood.getPosition());

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Hood Sweep, unchanged, on the V2 sim: 0 to 1 slowly, back to 0.5 and hold; A restarts, B pauses. */
+/** Hood Sweep, unchanged, on the V2 sim: 0 to 1 slowly, back to where the robot keeps it and hold; A restarts, B pauses. */
 class HoodSweepSimTest {
 
     private static final int INIT = 10;
@@ -49,7 +49,7 @@ class HoodSweepSimTest {
 
     @Test
     void sweepsUpSlowlyThenHoldsTheMeshPosition() {
-        List<double[]> s = run(1300, pads(-1, -1, -1));   // 26 s
+        List<double[]> s = run(1600, pads(-1, -1, -1));   // 32 s
         for (int i = 0; i < INIT - 1; i++) assertEquals(0.3, s.get(i)[0], 1e-9, "nothing moves in INIT");
         assertEquals(0.0, s.get(INIT + 50)[0], 1e-9, "held at 0 first");
         assertEquals(0.5, s.get(INIT + 400)[0], 0.01, "halfway at 8 s");
@@ -57,7 +57,7 @@ class HoodSweepSimTest {
         for (int i = INIT + 6; i < s.size() - 1; i++) {
             assertTrue(Math.abs(s.get(i)[0] - s.get(i - 1)[0]) < 0.003, "no jump, tick " + i);
         }
-        for (int i = INIT + 1120; i < INIT + 1290; i++) assertEquals(0.5, s.get(i)[0], 1e-9, "holds 0.5 to mesh, tick " + i);
+        for (int i = INIT + 1410; i < INIT + 1590; i++) assertEquals(0.0, s.get(i)[0], 1e-9, "holds the robot's lowest to mesh, tick " + i);
         for (double[] t : s) assertEquals(s.get(0)[1], t[1], 1e-9, "only the hood servo is driven");
     }
 

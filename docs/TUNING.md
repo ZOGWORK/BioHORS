@@ -289,10 +289,12 @@ shooter fitted:
    page. They face opposite ways, so the two must differ. (Nothing needs unplugging.)
 2. **Both motors.** Leave `twoMotors` on (it is by default since 2026-12-28) and press X. If they fight, the code cuts
    `shooter2` after 0.25 s and the screen says so. Then tune (8e).
-3. **Hood servo.** It sits at 0.5 (being tried, 2026-12-29) for the farthest shot and in INIT (`HOOD_POS_AT_25`), and its number drops to 0.467 for the
-   closest (`HOOD_POS_AT_15`, worked out from the gears, not measured). Park at about 36 in and lower
-   `hoodPositionAt15Deg` on Panels' **TurretHoodFlower** page, 0.01 at a time, until close shots go in. Watch the
-   hood: a higher number pushes it down, and too far either way drives it into a stop.
+3. **Hood servo.** It stays at 0 at every distance (the team, 2026-12-30: `HOOD_POS_AT_25` and `HOOD_POS_AT_15`, both 0),
+   so only the speed follows the distance. To make the hood follow it too: in V2Constants set `HOOD_POS_AT_25` to 0.5 and
+   `HOOD_POS_AT_15` to 0.467, install, take the hood gear off, run **Hood Sweep**, and put the gear on with the hood at
+   its lowest while it holds. Then park at about 36 in and lower `hoodPositionAt15Deg` on Panels' **TurretHoodFlower**
+   page, 0.01 at a time, until close shots go in. Watch the hood: a higher number pushes it down, and too far either
+   way drives it into a stop.
 4. To turn it off, `shotTable` on the **Switches** page, before INIT: the hood is then left alone and the speed is
    the Shooter page's `targetRpm`. While on, that number does nothing in teleop.
 5. Shoot from about 40, 52 and 70 in. If all are short or long by about the same, change
@@ -353,8 +355,8 @@ with no tight spot, no hard stop before 155 deg and no wire pulling. Then, with 
 
 1. **Still robot:** Comp TeleOp, aimed at the hive, sticks alone for 10 s. The turret must be still and quiet. If it
    twitches, raise `TURRET_QUIET_DEG` (0.3, in `V2Constants`) to 0.5.
-2. **Big turn:** hold X at the reset corner, or MANUAL on and off. If the gears knock, lower `turretMaxAccel` (500, page
-   TurretHoodFlower) by 100 at a time. Do not raise it, or `turretMaxSpeed` (180), just to be faster.
+2. **Big turn:** hold X at the reset corner, or MANUAL on and off. If the gears knock, lower `turretMaxAccel` (1500, page
+   TurretHoodFlower) by 300 at a time. If it trails when the robot spins, that number and `turretMaxSpeed` (300) are why.
 3. After 5 minutes, power off and touch the servo. Warm is fine; too hot to hold means it is fighting something: stop.
 4. If the turret arrives after the screen says READY, lower `TURRET_SPEED_DEG_PER_S`.
 5. **Flower bar, hood**: `FLOWER_BAR_MAX_ACCEL`, `HOOD_MAX_ACCEL` in `V2Constants`, the same way.

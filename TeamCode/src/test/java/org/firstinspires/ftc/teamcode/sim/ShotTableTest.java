@@ -157,6 +157,7 @@ class ShotTableTest {
             sim.adjustableHood = true;
             V2TeleOpSimTest.startAt(sim, x, y, h);
             OpMode.blackboard.put(ConfiguredV2TeleOp.SHOT_TABLE, true);
+            OpMode.blackboard.put(ConfiguredV2TeleOp.DESIGNED_HOOD, true);
             OpMode.blackboard.put(ConfiguredV2TeleOp.TWO_MOTORS, true);   // the new shooter has both
             // The sim flywheel has no per-shot dip, so the volley's boost would only overspeed the later pollen.
             OpMode.blackboard.put(ConfiguredV2TeleOp.VOLLEY_BOOST_RPM, 0.0);
@@ -215,7 +216,7 @@ class ShotTableTest {
             double hood = ShotTable.hoodDegAt(d), rpm = ShotTable.rpmAt(d);
             int safe = 0;
             for (double[] e : errors) if (seats(g, north, hood + e[1], rpm + e[0], e[2])) safe++;
-            double pos = V2Constants.HOOD_POS_AT_15 + (hood - 15) / 10 * (V2Constants.HOOD_POS_AT_25 - V2Constants.HOOD_POS_AT_15);
+            double pos = DesignedHood.STEEPEST + (hood - 15) / 10 * (DesignedHood.LOWEST - DesignedHood.STEEPEST);
             return String.format(Locale.ROOT, "%.0f,%.0f,%s,%.1f,%.0f,%.2f,%.4f,%.0f,%d,%d,%d", g[0], g[1], north ? "N" : "S", d, side, hood, pos, rpm,
                     seats(g, north, hood, rpm, 0) ? 1 : 0, safe, seats(g, north, 25, 2000, 0) || seats(g, north, 15, 2000, 0) ? 1 : 0);
         }).collect(java.util.stream.Collectors.toList());
