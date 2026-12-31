@@ -38,6 +38,13 @@ public class VolleySequence {
      *  last ball reached the wheel 0.15 s after the gate was told to shut, and missed. The autos have their own time (AutoVolley). */
     public static double FIRE_WINDOW_S = 2.6;
 
+    /** This far into the window the first three pollen have left, seconds: from here the feed runs at
+     *  LAST_BALL_FEED, as the last one has none behind it to push it up. On the robot (logs, 2026-12-31) three leave
+     *  by about 1.0 s and the last dawdled to 1.5 to 2.1 s. SET BY HAND: NEEDS CHECKING on the robot. */
+    public static double LAST_BALL_FROM_S = 1.1;
+    /** The intake's and the transfer's power for that last pollen, [0, 1]. SET BY HAND: NEEDS CHECKING. */
+    public static double LAST_BALL_FEED = 1.0;
+
     /** During the fire window the shooter's target steps up this many rpm for each pollen after the
      *  first, so the later pollen of a rapid-fire 4 leave as fast as the first: each shot takes
      *  speed out of the flywheel and it has not all come back by the 4th. SET BY HAND (the team,
@@ -97,6 +104,11 @@ public class VolleySequence {
 
     public boolean running() {
         return phase != Phase.IDLE;
+    }
+
+    /** The fire window is down to its last pollen: feed at LAST_BALL_FEED. */
+    public boolean feedingLastBall() {
+        return phase == Phase.FIRE && timer.seconds() >= LAST_BALL_FROM_S;
     }
 
     /** The shooters are on for the volley (on top of whatever else has them on). */

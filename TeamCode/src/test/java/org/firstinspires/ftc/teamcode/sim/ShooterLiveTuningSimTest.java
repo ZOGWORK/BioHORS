@@ -91,7 +91,7 @@ class ShooterLiveTuningSimTest {
         assertEquals(0.5 * t.get(480)[0], t.get(480)[1], 1e-9, "shooter2Power halves shooter2");
 
         assertEquals(GATE_OPEN, t.get(520)[3], 1e-9, "Y opens the gate");
-        assertEquals(0.8, t.get(510)[4], 1e-9, "and feeds");
+        assertEquals(0.9, t.get(510)[4], 1e-9, "and feeds");
         assertTrue(Math.abs(t.get(535)[3] - GATE_OPEN) > 0.1, "let go: shut");
 
         assertEquals(1.0, t.get(535)[5], 0.0);
