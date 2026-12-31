@@ -1266,10 +1266,9 @@ class V2TeleOpSimTest {
         return (tick >= at && tick < at + 3) || (tick >= at + 10 && tick < at + 13);
     }
 
-    /** How far the robot's heading is from facing RED's south cell (where -40, -40 aims), degrees. */
+    /** How far the robot's heading is from RED's south cell's shot aim point (where -40, -40 aims), degrees. */
     private static double cellErrorDeg(Sample t) {
-        double[] c = org.firstinspires.ftc.teamcode.aim.FieldTargets.cellAimPoint(
-                org.firstinspires.ftc.teamcode.aim.Alliance.RED, org.firstinspires.ftc.teamcode.aim.FieldTargets.Cell.SOUTH);
+        double[] c = {-12.75, -15.264};   // SPEC: the cell's middle, -9.264; SET FROM SIM: 6 in toward its opening
         return Math.toDegrees(Math.IEEEremainder(Math.atan2(c[1] - t.y, c[0] - t.x) - t.headingRad, 2 * Math.PI));
     }
 

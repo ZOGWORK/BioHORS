@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.panels;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.subsystems.MechanismConstants;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterController;
@@ -123,6 +124,8 @@ public final class PanelsPages {
                 () -> num(V2Constants.SHOT_TABLE_ENABLED), v -> V2Constants.SHOT_TABLE_ENABLED = v != 0.0);
         number("SERVO_PROFILES_ENABLED (1 = true)", () -> num(Switches.servoProfiles), v -> Switches.servoProfiles = v != 0.0,
                 () -> num(V2Constants.SERVO_PROFILES_ENABLED), v -> V2Constants.SERVO_PROFILES_ENABLED = v != 0.0);
+        number("AIM_TOWARD_OPENING_IN", () -> Switches.aimTowardOpeningIn, v -> Switches.aimTowardOpeningIn = v,
+                () -> FieldTargets.AIM_TOWARD_OPENING_IN, v -> FieldTargets.AIM_TOWARD_OPENING_IN = v);
 
         number("SERVO_RANGE_DEG", () -> TurretHoodFlower.turretServoTravelDeg, v -> TurretHoodFlower.turretServoTravelDeg = v,
                 () -> V2Constants.SERVO_RANGE_DEG, v -> V2Constants.SERVO_RANGE_DEG = v);

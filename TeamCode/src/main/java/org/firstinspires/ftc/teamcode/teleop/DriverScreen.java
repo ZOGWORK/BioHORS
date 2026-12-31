@@ -56,6 +56,7 @@ final class DriverScreen {
                     : String.format(Locale.ROOT, "%.1f in", f.distanceIn), cmds.fullRpmAt(Double.NaN),
                     robot.hood == null ? "none in the config" : String.format(Locale.ROOT, "%.3f", cmds.hoodServoPos));
             telemetry.addLine("  dpad left / right = rpm, bumpers = hood, dpad up = save this point");
+            if (cmds.manual) telemetry.addLine("  hold left trigger: the chassis faces the cell");
             for (int i = 0; i < cmds.points.size(); i++) telemetry.addLine("  " + (i + 1) + ") " + cmds.points.get(i));
         } else if (cmds.manual) {
             telemetry.addLine("========  MANUAL (turret locked forward)  ========");

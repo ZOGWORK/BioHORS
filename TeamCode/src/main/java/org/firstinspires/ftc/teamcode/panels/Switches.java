@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.panels;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.configurables.annotations.Sorter;
 
+import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
 
 /** Panels page: things to turn on or off without a new build. See {@link PanelsPages}. */
@@ -22,4 +23,5 @@ public final class Switches {
     @Sorter(sort = 4) public static boolean shotTable = V2Constants.SHOT_TABLE_ENABLED;
     /** On: the turret, hood and flower bar speed up and slow down smoothly. Off: they snap. */
     @Sorter(sort = 5) public static boolean servoProfiles = V2Constants.SERVO_PROFILES_ENABLED;
+    @Sorter(sort = 6) public static double aimTowardOpeningIn = FieldTargets.AIM_TOWARD_OPENING_IN;
 }

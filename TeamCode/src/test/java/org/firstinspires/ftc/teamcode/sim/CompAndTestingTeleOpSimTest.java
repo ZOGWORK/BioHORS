@@ -61,7 +61,7 @@ class CompAndTestingTeleOpSimTest {
                     sim.step(dt);
                     double drive = 0.0;
                     for (DcMotor m : sim.driveMotors) drive = Math.max(drive, Math.abs(m.getPower()));
-                    double toCell = Math.atan2(-9.264 - sim.drivePlant.getY(), -12.75 - sim.drivePlant.getX());   // SPEC: RED's south cell
+                    double toCell = Math.atan2(-15.264 - sim.drivePlant.getY(), -12.75 - sim.drivePlant.getX());   // RED's south cell (SPEC -9.264), 6 in toward its opening
                     Logger.recordOutput("Test/active", phase[0] == OpModePhase.ACTIVE ? 1.0 : 0.0);
                     Logger.recordOutput("Test/transferPower", sim.transfer.getPower());
                     Logger.recordOutput("Test/intakePower", sim.intake.getPower());

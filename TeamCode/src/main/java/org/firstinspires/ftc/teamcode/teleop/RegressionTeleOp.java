@@ -11,8 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  *   - gamepad1 dpad left / right: the speed, {@link #RPM_STEP} slower / faster;
  *   - gamepad1 left / right bumper: the hood servo, {@link #HOOD_STEP} up / down in servo units. A lower
  *     number should lift the hood (subsystems/V2Constants.HOOD_POS_AT_15): NEEDS CHECKING on the robot;
- *   - dpad up: save the point (distance, speed, hood); the screen lists them and the match log keeps them;
- *   - gamepad1 left trigger: outtake at once, in MANUAL too, so there is no chassis auto-aim here.
+ *   - dpad up: save the point (distance, speed, hood); the screen lists them and the match log keeps them.
  * Not for matches.
  */
 @TeleOp(name = "🐝 Regression TeleOp")

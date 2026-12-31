@@ -67,4 +67,22 @@ public final class FieldTargets {
         double y = cell == Cell.NORTH ? CELL_CENTRE_FROM_PIVOT_IN : -CELL_CENTRE_FROM_PIVOT_IN;
         return new double[] {hiveX(alliance), y};
     }
+
+    /**
+     * How far the shot's aim point sits from the cell's middle toward its open outer face, inches. A cell has
+     * side walls, so from the side a ball aimed at the middle hits the near wall; aimed just inside the opening
+     * it goes in past that wall and lands toward the far corner, more so the further round the robot is. From
+     * straight on it changes nothing. SET FROM SIM (ShotTableTest.openingAimSweepIsPrinted): of 21 speeds,
+     * 60 / 70 / 80 deg to the side score 7 / 4 / 0 at 0 in and 15 / 13 / 8 at 6. NEEDS CHECKING on the robot. Live in Panels
+     * (Switches), 0 = the middle.
+     */
+    public static double AIM_TOWARD_OPENING_IN = 6.0;
+
+    /** Where the teleops point a shot, {x, y} in inches: {@link #AIM_TOWARD_OPENING_IN}. Distances (the shot
+     *  table) are still to {@link #cellAimPoint}, and the autos aim there too. */
+    public static double[] shotAimPoint(Alliance alliance, Cell cell) {
+        double[] p = cellAimPoint(alliance, cell);
+        p[1] += cell == Cell.NORTH ? AIM_TOWARD_OPENING_IN : -AIM_TOWARD_OPENING_IN;
+        return p;
+    }
 }

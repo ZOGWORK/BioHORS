@@ -125,6 +125,35 @@ class ShotTableTest {
         assertTrue(missed.isEmpty(), "misses with a small error: " + missed);
     }
 
+    /** From well to the side, aimed as the teleops aim (FieldTargets.shotAimPoint), shots score with room for error;
+     *  aimed at the cell's middle about a fifth of them hit its near wall. Both cells. */
+    @Test
+    void fromTheSideTheTeleopsAimScoresWhereTheMiddleHitsTheWall() {
+        double[][] errors = {{0, 0}, {-50, 0}, {50, 0}, {0, -1}, {0, 1}};
+        int shots = 0, middle = 0;
+        List<String> missed = new ArrayList<>();
+        for (boolean north : new boolean[] {false, true}) {
+            FieldTargets.Cell cell = north ? FieldTargets.Cell.NORTH : FieldTargets.Cell.SOUTH;
+            double[] c = FieldTargets.cellAimPoint(Alliance.RED, cell), a = FieldTargets.shotAimPoint(Alliance.RED, cell);
+            for (int d = 44; d <= 56; d += 4) {
+                for (int b = 60; b <= 70; b += 5) {
+                    double[] p = {c[0] - d * Math.sin(Math.toRadians(b)), c[1] + (north ? d : -d) * Math.cos(Math.toRadians(b))};
+                    double turn = Math.toDegrees(Math.atan2(a[1] - p[1], a[0] - p[0]) - Math.atan2(c[1] - p[1], c[0] - p[0]));
+                    for (double[] e : errors) {
+                        shots++;
+                        if (seats(p, north, ShotTable.hoodDegAt(d), ShotTable.rpmAt(d) + e[0], e[1])) middle++;
+                        if (!seats(p, north, ShotTable.hoodDegAt(d), ShotTable.rpmAt(d) + e[0], turn + e[1])) {
+                            missed.add(String.format(Locale.ROOT, "%s %d in %d deg: rpm %+.0f aim %+.0f", cell, d, b, e[0], e[1]));
+                        }
+                    }
+                }
+            }
+        }
+        System.out.printf(Locale.ROOT, "SIDE %d shots: middle %d, teleops' aim %d; missed %s%n", shots, middle, shots - missed.size(), missed);
+        assertTrue(missed.isEmpty(), "missed from the side: " + missed);
+        assertTrue(middle < 0.85 * shots, "the shift matters here: the middle scored " + middle + " of " + shots);
+    }
+
     /** The auto's angle and speed with the new shooter, from the auto spots' distances. */
     @Test
     void theAutosFixedShotScoresFromItsOwnDistances() {
@@ -163,6 +192,7 @@ class ShotTableTest {
         double corner = teleop("corner", -62.5, -62.4, 0.0);
         double middle = teleop("middle", -40.0, -50.0, 0.0);
         double close = teleop("close", -20.0, -46.0, Math.PI / 2);
+        teleop("side", -61.0, -22.2, 0.0);   // 75 deg to the side: aimed at the cell's middle, both hit its wall
         assertTrue(corner > middle && middle > close, "the hood flattens with distance: " + close + " " + middle + " " + corner);
     }
 
@@ -260,6 +290,33 @@ class ShotTableTest {
                 }
                 System.out.println(row);
             }
+        }
+    }
+
+    /** The sweep behind FieldTargets.AIM_TOWARD_OPENING_IN: how many of 21 speeds (+-250 rpm) score with the aim
+     *  point that far from the cell's middle toward its opening, by side angle, over 36 to 68 in and three hoods. */
+    @Test
+    @EnabledIfSystemProperty(named = "sim.sweeps", matches = "true")
+    void openingAimSweepIsPrinted() {
+        for (double in = 0; in <= 10; in += 1) {
+            StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "OPENING %4.1f in:", in));
+            for (int b = 0; b <= 80; b += 10) {
+                double total = 0;
+                int worst = 99, n = 0;
+                for (int d = 36; d <= 68; d += 8) {
+                    double[] p = {CELL[0] - d * Math.sin(Math.toRadians(b)), CELL[1] - d * Math.cos(Math.toRadians(b))};
+                    double yaw = Math.toDegrees(Math.atan2(CELL[1] - in - p[1], CELL[0] - p[0]) - Math.atan2(CELL[1] - p[1], CELL[0] - p[0]));
+                    for (int off = -2; off <= 2; off += 2) {
+                        double hood = Math.max(15, Math.min(25, ShotTable.hoodDegAt(d) + off)), rpm = ShotTable.rpmAt(d);
+                        int ok = (int) IntStream.rangeClosed(-10, 10).parallel().filter(k -> seats(p, hood, rpm + k * 25, yaw)).count();
+                        total += ok;
+                        worst = Math.min(worst, ok);
+                        n++;
+                    }
+                }
+                row.append(String.format(Locale.ROOT, "  %d deg %.1f/%d", b, total / n, worst));
+            }
+            System.out.println(row);
         }
     }
 }
