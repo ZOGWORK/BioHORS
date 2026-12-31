@@ -471,10 +471,10 @@ class V2TeleOpSimTest {
         assertTrue(openLoops >= 89 && openLoops <= 91, "open for the 1.8 s window: " + openLoops + " loops");
         for (int i = firstOpen; i <= lastOpen; i++) {
             assertEquals(V2Constants.GATE_OPEN, s.get(i).gate(), 1e-9, "open through the window, tick " + i);
-            // The volley feeds at 0.9 on the intake (the team, 2026-12-21) and 1.0 on the transfer (2026-12-29),
+            // The volley feeds the intake and the transfer at 0.95 (the team, 2026-12-31),
             // written out here on purpose.
-            assertEquals(0.9, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.9 in the volley, tick " + i);
-            assertEquals(1.0, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 1.0 in the volley, tick " + i);
+            assertEquals(0.95, Math.abs(s.get(i).intakePower), 1e-9, "intake at 0.95 in the volley, tick " + i);
+            assertEquals(0.95, Math.abs(s.get(i).transferPower), 1e-9, "transfer at 0.95 in the volley, tick " + i);
         }
         assertEquals(V2Constants.GATE_CLOSED, s.get(299).gate(), 1e-9, "closed after the window");
     }
