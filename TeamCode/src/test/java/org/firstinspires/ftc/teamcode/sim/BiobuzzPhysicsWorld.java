@@ -49,8 +49,20 @@ public final class BiobuzzPhysicsWorld {
     }
 
     public static GamePiecePhysicsConfig physics() {
-        return GamePiecePhysicsConfig.builder().pieceMass("pollen", 1.0).pieceMass("nectar", NECTAR_MASS)
-                .maxSubstepSeconds(SUBSTEP_S).build();
+        return physics(0.0);
+    }
+
+    /**
+     * The same physics with air drag: SimLoop's quadratic drag coefficient, per inch (a = -k |v| v). 0 is
+     * SimLoop's own default and what every calibrated number here (the hive's hold, the grip) was found with, so
+     * only the Shot Lab (ShotCalc) passes anything else. For a pollen 0.5 rho Cd A / m is about 0.0008 to 0.0018
+     * per inch (docs/SHOT_LAB.md): APPROX, not measured.
+     */
+    public static GamePiecePhysicsConfig physics(double airDragPerInch) {
+        GamePiecePhysicsConfig.Builder b = GamePiecePhysicsConfig.builder().pieceMass("pollen", 1.0).pieceMass("nectar", NECTAR_MASS)
+                .maxSubstepSeconds(SUBSTEP_S);
+        if (airDragPerInch != 0.0) b.airDragPerInch(airDragPerInch);
+        return b.build();
     }
 
     /** The field: walls, both hives, both hive frames, the flower feet. */

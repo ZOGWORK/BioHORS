@@ -9,7 +9,6 @@ import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.subsystems.V2Constants;
-import org.horizon36596.simloop.field.GamePieceTracker;
 import org.horizon36596.simloop.loop.RunResult;
 import org.horizon36596.simloop.opmode.OpModePhase;
 import org.horizon36596.simloop.opmode.OpModeRunner;
@@ -67,19 +66,11 @@ class ShotTableTest {
         return seats(p, false, hoodDeg, rpm, yawErrDeg);
     }
 
-    /** The same into RED's north or south cell, whichever is up. */
-    private static boolean seats(double[] p, boolean north, double hoodDeg, double rpm, double yawErrDeg) {
-        double[] cell = FieldTargets.cellAimPoint(Alliance.RED, north ? FieldTargets.Cell.NORTH : FieldTargets.Cell.SOUTH);
-        GamePieceTracker tracker = BiobuzzHiveTest.tracker(BiobuzzHive.body(true));
-        tracker.setBodyMotion(BiobuzzHive.bodyName(true), BiobuzzHive.angleWithUp(north), 0.0);
-        double aim = Math.atan2(cell[1] - p[1], cell[0] - p[0]) + Math.toRadians(yawErrDeg);
-        double[] e = ShotModel.adjustableExit(hoodDeg);
-        double[] l = ShotModel.launch(p[0], p[1], aim, ShotModel.v2ExitSpeed(rpm) / ShotModel.exitSpeed(1.0),
-                e[0], 0.0, e[1], 90.0 - hoodDeg, 0, 0);
-        int id = tracker.addHeldPiece("pollen", BiobuzzHiveTest.R);
-        tracker.launch(id, "shot", l[0], l[1], l[2], l[3], l[4], l[5]);
-        for (double t = 0; t < 2.4; t += 0.02) tracker.advance(0.02);
-        return BiobuzzHive.cellName(true, north).equals(tracker.getPiece(id).getSeatedCellName());
+    /** The same into RED's north or south cell, whichever is up: ShotCalc, aimed at the cell's middle, no drag. */
+    static boolean seats(double[] p, boolean north, double hoodDeg, double rpm, double yawErrDeg) {
+        return ShotCalc.seats(new ShotCalc.Shot().pivot(p[0], p[1])
+                .target(Alliance.RED, north ? FieldTargets.Cell.NORTH : FieldTargets.Cell.SOUTH)
+                .hood(hoodDeg).rpm(rpm).yawErr(yawErrDeg));
     }
 
     /** A turret pivot d inches from the cell, bearing deg west of straight south; null off the shooting area. */
