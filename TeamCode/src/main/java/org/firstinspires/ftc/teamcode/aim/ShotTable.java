@@ -35,6 +35,32 @@ public final class ShotTable {
     /** A distance past this is a lost position, not a shot: the field's corner is 73 in from the cell. SPEC, rounded up. */
     public static final double FARTHEST_SHOT_IN = 80.0;
 
+    /** From here out a shot is far: its feed waits for the wheel after each pollen (V2TeleOp, VolleySequence.pace), and the
+     *  wheel is asked for a little more (farExtraRpm). SET BY HAND: every volley that went well on
+     *  2026-12-31 was from 49 to 57 in, and 68 in was 2 of 4. */
+    public static double FAR_FROM_IN = 62.0;
+    /** Extra rpm at FAR_FROM_IN and at the last row, for what the wheel settles under its target. CALIBRATED FROM ROBOT
+     *  (V2TeleOp-20261231-173947.rlog, one volley at each end): about 30 under from 57 to 68 in, and 3290 of 3350 from
+     *  the corner. NEEDS CHECKING on the robot. */
+    public static double[] FAR_EXTRA_RPM = {30.0, 60.0};
+    /** A far shot's feed stops when the wheel is this far under the table's speed, and starts again at FAR_GO_RPM under.
+     *  SET BY HAND: wider than the hub's 43 rpm velocity step. NEEDS CHECKING. */
+    public static double FAR_STOP_RPM = 80.0;
+    public static double FAR_GO_RPM = 35.0;
+
+    /** A known distance far enough out for the far shot's feed. */
+    public static boolean isFar(double distanceIn) {
+        return distanceIn >= FAR_FROM_IN && distanceIn <= FARTHEST_SHOT_IN;   // NaN: false
+    }
+
+    /** What to ask of the wheel over the table's speed from this far, rpm: 0 nearer than FAR_FROM_IN. */
+    public static double farExtraRpm(double distanceIn) {
+        if (!isFar(distanceIn)) return 0.0;
+        double last = DISTANCE_IN[DISTANCE_IN.length - 1];
+        double f = Math.min(1.0, (distanceIn - FAR_FROM_IN) / (last - FAR_FROM_IN));
+        return FAR_EXTRA_RPM[0] + f * (FAR_EXTRA_RPM[1] - FAR_EXTRA_RPM[0]);
+    }
+
     /** The distance used with no usable pose and in MANUAL, inches: the middle of the usual range.
      *  SET BY HAND. */
     public static double DEFAULT_DISTANCE_IN = 52.0;

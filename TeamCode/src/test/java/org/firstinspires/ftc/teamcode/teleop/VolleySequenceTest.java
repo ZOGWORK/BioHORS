@@ -113,4 +113,40 @@ class VolleySequenceTest {
         assertTrue(volley.requestsGates(), "fired on the timeout");
         assertFalse(volley.firedAtSpeed(), "a timed-out volley is not at speed");
     }
+
+    /** A far shot: the feed waits while the wheel is down, and the window still gives a full feed. */
+    @Test
+    void aSlowWheelHoldsTheFeedAndTheWindowWaitsForIt() {
+        volley.press();
+        run(TICK, true);
+        int fed = 0, held = 0;
+        for (int i = 0; i < 500 && volley.requestsGates(); i++) {
+            double t = i * TICK;
+            if (volley.pace(t > 0.3 && t < 0.7)) held++;
+            else fed++;
+            clock.advance(TICK);
+            volley.update(true);
+        }
+        assertEquals(0.4, held * TICK, 2.5 * TICK, "held while the wheel was down");
+        assertEquals(VolleySequence.FIRE_WINDOW_S, fed * TICK, 2.5 * TICK, "and the whole window still fed");
+    }
+
+    /** A wheel that never comes back cannot stop the volley. */
+    @Test
+    void aWheelThatNeverRecoversIsFedAnyway() {
+        volley.press();
+        run(TICK, true);
+        int held = 0, loops = 0;
+        while (volley.requestsGates() && loops < 1000) {
+            if (volley.pace(true)) held++;
+            clock.advance(TICK);
+            volley.update(true);
+            loops++;
+        }
+        assertEquals(VolleySequence.MAX_HOLD_S, held * TICK, 2.5 * TICK, "one wait, then it feeds");
+        assertFalse(volley.running(), "and it ends");
+        volley.press();
+        run(TICK, true);
+        assertTrue(volley.pace(true), "the next volley can wait again");
+    }
 }

@@ -85,6 +85,8 @@ final class TeleopFrame {
     boolean shooterFault;
     /** The Y volley's gate is open and it feeds. */
     boolean firing;
+    /** A far shot: the feed is stopped for a moment, for the wheel to get back to speed. */
+    boolean holdFeed;
     /** B left the gate open (and the shooter fault allows it). */
     boolean bGateOpen;
     /** B's toggle is open, whatever the fault. */

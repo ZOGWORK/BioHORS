@@ -29,6 +29,7 @@ final class TeleopLog {
         RlogTelemetry.record("Turret/leadDeg", f.leadDeg);
         RlogTelemetry.record("Shot/distanceIn", f.distanceIn);
         RlogTelemetry.record("Shot/aimErrorDeg", f.aimErrorDeg);
+        RlogTelemetry.record("Shot/holdFeed", f.holdFeed);
         RlogTelemetry.record("Shot/facingAway", f.facingAway);
         if (V2Constants.SHOT_TABLE_ENABLED) RlogTelemetry.record("Hood/deg", robot.getHoodDeg());
         if (f.findingShots) {

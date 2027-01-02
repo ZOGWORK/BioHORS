@@ -62,6 +62,8 @@ final class V2TeleOpCommands {
 
     /** This loop: nothing about the aim makes a volley wait (V2TeleOp). */
     boolean aimAllowsShot = true;
+    /** A far shot (ShotTable.isFar) is waiting for the wheel: no volley starts, and a running one holds its feed. */
+    boolean farWheelSlow = false;
 
     final VolleySequence volleySequence = new VolleySequence();
     /** The Y volley. Scheduled while, and only while, the sequence is running (it finishes when the
@@ -82,7 +84,7 @@ final class V2TeleOpCommands {
         this.fullRpm = robot.shooter.getTargetRpm();
         this.startRpm = fullRpm;
         this.volley = V2Commands.teleopVolley(volleySequence,
-                () -> !shooterFault && aimAllowsShot && robot.shooter.isAtTarget());
+                () -> !shooterFault && aimAllowsShot && !farWheelSlow && robot.shooter.isAtTarget());
         this.turretResetHold = Commands.waitUntil(() -> !turretResetHolding()).requiring(robot.turret);
     }
 
