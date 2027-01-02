@@ -44,6 +44,8 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
     static final String CHECK_OFF_FIELD = "sim.v2.poseCheckOffField";
     /** VolleySequence.BOOST_RPM_PER_SHOT for this run. */
     static final String VOLLEY_BOOST_RPM = "sim.v2.volleyBoostRpm";
+    /** V2Constants.FAR_SHOT_FEED for this run (on on the robot). */
+    static final String FAR_FEED = "sim.v2.farShotFeed";
     /** V2Constants.GATE_TOGGLE_ON_B for this run (off on the robot). */
     static final String GATE_ON_B = "sim.v2.gateToggleOnB";
     /** {V2Constants.TURRET_SENSE_FORWARD_VOLTS, TURRET_SENSE_DEG_PER_VOLT} for this run (not calibrated yet). */
@@ -111,6 +113,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
         boolean savedAimThrough = V2Constants.TURRET_AIM_THROUGH_POSE_FAULT;
         boolean savedCheckOffField = V2Constants.POSE_CHECK_OFF_FIELD;
         double savedBoost = VolleySequence.BOOST_RPM_PER_SHOT;
+        boolean savedFarFeed = V2Constants.FAR_SHOT_FEED;
         boolean savedGateOnB = V2Constants.GATE_TOGGLE_ON_B;
         double savedVolts = V2Constants.TURRET_SENSE_FORWARD_VOLTS, savedPerVolt = V2Constants.TURRET_SENSE_DEG_PER_VOLT;
         Runnable robotsHood = Boolean.TRUE.equals(blackboard.get(DESIGNED_HOOD)) ? DesignedHood.set() : () -> { };
@@ -126,6 +129,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             }
             if (blackboard.containsKey(HIVE_ENABLED)) V2Constants.HIVE_CAMERA_ENABLED = (Boolean) blackboard.get(HIVE_ENABLED);
             if (blackboard.containsKey(VOLLEY_BOOST_RPM)) VolleySequence.BOOST_RPM_PER_SHOT = (Double) blackboard.get(VOLLEY_BOOST_RPM);
+            if (blackboard.containsKey(FAR_FEED)) V2Constants.FAR_SHOT_FEED = (Boolean) blackboard.get(FAR_FEED);
             if (blackboard.containsKey(GATE_ON_B)) V2Constants.GATE_TOGGLE_ON_B = (Boolean) blackboard.get(GATE_ON_B);
             if (blackboard.containsKey(CHECK_OFF_FIELD)) V2Constants.POSE_CHECK_OFF_FIELD = (Boolean) blackboard.get(CHECK_OFF_FIELD);
             if (blackboard.containsKey(AIM_THROUGH_FAULT)) V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = (Boolean) blackboard.get(AIM_THROUGH_FAULT);
@@ -161,6 +165,7 @@ public final class ConfiguredV2TeleOp extends V2TeleOp {
             V2Constants.TURRET_AIM_THROUGH_POSE_FAULT = savedAimThrough;
             V2Constants.POSE_CHECK_OFF_FIELD = savedCheckOffField;
             VolleySequence.BOOST_RPM_PER_SHOT = savedBoost;
+            V2Constants.FAR_SHOT_FEED = savedFarFeed;
             V2Constants.GATE_TOGGLE_ON_B = savedGateOnB;
             V2Constants.INTAKE_EMPTY_AMPS = savedEmpty;
             V2Constants.INTAKE_FULL_AMPS = savedFull;

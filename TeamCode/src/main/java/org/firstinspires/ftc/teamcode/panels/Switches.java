@@ -25,5 +25,7 @@ public final class Switches {
     @Sorter(sort = 5) public static boolean servoProfiles = V2Constants.SERVO_PROFILES_ENABLED;
     /** Teleop: Y does not shoot while the robot faces away from the hive. */
     @Sorter(sort = 7) public static boolean yNeedsHive = V2Constants.Y_NEEDS_HIVE;
+    /** Teleop, from 62 in out: Y waits for the wheel after each pollen. */
+    @Sorter(sort = 8) public static boolean farShotFeed = V2Constants.FAR_SHOT_FEED;
     @Sorter(sort = 6) public static double aimTowardOpeningIn = FieldTargets.AIM_TOWARD_OPENING_IN;
 }

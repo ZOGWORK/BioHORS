@@ -66,6 +66,13 @@ public class VolleySequence {
     private Phase phase = Phase.IDLE;
     private boolean firedAtSpeed = false;
 
+    /** A far shot's feed waits for the wheel ({@link #pace}): the longest one wait, and all of a volley's waits together,
+     *  seconds, so a wheel that never gets back to speed cannot stop the volley. SET BY HAND: NEEDS CHECKING on the robot. */
+    public static double MAX_HOLD_S = 0.6;
+    public static double MAX_HELD_S = 2.0;
+    private boolean holding = false;
+    private double holdSinceS, heldS, lastS;
+
     public VolleySequence() {
         this(ElapsedTime::new);
     }
@@ -87,15 +94,38 @@ public class VolleySequence {
      * @param shootersReady every healthy shooter is at its target, and at least one is healthy
      */
     public void update(boolean shootersReady) {
+        if (phase != Phase.FIRE) {
+            holding = false;
+            heldS = 0;
+        }
         if (phase == Phase.SPIN_UP) {
             if (shootersReady || timer.seconds() >= SPINUP_TIMEOUT_S) {
                 firedAtSpeed = shootersReady;
                 phase = Phase.FIRE;
                 timer.reset();
             }
-        } else if (phase == Phase.FIRE && timer.seconds() >= FIRE_WINDOW_S) {
+        } else if (phase == Phase.FIRE && feedSeconds() >= FIRE_WINDOW_S) {
             phase = Phase.IDLE;
         }
+    }
+
+    /**
+     * Once per loop in the fire window of a far shot, before the feed is set: true holds the intake and transfer still,
+     * with the gate open, while the wheel is still down from the last pollen. The window and the last pollen's extra
+     * feed do not count that time. Never called, or always with false: the volley is as it always was.
+     */
+    public boolean pace(boolean wheelSlow) {
+        double now = phase == Phase.FIRE ? timer.seconds() : 0;
+        if (holding) heldS += Math.max(0, now - lastS);
+        lastS = now;
+        if (phase != Phase.FIRE || !wheelSlow) holdSinceS = now;
+        holding = phase == Phase.FIRE && wheelSlow && now - holdSinceS < MAX_HOLD_S && heldS < MAX_HELD_S;
+        return holding;
+    }
+
+    /** Seconds of this fire window that the feed has run. */
+    private double feedSeconds() {
+        return timer.seconds() - heldS;
     }
 
     public Phase phase() {
@@ -108,7 +138,7 @@ public class VolleySequence {
 
     /** The fire window is down to its last pollen: feed at LAST_BALL_FEED. */
     public boolean feedingLastBall() {
-        return phase == Phase.FIRE && timer.seconds() >= LAST_BALL_FROM_S;
+        return phase == Phase.FIRE && feedSeconds() >= LAST_BALL_FROM_S;
     }
 
     /** The shooters are on for the volley (on top of whatever else has them on). */
@@ -126,7 +156,7 @@ public class VolleySequence {
     /** Rpm to add to the shooter's target now: one step a pollen through the fire window, 0 otherwise. */
     public double boostRpm() {
         if (phase != Phase.FIRE) return 0.0;
-        return boostRpmAt(timer.seconds());
+        return boostRpmAt(feedSeconds());
     }
 
     /** The teleop's boost this many seconds into a fire window: one BOOST_RPM_PER_SHOT step a pollen after

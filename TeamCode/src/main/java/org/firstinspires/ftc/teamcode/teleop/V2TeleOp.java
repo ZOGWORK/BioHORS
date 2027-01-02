@@ -578,6 +578,16 @@ public class V2TeleOp extends LinearOpMode {
             cmds.shooterFault = shooterFault;   // the volley's ready, in Scheduler.execute() below
             cues.shooterFault(shooterFault);
 
+            // ----- A far shot waits for the wheel (ShotTable.isFar); nearer, none of this does anything -----
+            // The distance the speed is set from: in practice MANUAL's too, else none in MANUAL.
+            double speedDistanceIn = practice() && f.poseOk ? f.distanceIn : shotDistanceIn;
+            boolean far = V2Constants.FAR_SHOT_FEED && V2Constants.SHOT_TABLE_ENABLED && !shooterFault && ShotTable.isFar(speedDistanceIn);
+            double underRpm = cmds.fullRpmAt(speedDistanceIn) - robot.shooter.getCurrentRpm();
+            cmds.farWheelSlow = far && underRpm > (cmds.farWheelSlow ? ShotTable.FAR_GO_RPM : ShotTable.FAR_STOP_RPM);
+            if (far && volley.phase() == VolleySequence.Phase.SPIN_UP) cmds.farWheelSlow = underRpm > ShotTable.FAR_GO_RPM;
+            boolean holdFeed = volley.pace(cmds.farWheelSlow);
+            f.holdFeed = holdFeed;
+
             // ----- Intake / transfer / gate: B toggles the gate only (when GATE_TOGGLE_ON_B); the Y volley fires for its window -----
             // B's toggle is off unless V2Constants.GATE_TOGGLE_ON_B (the team, 2026-12-13) or in
             // practice, where it is always on (the team, 2026-12-29); turning it
@@ -606,6 +616,9 @@ public class V2TeleOp extends LinearOpMode {
             if (outtaking) {
                 robot.intake.outtake();
                 robot.transfer.setPower(-V2Constants.TRANSFER_OUTTAKE_POWER);
+            } else if (firing && holdFeed) {
+                robot.intake.setPower(0.0);
+                robot.transfer.setPower(0.0);
             } else {
                 boolean lastBall = firing && volley.feedingLastBall();
                 robot.intake.setPower(lastBall ? VolleySequence.LAST_BALL_FEED : firing ? V2Constants.INTAKE_FEED_POWER
@@ -640,9 +653,10 @@ public class V2TeleOp extends LinearOpMode {
             // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
             // pollen), so the 4th of a rapid fire is not short.
             // In practice the speed follows the distance in MANUAL too, while the position is good.
-            double fullRpm = cmds.fullRpmAt(practice() && f.poseOk ? f.distanceIn : shotDistanceIn);
+            double fullRpm = cmds.fullRpmAt(speedDistanceIn);
             if (practice() && V2Constants.SHOT_TABLE_ENABLED) f.regressionRpm = fullRpm;
-            robot.shooter.setTargetRpm(fullSpeed ? fullRpm + volley.boostRpm()
+            double farExtraRpm = far ? ShotTable.farExtraRpm(speedDistanceIn) : 0.0;
+            robot.shooter.setTargetRpm(fullSpeed ? fullRpm + farExtraRpm + volley.boostRpm()
                     : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));
             robot.shooter.setShooterOn(!cmds.shooterOff);
 

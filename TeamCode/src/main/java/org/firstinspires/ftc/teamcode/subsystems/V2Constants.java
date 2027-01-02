@@ -401,6 +401,11 @@ public final class V2Constants {
     /** READY is held back when our cell was seen down this recently, seconds. PLACEHOLDER. */
     public static double HIVE_UP_TRUST_S = 3.0;
 
+    // ===== Far shots =====
+    /** True: from ShotTable.FAR_FROM_IN out, a Y volley waits for the wheel before the first pollen and after each one. Nearer
+     *  than that nothing changes. SET BY HAND (2027-01-01); never run on a robot. Live in Panels (Switches). */
+    public static boolean FAR_SHOT_FEED = true;
+
     // ===== Transfer =====
     /** Transfer power while a teleop volley fires (feeds the shooter), [0, 1]. SET BY HAND (the team, 2026-12-13, tuned on the robot in Panels: grouping "perfect" at these);
      *  0.9 and 0.95 were tried); 0.9 again SET BY HAND (the team, 2026-12-21); full power SET BY HAND (the team, 2026-12-29: two shooter
