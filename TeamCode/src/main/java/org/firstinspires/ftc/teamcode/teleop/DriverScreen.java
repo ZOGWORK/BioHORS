@@ -74,10 +74,14 @@ final class DriverScreen {
             telemetry.addLine("  clear it, then hold X at the reset spot (or double-tap X) to try again");
         }
         telemetry.addData("Shot", shotLine(f));
-        if (!Double.isNaN(f.regressionRpm)) {   // V3 Testing: always shown, as the wheel idles until Y
-            boolean known = f.poseOk && f.distanceIn <= ShotTable.FARTHEST_SHOT_IN;
-            telemetry.addData("Regression", known ? String.format(Locale.ROOT, "%.0f in -> %.0f rpm", f.distanceIn, f.regressionRpm)
-                    : String.format(Locale.ROOT, "POSITION LOST, %.0f rpm: hold X at the reset spot", f.regressionRpm));
+        // The speed the distance gives, and what the drivers added to it (the wheel itself may be idling).
+        String speed = "";
+        if (!Double.isNaN(f.regressionRpm)) {
+            speed = String.format(Locale.ROOT, " -> %.0f rpm%s", f.regressionRpm,
+                    cmds.rpmOffset() == 0.0 ? "" : String.format(Locale.ROOT, " (%+.0f yours)", cmds.rpmOffset()));
+            if (!f.poseOk || f.distanceIn > ShotTable.FARTHEST_SHOT_IN) {
+                telemetry.addLine("POSITION LOST" + speed + ": hold X at the reset spot");
+            }
         }
 
         Boolean aboard = robot.pollenAboard.loaded();
@@ -87,7 +91,7 @@ final class DriverScreen {
         telemetry.addData("Shooter", "%.0f / %.0f rpm", robot.shooter.getCurrentRpm(), robot.shooter.getTargetRpm());
         // For the team's distance -> rpm table: from the turret pivot to the target cell's aim point.
         telemetry.addData("Distance", Double.isNaN(f.distanceIn) ? "no pose"
-                : String.format(Locale.ROOT, "%.1f in (%s %s)", f.distanceIn, f.alliance, f.cell));
+                : String.format(Locale.ROOT, "%.1f in (%s %s)%s", f.distanceIn, f.alliance, f.cell, speed));
         telemetry.addData("Turret", "%+.0f deg%s", robot.turret.estimatedAngleDeg(),
                 f.nudgeDeg == 0.0 ? "" : String.format(Locale.ROOT, "  (nudged %+.0f)", f.nudgeDeg));
         if (f.hive != null) telemetry.addData("Hive", hiveLine(f));

@@ -27,5 +27,7 @@ public final class Switches {
     @Sorter(sort = 7) public static boolean yNeedsHive = V2Constants.Y_NEEDS_HIVE;
     /** Teleop, from 62 in out: Y waits for the wheel after each pollen. */
     @Sorter(sort = 8) public static boolean farShotFeed = V2Constants.FAR_SHOT_FEED;
+    /** Teleop: rpm added to what the distance gives, everywhere. + = faster. */
+    @Sorter(sort = 9) public static double rpmOffset = V2Constants.TELEOP_RPM_OFFSET;
     @Sorter(sort = 6) public static double aimTowardOpeningIn = FieldTargets.AIM_TOWARD_OPENING_IN;
 }

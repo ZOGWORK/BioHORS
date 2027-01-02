@@ -401,6 +401,17 @@ public final class V2Constants {
     /** READY is held back when our cell was seen down this recently, seconds. PLACEHOLDER. */
     public static double HIVE_UP_TRUST_S = 3.0;
 
+    // ===== Teleop speed offset =====
+    /** Added to the speed the distance gives (ShotTable), at every distance, with gamepad1's dpad trim on top; rpm, + = faster.
+     *  The one number to type for "a bit more" or "a bit less" (the team, 2027-01-01: an adjustment is an offset to the
+     *  regression, never a fixed speed). Not the autos, nor the idle. SET BY HAND. Live in Panels (Switches). */
+    public static double TELEOP_RPM_OFFSET = 0.0;
+
+    /** False while both hood positions are the same: the hood stays put, and teleop uses ShotTable.FIXED_HOOD_RPM. */
+    public static boolean hoodMoves() {
+        return Math.abs(HOOD_POS_AT_15 - HOOD_POS_AT_25) > 1e-6;
+    }
+
     // ===== Far shots =====
     /** True: from ShotTable.FAR_FROM_IN out, a Y volley waits for the wheel before the first pollen and after each one. Nearer
      *  than that nothing changes. SET BY HAND (2027-01-01); never run on a robot. Live in Panels (Switches). */

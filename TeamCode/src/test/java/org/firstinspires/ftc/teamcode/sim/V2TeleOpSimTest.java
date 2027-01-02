@@ -1091,7 +1091,7 @@ class V2TeleOpSimTest {
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_DIR, dir.toString());
         OpMode.blackboard.put(ConfiguredV2TeleOp.LOG_FILE, file.getFileName().toString());
         sim.setTransferLoad(POLLEN_AGAINST_GATE);   // pollen aboard: the shooter goes to full speed
-        final double TABLE_RPM = 3080.0;   // 3183 x 0.968 = 3081.1, to the nearest 10: ShotTable's speed for this spot's 41.2 in, written out
+        final double TABLE_RPM = 3140.0;   // ShotTable.FIXED_HOOD_RPM x 0.968 for this spot's 41.2 in, to the nearest 10, written out
         int ticks = 300;
         List<Sample> s = run(sim, ticks, (phase, tick, g1, g2) -> {
             // No PLAY check: the driver's intake, held for 1 s, finds the pollen.

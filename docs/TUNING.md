@@ -296,7 +296,8 @@ shooter fitted:
    page, 0.01 at a time, until close shots go in. Watch the hood: a higher number pushes it down, and too far either
    way drives it into a stop.
 4. To turn it off, `shotTable` on the **Switches** page, before INIT: the hood is then left alone and the speed is
-   the Shooter page's `targetRpm`. While on, that number does nothing in teleop.
+   the Shooter page's `targetRpm`. While on, that number does nothing in teleop: type an offset into `rpmOffset` on the Switches page,
+   or use gamepad1's dpad (50 a press). Both add to the speed the distance gives.
 5. The points come from **🐝 Regression TeleOp**: hold X at the reset spot first, stop at a distance, dpad left / right
    for the speed and the bumpers for the hood until 4 of 4 go in, then dpad up to save the point. Shoot from about 40, 52 and 70 in. If all are short or long by about the same, change
    `ShotTable.RPM_SCALE` (0.968 since 2026-12-31, 3150 rpm in MANUAL; 0.978 = 1 % faster than that). If only one distance is off, change that row.

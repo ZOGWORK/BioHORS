@@ -303,7 +303,6 @@ public class V2TeleOp extends LinearOpMode {
         // The button actions as Ivy commands, and the driver state they change (manual, shooterOff,
         // fullRpm, nudgeDeg, gateToggledOpen, hoodPos, the Y volley): see V2TeleOpCommands.
         V2TeleOpCommands cmds = new V2TeleOpCommands(robot, gamepad1, gamepad2);
-        cmds.fixedHoodTable = practice();
         cmds.manual = findingShots();   // its turret stays forward; a double tap of X still toggles it
         VolleySequence volley = cmds.volleySequence;
         ElapsedTime sincePlay = new ElapsedTime();
@@ -579,8 +578,10 @@ public class V2TeleOp extends LinearOpMode {
             cues.shooterFault(shooterFault);
 
             // ----- A far shot waits for the wheel (ShotTable.isFar); nearer, none of this does anything -----
-            // The distance the speed is set from: in practice MANUAL's too, else none in MANUAL.
-            double speedDistanceIn = practice() && f.poseOk ? f.distanceIn : shotDistanceIn;
+            // The distance the speed is set from, in MANUAL too (the team, 2027-01-01). None in the Regression TeleOp,
+            // with the position lost, or further out than any shot: the table's default distance.
+            double speedDistanceIn = !findingShots() && f.poseOk ? f.distanceIn : shotDistanceIn;
+            if (speedDistanceIn > ShotTable.FARTHEST_SHOT_IN) speedDistanceIn = Double.NaN;
             boolean far = V2Constants.FAR_SHOT_FEED && V2Constants.SHOT_TABLE_ENABLED && !shooterFault && ShotTable.isFar(speedDistanceIn);
             double underRpm = cmds.fullRpmAt(speedDistanceIn) - robot.shooter.getCurrentRpm();
             cmds.farWheelSlow = far && underRpm > (cmds.farWheelSlow ? ShotTable.FAR_GO_RPM : ShotTable.FAR_STOP_RPM);
@@ -652,9 +653,8 @@ public class V2TeleOp extends LinearOpMode {
             f.fullSpeed = fullSpeed;
             // A volley's later pollen get a little more speed (VolleySequence.boostRpm, a step a
             // pollen), so the 4th of a rapid fire is not short.
-            // In practice the speed follows the distance in MANUAL too, while the position is good.
             double fullRpm = cmds.fullRpmAt(speedDistanceIn);
-            if (practice() && V2Constants.SHOT_TABLE_ENABLED) f.regressionRpm = fullRpm;
+            if (!findingShots() && V2Constants.SHOT_TABLE_ENABLED) f.regressionRpm = fullRpm;
             double farExtraRpm = far ? ShotTable.farExtraRpm(speedDistanceIn) : 0.0;
             robot.shooter.setTargetRpm(fullSpeed ? fullRpm + farExtraRpm + volley.boostRpm()
                     : Math.min(V2Constants.SHOOTER_IDLE_RPM, fullRpm));

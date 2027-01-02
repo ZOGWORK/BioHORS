@@ -17,7 +17,7 @@ public final class Shooter {
     private Shooter() {
     }
 
-    /** The full shooting speed, flywheel rpm. */
+    /** For the tuners, and teleop with the shot table off. In teleop use rpmOffset on the Switches page. */
     @Sorter(sort = 1) public static double targetRpm = MechanismConstants.V2_SHOOTER.targetRpm;
     /** Feedforward: 1 = the power the measured top speed says the target needs. Tune this one first. */
     @Sorter(sort = 2) public static double kF = MechanismConstants.V2_SHOOTER.kF;
