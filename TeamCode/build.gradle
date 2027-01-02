@@ -18,6 +18,8 @@ apply from: '../build.dependencies.gradle'
 
 // True when this build was asked for a live sim session (the driveSim task below).
 def liveDriveRequested = gradle.startParameter.taskNames.any { it == 'driveSim' || it.endsWith(':driveSim') }
+// True when this build was asked for the Shot Lab window (the shotLab task below).
+def shotLabRequested = gradle.startParameter.taskNames.any { it == 'shotLab' || it.endsWith(':shotLab') }
 
 android {
     namespace = 'org.firstinspires.ftc.teamcode'
@@ -75,6 +77,19 @@ android {
                 testLogging.showStandardStreams = true
                 outputs.upToDateWhen { false }
             }
+            // `gradlew shotLab` opens the Shot Lab (ShotLabSession, docs/SHOT_LAB.md) and runs nothing else. No
+            // controller and no GLFW, so it opens on macOS too. -Pscreenshot=<path from the project root> writes a
+            // picture of the window once its answers are in, then closes it.
+            if (shotLabRequested) {
+                systemProperty 'sim.shotlab', 'true'
+                if (project.hasProperty('screenshot')) {
+                    systemProperty 'sim.shotlab.screenshot', rootProject.file(project.property('screenshot').toString()).absolutePath
+                }
+                systemProperty 'java.awt.headless', 'false'
+                filter.includeTestsMatching 'org.firstinspires.ftc.teamcode.sim.ShotLabSession'
+                testLogging.showStandardStreams = true
+                outputs.upToDateWhen { false }
+            }
         }
     }
 }
@@ -109,5 +124,14 @@ apply from: "$rootDir/simloop-starter/simloop.gradle"
 tasks.register('driveSim') {
     group = 'simulation'
     description = 'Drive MainHorsTeleOp in SimLoop with a USB game controller; records an RLOG under TeamCode/build/sim/live/.'
+    dependsOn 'testDebugUnitTest'
+}
+
+// The Shot Lab: drag the robot round the field and see the shot, its room for error and a heat map (docs/SHOT_LAB.md):
+//     .\gradlew.bat shotLab                      (Windows; ./gradlew shotLab elsewhere)
+//     .\gradlew.bat shotLab "-Pscreenshot=TeamCode/build/sim/shotlab.png"
+tasks.register('shotLab') {
+    group = 'simulation'
+    description = 'Open the Shot Lab: the V2 shot from anywhere on the field, with the real ball physics.'
     dependsOn 'testDebugUnitTest'
 }

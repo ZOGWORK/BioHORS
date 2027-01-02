@@ -1,0 +1,69 @@
+# The Shot Lab
+
+A window on the laptop. Drag the robot round the field and see the ball's flight, the wheel speed and hood to use,
+where to point, and how many inches the ball clears the cell's opening by. It runs the same ball physics as the sim
+tests (SimLoop's game pieces flying into the real hinged hive), so the window and the tests cannot disagree.
+
+**Nothing here has run on the robot.** It is a sim, matched to 35 real balls shot on 2026-12-31.
+
+## Open it
+
+```
+.\gradlew.bat shotLab          (Windows, PowerShell)
+./gradlew shotLab              (macOS, Linux)
+```
+
+It needs no controller, so it opens on macOS too (`driveSim` does not). The first answer takes about half a second
+while Java warms up; after that an answer comes about 5 ms after you let go of the mouse, and the room for error
+about 20 ms later.
+
+`.\gradlew.bat shotLab "-Pscreenshot=TeamCode/build/sim/shotlab.png"` writes a picture of the window and closes it.
+
+## What you see
+
+- **Top line, big:** IN or OUT, and the inches to spare. Under it: how far the wheel speed and the aim can be off
+  and the ball still goes in ("200 rpm slower or 160 faster; the aim over 6 deg right or over 6 left").
+- **The field from above.** Drag the robot (the red or blue box) or the pink aim point. The grey ring is where
+  today's robot aims. The coloured squares are a heat map of today's robot (its table speed and its aim point) from
+  each spot: green still goes in with the speed 60 rpm off or the aim 1.5 deg off, yellow goes in with less room,
+  red misses.
+- **From the side** and **from the audience:** both hives, the ball's path, a dot every 0.1 s. Pink: the opening.
+- **The opening, as the robot sees it:** the ball's outline where its centre crosses the opening.
+- **The numbers:** distance (turret to the cell's middle, the distance the robot's table uses), which way the shot
+  points, the wheel speed, the hood, the angle and speed the ball leaves at, the time to the opening, the angle it
+  comes down at, and today's robot from the same spot.
+
+While you drag, the path is a quick one (no walls, pale). When you let go, the real physics replaces it.
+
+## The controls
+
+- **Alliance, Cell.** South is the audience's side. Changing either mirrors the robot and aim point across.
+- **Robot x, y; Aim point x, y.** Inches from the field's centre: +x toward BLUE's wall, +y away from the audience.
+  Type a number and press Enter. The robot stays on its half and outboard of the cell (as `V2ShootingZone` draws
+  those lines); the aim point stays on the cell.
+- **MANUAL.** Ticked, the whole robot turns to aim, as in MANUAL mode (turret locked forward). Unticked, the robot
+  keeps its heading and the turret turns; past 155 deg the screen says so.
+- **Fixed hood / Moving hood.** Today the hood does not move (its servo sits at 0, its real angle is not measured;
+  the code assumes 21 deg). Fixed is the default. Moving (15 to 25 deg) is for after the re-mesh.
+- **Hood angle.** Degrees back from VERTICAL, as in the robot code: 21 means the ball leaves 69 deg above the floor.
+- **Wheel speed.** The real robot's rpm.
+- **Grip.** How much of the wheel's rim speed the ball leaves with (times two: a ball rolling between a moving wheel
+  and a still hood moves at half the rim's speed). The default, 0.4555, makes the sim's speeds the robot's
+  (CALIBRATED FROM ROBOT, 2026-12-31).
+- **Air drag.** SimLoop's drag number, per inch. 0 is a vacuum, which is what every other sim number was found with.
+- **Best shot.** The middle of the speeds that score from here (and, in Moving mode, the hood where that range is
+  widest).
+- **Best aim.** Of aim points across the cell and toward its opening, the one where the shot and four small errors
+  (speed 60 rpm off each way, aim 1.5 deg off each way) score most, then the one with the most inches to spare.
+- **Today's aim point / Today's table speed.** Put the robot's own choice back.
+
+## What "inches to spare" means
+
+The cell's opening is its open outer face: 20 in across and 14 in high in the hive's own frame, tilted with the bar
+30 deg (the hive resting on its stop), so it faces outward and 30 deg up. Follow the ball's centre along its free
+path (the same launch and air drag, nothing to hit) to where it first crosses that face's plane. The spare is the
+distance from the centre to the nearest edge of the opening, less the ball's radius (1.4 in). Positive: that much
+room between the ball and the rim. Negative: the ball touches the rim, or misses the opening.
+
+**IN or OUT always comes from the physics** (the ball ends up sitting in the cell), never from the spare. They can
+disagree: a ball can touch the rim (negative spare) and still drop in, or clear the rim and bounce back out.
