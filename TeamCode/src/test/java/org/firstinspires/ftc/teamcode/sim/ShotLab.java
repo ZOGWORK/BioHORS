@@ -75,6 +75,19 @@ public class ShotLab implements ShotLabWindow.Backend {
     java.nio.file.Path csv = new java.io.File(PhysicsTipDemoTest.projectRoot(), "docs/data/robot-volleys.csv").toPath();
     List<ShotFit.Volley> volleys = new ArrayList<>();
     ShotFit.Fit fit;
+    /** The saved spots (docs/data/shot-spots.csv), the one picked, and the robot's table built from them. */
+    java.nio.file.Path spotsFile = new java.io.File(PhysicsTipDemoTest.projectRoot(), "docs/data/shot-spots.csv").toPath();
+    java.nio.file.Path exportFile = new java.io.File(PhysicsTipDemoTest.projectRoot(), "TeamCode/src/main/assets/shot-map.csv").toPath();
+    List<ShotSpots.Spot> spots = new ArrayList<>();
+    ShotSpots.Spot picked;
+    boolean follow;
+    /** Bumped by every change to the spots; a table is good for export only if built from the current ones. */
+    long spotsVersion;
+    List<ShotSpots.Point> table;
+    List<String> tableMisses = new ArrayList<>();
+    long tableVersion = -1;
+    double tableGrip = Double.NaN, tableDrag = Double.NaN;
+    String tableWords = "";
     /** The Test shots fields as typed. */
     final java.util.Map<String, String> typed = new java.util.HashMap<>();
 
@@ -92,6 +105,32 @@ public class ShotLab implements ShotLabWindow.Backend {
         aimY = a[1];
         aimRobot();
         loadVolleys();
+        loadSpots();
+    }
+
+    /** Reads the saved spots again; a missing file is no spots, a broken one says so. */
+    synchronized void loadSpots() {
+        try {
+            spots = ShotSpots.read(spotsFile);
+        } catch (Exception e) {
+            spots = new ArrayList<>();
+            status = "Could not read " + spotsFile.getFileName() + ": " + e.getMessage();
+        }
+        picked = null;
+        spotsVersion++;
+    }
+
+    /** With "follow the blended aim" on: the aim point, speed and hood from the saved spots round the robot. */
+    private synchronized void followBlend() {
+        if (!follow) return;
+        double[] p = pivot();
+        double[] b = ShotSpots.blend(spots, alliance, cell, p[0], p[1]);
+        if (b == null) return;
+        rpm = Math.round(b[0]);
+        hoodDeg = b[1];
+        aimX = b[2];
+        aimY = b[3];
+        aimRobot();
     }
 
     /** Reads the CSV again; a missing or broken file leaves no volleys and says so. */
@@ -169,14 +208,21 @@ public class ShotLab implements ShotLabWindow.Backend {
                 .grip(grip).drag(drag);
     }
 
-    /** Today's robot from here: its aim point and its table's speed and hood, with this Lab's grip and drag. */
+    /**
+     * Today's Comp TeleOp from here: its aim point and its speed and hood (V2TeleOp, 455ea3a). In turret mode the speed
+     * follows the distance by ShotTable.rpmAt; in MANUAL it is the table's default distance (52 in, 3150 rpm). The
+     * hood does not move today, so it is this Lab's fixed hood; in Moving mode, the table's hood.
+     */
     synchronized ShotCalc.Shot todayShot() {
-        ShotCalc.Shot s = shot();
-        double[] a = FieldTargets.shotAimPoint(alliance, cell);
-        double d = s.distanceIn();
-        s.aim(a[0], a[1]);
-        if (movingHood) s.hood(ShotTable.hoodDegAt(d)).rpm(ShotTable.rpmAt(d));
-        else s.rpm(ShotTable.fixedHoodRpmAt(d));
+        return today(shot(), manual, movingHood);
+    }
+
+    static ShotCalc.Shot today(ShotCalc.Shot from, boolean manual, boolean moving) {
+        ShotCalc.Shot s = from.copy();
+        double[] a = FieldTargets.shotAimPoint(s.alliance, s.cell);
+        double d = manual ? Double.NaN : s.distanceIn();
+        s.aim(a[0], a[1]).rpm(ShotTable.rpmAt(d));
+        if (moving) s.hood(ShotTable.hoodDegAt(d));
         return s;
     }
 
@@ -188,6 +234,7 @@ public class ShotLab implements ShotLabWindow.Backend {
         robotX = c[0];
         robotY = c[1];
         aimRobot();
+        followBlend();
         quick();
     }
 
@@ -238,9 +285,14 @@ public class ShotLab implements ShotLabWindow.Backend {
                         heatToo = true;
                         break;
                     }
+                    case "follow":
+                        follow = Boolean.parseBoolean(value);
+                        followBlend();
+                        break;
                     case "manual":
                         manual = Boolean.parseBoolean(value);
                         aimRobot();
+                        heatToo = true;
                         break;
                     case "hood":
                         movingHood = value.startsWith("Moving");
@@ -381,6 +433,31 @@ public class ShotLab implements ShotLabWindow.Backend {
                 submitPhysics();
                 submitHeat();
                 break;
+            case "addSpot":
+            case "updateSpot":
+            case "deleteSpot":
+            case "mirrorSpots":
+                synchronized (this) {
+                    editSpots(key);
+                    changed();
+                }
+                break;
+            case "saveSpots":
+                saveSpots();
+                break;
+            case "loadSpots":
+                synchronized (this) {
+                    loadSpots();
+                    status = spots.size() + " spots read from " + spotsFile.getFileName() + ".";
+                    changed();
+                }
+                break;
+            case "buildTable":
+                runSearch("Building the robot's table and shooting every point...", g -> buildTable());
+                break;
+            case "exportTable":
+                runSearch("Checking the table before writing it...", g -> exportTable());
+                break;
             default:
                 extraCommand(key);
         }
@@ -425,8 +502,170 @@ public class ShotLab implements ShotLabWindow.Backend {
         return out;
     }
 
-    /** For the phases that add marks after the volleys. */
+    /** A click on a saved spot (marks after the volleys): pick it and show its shot. */
     protected void clickOtherMark(int index) {
+        List<ShotSpots.Spot> here = spotsHere();
+        if (index < 0 || index >= here.size()) return;
+        synchronized (this) {
+            picked = here.get(index);
+            robotX = picked.x;
+            robotY = picked.y;
+            aimX = picked.aimX;
+            aimY = picked.aimY;
+            rpm = picked.rpm;
+            hoodDeg = picked.hoodDeg;
+            aimRobot();
+            quick();
+            status = "Picked spot " + picked.name + ". Change it, then Update this spot.";
+        }
+        submitPhysics();
+    }
+
+    /** The spots of the alliance and cell on screen, in file order. */
+    synchronized List<ShotSpots.Spot> spotsHere() {
+        List<ShotSpots.Spot> out = new ArrayList<>();
+        for (ShotSpots.Spot sp : spots) if (sp.alliance == alliance && sp.cell == cell) out.add(sp);
+        return out;
+    }
+
+    private synchronized void editSpots(String key) {
+        double[] p = pivot();
+        switch (key) {
+            case "addSpot": {
+                ShotSpots.Spot sp = new ShotSpots.Spot();
+                fillSpot(sp, p);
+                java.util.Set<String> used = new java.util.HashSet<>();
+                for (ShotSpots.Spot o : spotsHere()) used.add(o.name);
+                int n = 1;
+                while (used.contains("S" + n)) n++;
+                sp.name = "S" + n;
+                spots.add(sp);
+                picked = sp;
+                status = "Added spot " + sp.name + ".";
+                break;
+            }
+            case "updateSpot":
+                if (picked == null) {
+                    status = "Click a spot (a blue square) first.";
+                    return;
+                }
+                fillSpot(picked, p);
+                status = "Updated spot " + picked.name + ".";
+                break;
+            case "deleteSpot":
+                if (picked == null) {
+                    status = "Click a spot (a blue square) first.";
+                    return;
+                }
+                spots.remove(picked);
+                status = "Deleted spot " + picked.name + ".";
+                picked = null;
+                break;
+            default:
+                spots = ShotSpots.mirrorToAll(spots, alliance, cell);
+                picked = null;
+                status = String.format(Locale.ROOT, "This cell's %d spots copied to the other three cells (their old spots replaced).", spotsHere().size());
+        }
+        spotsVersion++;
+    }
+
+    private void fillSpot(ShotSpots.Spot sp, double[] p) {
+        sp.alliance = alliance;
+        sp.cell = cell;
+        sp.x = Math.round(p[0] * 10) / 10.0;
+        sp.y = Math.round(p[1] * 10) / 10.0;
+        sp.aimX = aimX;
+        sp.aimY = aimY;
+        sp.rpm = rpm;
+        sp.hoodDeg = hoodDeg;
+    }
+
+    void saveSpots() {
+        List<ShotSpots.Spot> copy;
+        String comment;
+        synchronized (this) {
+            copy = new ArrayList<>(spots);
+            comment = String.format(Locale.ROOT, "Speeds are the real robot's rpm at grip %.4f, drag %.4f; hood %s. SET FROM SIM.", grip, drag,
+                    movingHood ? "moving" : String.format(Locale.ROOT, "fixed at %.1f deg (NEEDS MEASUREMENT)", hoodDeg));
+        }
+        try {
+            ShotSpots.write(spotsFile, copy, comment);
+            synchronized (this) {
+                status = copy.size() + " spots saved to " + spotsFile.getFileName() + ".";
+                changed();
+            }
+        } catch (Exception e) {
+            synchronized (this) {
+                status = "Could not save the spots: " + e.getMessage();
+                changed();
+            }
+        }
+    }
+
+    /** Builds the table from the spots and shoots every point; records what missed. */
+    void buildTable() {
+        List<ShotSpots.Spot> copy;
+        double gr, dr;
+        long version;
+        synchronized (this) {
+            copy = new ArrayList<>();
+            for (ShotSpots.Spot sp : spots) copy.add(sp.copy());
+            gr = grip;
+            dr = drag;
+            version = spotsVersion;
+        }
+        List<ShotSpots.Point> t = ShotSpots.build(copy);
+        List<String> misses = ShotSpots.check(t, gr, dr);
+        synchronized (this) {
+            table = t;
+            tableMisses = misses;
+            tableVersion = version;
+            tableGrip = gr;
+            tableDrag = dr;
+            tableWords = t.isEmpty() ? "The table is empty: add spots first."
+                    : misses.isEmpty() ? String.format(Locale.ROOT, "Table: %d points, every one scores in the physics. Ready to export.", t.size())
+                    : String.format(Locale.ROOT, "Table: %d points, %d MISS, so it will not be exported. Add or fix spots near: %s", t.size(), misses.size(),
+                    String.join("; ", misses.subList(0, Math.min(12, misses.size()))) + (misses.size() > 12 ? "; ..." : ""));
+            status = tableWords;
+            changed();
+        }
+    }
+
+    /** Writes the table for the robot, only if it was built from the current spots, grip and drag and every point
+     *  scores; otherwise builds and checks it first. Returns true if written. */
+    boolean exportTable() {
+        boolean fresh;
+        synchronized (this) {
+            fresh = table != null && tableVersion == spotsVersion && tableGrip == grip && tableDrag == drag;
+        }
+        if (!fresh) buildTable();
+        List<ShotSpots.Point> t;
+        String comment;
+        synchronized (this) {
+            if (table.isEmpty() || !tableMisses.isEmpty()) {
+                status = "Not exported. " + tableWords;
+                changed();
+                return false;
+            }
+            t = table;
+            comment = String.format(Locale.ROOT, "From %d saved spots; grip %.4f, drag %.4f; hood %s.", spots.size(), grip, drag,
+                    movingHood ? "moving" : String.format(Locale.ROOT, "fixed at %.1f deg", hoodDeg));
+        }
+        try {
+            if (exportFile.getParent() != null) java.nio.file.Files.createDirectories(exportFile.getParent());
+            java.nio.file.Files.write(exportFile, ShotSpots.export(t, comment).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            synchronized (this) {
+                status = "Could not write the table: " + e.getMessage();
+                changed();
+            }
+            return false;
+        }
+        synchronized (this) {
+            status = String.format(Locale.ROOT, "Exported %d points to %s. The robot uses it only with SHOT_MAP_ENABLED on.", t.size(), exportFile.getFileName());
+            changed();
+        }
+        return true;
     }
 
     /** A point recorded in RED's frame for one of RED's cells, moved to the alliance and cell on screen. */
@@ -605,7 +844,7 @@ public class ShotLab implements ShotLabWindow.Backend {
         room = a.result.scored ? "Working out the room for error..." : "No room: it misses. Try Best shot or Best aim.";
         todayLines = new ArrayList<>();
         if (a.today != null) {
-            todayLines.add(String.format(Locale.ROOT, "Today's robot here: aims at (%.1f, %.1f), %.0f rpm%s: %s.",
+            todayLines.add(String.format(Locale.ROOT, "Today's Comp TeleOp here (%s): aims at (%.1f, %.1f), %.0f rpm%s: %s.", manual ? "MANUAL" : "turret mode",
                     a.todayShot.aimX, a.todayShot.aimY, a.todayShot.rpm,
                     movingHood ? String.format(Locale.ROOT, ", hood %.1f deg", a.todayShot.hoodDeg) : "", a.today.words()));
         }
@@ -638,10 +877,11 @@ public class ShotLab implements ShotLabWindow.Backend {
         long g;
         Alliance a;
         FieldTargets.Cell c;
-        boolean moving;
+        boolean moving, man;
         double hood, gr, dr;
         synchronized (this) {
             g = ++heatGen;
+            man = manual;
             a = alliance;
             c = cell;
             moving = movingHood;
@@ -661,7 +901,7 @@ public class ShotLab implements ShotLabWindow.Backend {
                     synchronized (this) {
                         if (g != heatGen) return;
                     }
-                    levels[i] = heatLevel(pts.get(i), a, c, moving, hood, gr, dr);
+                    levels[i] = heatLevel(pts.get(i), a, c, man, moving, hood, gr, dr);
                 });
                 synchronized (this) {
                     if (g != heatGen) return;
@@ -690,13 +930,20 @@ public class ShotLab implements ShotLabWindow.Backend {
         return out;
     }
 
-    /** 0 misses, 1 in but not with the speed or aim a little off, 2 in with them too; today's table and aim. */
-    static int heatLevel(double[] p, Alliance a, FieldTargets.Cell c, boolean moving, double hood, double gr, double dr) {
+    /** 0 misses, 1 in but not with the speed or aim a little off, 2 in with them too; today's Comp TeleOp (as todayShot). */
+    static int heatLevel(double[] p, Alliance a, FieldTargets.Cell c, boolean manual, boolean moving, double hood, double gr, double dr) {
+        ShotCalc.Shot s = today(new ShotCalc.Shot().pivot(p[0], p[1]).target(a, c).hood(hood).grip(gr).drag(dr), manual, moving);
+        return level(s);
+    }
+
+    /** The V3 Testing TeleOp's fixed-hood table instead (ShotTable.fixedHoodRpmAt). */
+    static int heatLevelFixedTable(double[] p, Alliance a, FieldTargets.Cell c, double hood, double gr, double dr) {
         double[] aim = FieldTargets.shotAimPoint(a, c);
-        ShotCalc.Shot s = new ShotCalc.Shot().pivot(p[0], p[1]).target(a, c).aim(aim[0], aim[1]).grip(gr).drag(dr);
-        double d = s.distanceIn();
-        if (moving) s.hood(ShotTable.hoodDegAt(d)).rpm(ShotTable.rpmAt(d));
-        else s.hood(hood).rpm(ShotTable.fixedHoodRpmAt(d));
+        ShotCalc.Shot s = new ShotCalc.Shot().pivot(p[0], p[1]).target(a, c).aim(aim[0], aim[1]).hood(hood).grip(gr).drag(dr);
+        return level(s.rpm(ShotTable.fixedHoodRpmAt(s.distanceIn())));
+    }
+
+    static int level(ShotCalc.Shot s) {
         if (!ShotCalc.seats(s)) return 0;
         for (ShotCalc.Shot e : new ShotCalc.Shot[] {s.copy().rpm(s.rpm - HEAT_RPM), s.copy().rpm(s.rpm + HEAT_RPM),
                 s.copy().yawErr(-HEAT_AIM_DEG), s.copy().yawErr(HEAT_AIM_DEG)}) {
@@ -900,7 +1147,7 @@ public class ShotLab implements ShotLabWindow.Backend {
         v.heatY = heatY;
         v.heatLevel = heatLevel;
         v.heatStepIn = HEAT_STEP_IN;
-        v.heatTitle = String.format(Locale.ROOT, "Squares: today's table speed and aim point from there. Green: still in with the speed %.0f rpm or the aim %.1f deg off. Yellow: in, with less room. Red: misses.",
+        v.heatTitle = String.format(Locale.ROOT, "Squares: today's Comp TeleOp (" + (manual ? "MANUAL, 3150 rpm everywhere" : "turret mode, its table's speed") + ") and aim point from there. Green: still in with the speed %.0f rpm or the aim %.1f deg off. Yellow: in, with less room. Red: misses.",
                 HEAT_RPM, HEAT_AIM_DEG);
         v.fields.put("alliance", alliance.name());
         v.fields.put("cell", north ? "North (far side)" : "South (audience side)");
@@ -927,6 +1174,12 @@ public class ShotLab implements ShotLabWindow.Backend {
             v.marks.add(new ShotLabView.Mark(q[0], q[1], Double.NaN, Double.NaN, level,
                     String.format(Locale.ROOT, "%.0f in: %d/%d", first.distanceIn, made, balls), false));
         }
+        for (ShotSpots.Spot sp : spotsHere()) {
+            v.marks.add(new ShotLabView.Mark(sp.x, sp.y, sp.aimX, sp.aimY, 3, (sp == picked ? "> " : "") + sp.name + " " + Math.round(sp.rpm), true));
+        }
+        v.fields.put("follow", Boolean.toString(follow));
+        v.fields.put("spotsText", String.format(Locale.ROOT, "%d spots for this cell, %d in all.%s%s", spotsHere().size(), spots.size(),
+                picked == null ? "" : " Picked: " + picked.name + ".", tableWords.isEmpty() ? "" : "<br>" + tableWords));
         v.fields.put("fitText", fit == null
                 ? volleys.size() + " real volleys on the field (circles; a number is made / fired). No position recorded: drawn straight out at their distance. Press Fit."
                 : String.join("<br>", fit.words));
@@ -1010,6 +1263,17 @@ public class ShotLab implements ShotLabWindow.Backend {
         c.add(new Control(Control.Kind.BUTTON, tests, "fit", "Fit grip and drag"));
         c.add(new Control(Control.Kind.BUTTON, tests, "useFit", "Use the fit"));
         c.add(new Control(Control.Kind.NOTE, tests, "fitText", ""));
+        String saved = "Saved spots and the robot's table";
+        c.add(new Control(Control.Kind.BUTTON, saved, "addSpot", "Add this spot"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "updateSpot", "Update the picked spot"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "deleteSpot", "Delete the picked spot"));
+        c.add(new Control(Control.Kind.CHECK, saved, "follow", "Follow the blended aim"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "mirrorSpots", "Copy to the other three cells"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "saveSpots", "Save spots"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "loadSpots", "Load spots"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "buildTable", "Build and check the table"));
+        c.add(new Control(Control.Kind.BUTTON, saved, "exportTable", "Export the table for the robot"));
+        c.add(new Control(Control.Kind.NOTE, saved, "spotsText", ""));
         addControls(c);
         return c;
     }

@@ -20,6 +20,16 @@ class ShotLabSession {
         window.scrollSide(1);
         Thread.sleep(500);
         window.saveScreenshot(shot.replace(".png", "-panel.png"));
+        // Two spots, in memory only (nothing is saved), to see them drawn; the last one picked.
+        lab.dragRobot(-50, -56);
+        lab.command("addSpot");
+        lab.dragRobot(-34, -58);
+        lab.command("addSpot");
+        lab.dragEnded();
+        for (int i = 0; i < 1200 && !lab.idle(); i++) Thread.sleep(100);
+        window.scrollSide(0.75);
+        Thread.sleep(500);
+        window.saveScreenshot(shot.replace(".png", "-spots.png"));
         window.scrollSide(0);
     }
 

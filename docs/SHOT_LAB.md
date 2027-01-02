@@ -104,3 +104,33 @@ out yet: shoot from about 40 in and about 65 in"** and keeps drag at 0.
 - Filming the ball from the side (step 5 below) measures the launch speed and angle directly, and is worth far more.
 
 **Use the fit** puts the fit's grip and drag into the shooter panel.
+
+## Saved spots and the robot's table
+
+- **Add this spot** saves where the turret is, with the aim point, wheel speed and hood on screen. Spots show as blue
+  squares, with a line to their aim point. Click one to pick it; **Update** and **Delete** act on the picked one.
+  About 12 spots per cell, 12 to 16 in apart, is plenty.
+- **Follow the blended aim:** while ticked, dragging the robot sets the aim point, speed and hood from the spots round
+  it (nearer spots count more). Nothing is blended further than 8 in from every spot.
+- **Copy to the other three cells** mirrors this cell's spots (the other cell is a reflection; the other alliance is
+  half a turn about the field's centre) and replaces whatever spots those cells had.
+- **Save spots / Load spots:** `docs/data/shot-spots.csv`, one spot a line, readable.
+- **Build and check the table:** a 4 in grid over the shooting area, only within 8 in of a spot. Every grid point is
+  shot through the real physics. If any misses, the table is **not** exported, and the screen lists where: add or move
+  spots there. (Near the hive from the side, one speed cannot cover 8 in with the 21 deg hood; move such spots out.)
+- **Export the table for the robot:** writes `TeamCode/src/main/assets/shot-map.csv`, only if the table was built from
+  the spots, grip and drag on screen now and every point scored.
+
+**On the robot** (`aim/ShotMap`, a pure reader with no hardware in it): turret position in, wheel rpm, hood and aim
+point out, by straight lines between the four grid points round it (at the table's edge, the ones it has, if they carry
+at least half the weight). A missing or broken file, a NaN, or a position off the table gives nothing, and the robot
+uses today's `ShotTable` and `FieldTargets.shotAimPoint`.
+
+**The switch:** `V2Constants.SHOT_MAP_ENABLED`, **OFF**, also on Panels' Switches page. With it on, the teleop uses the
+table only in turret mode with a good position (where today's table follows the position). MANUAL, a lost position and
+the Regression TeleOp are never changed. Off, nothing reads the file: `ShotMapOffTest` checks every motor and servo,
+every loop, against a trace recorded at the base commit (455ea3a). `ShotMapOnSimTest` checks that with it on the real
+teleop scores from six spots, two of them where today's table has the least room. **Never run on the robot.**
+
+Speeds in the file are the real robot's rpm only if the grip was the robot's when it was built (the Lab's default).
+After a re-mesh, re-measure the hood and rebuild the table.

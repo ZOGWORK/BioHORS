@@ -37,6 +37,9 @@ final class TeleopFrame {
     double[] velocity;
     /** Turret pivot to the target cell's aim point, inches; NaN with no finite pose. */
     double distanceIn;
+    /** The Shot Lab's aim point and hood for this loop (V2Constants.SHOT_MAP_ENABLED), or null and NaN: today's. */
+    double[] mapAim;
+    double mapHoodDeg = Double.NaN;
     Alliance alliance;
     FieldTargets.Cell cell;
 

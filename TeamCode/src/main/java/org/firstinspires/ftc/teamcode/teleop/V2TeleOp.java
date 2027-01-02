@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.aim.AimController;
 import org.firstinspires.ftc.teamcode.aim.AimVelocityFilter;
 import org.firstinspires.ftc.teamcode.aim.Alliance;
 import org.firstinspires.ftc.teamcode.aim.FieldTargets;
+import org.firstinspires.ftc.teamcode.aim.ShotMap;
 import org.firstinspires.ftc.teamcode.aim.ShotTable;
 import org.firstinspires.ftc.teamcode.aim.PoseHandoff;
 import org.firstinspires.ftc.teamcode.aim.PoseSanity;
@@ -441,6 +442,23 @@ public class V2TeleOp extends LinearOpMode {
             double[] cellPoint = FieldTargets.cellAimPoint(alliance, cell);
             f.distanceIn = poseFinite ? TurretController.distanceToTargetIn(pose.x(), pose.y(), pose.heading(),
                     cellPoint[0], cellPoint[1]) : Double.NaN;
+            // The Shot Lab's table (V2Constants.SHOT_MAP_ENABLED, off by default): only where today's table follows
+            // the position (turret mode, a good position), and only where the table has the spot.
+            f.mapAim = null;
+            f.mapHoodDeg = Double.NaN;
+            cmds.mapRpm = Double.NaN;
+            if (V2Constants.SHOT_MAP_ENABLED && !cmds.manual && !findingShots() && turretPoseOk && poseFinite) {
+                ShotMap map = shotMap();
+                double c = Math.cos(pose.heading()), s = Math.sin(pose.heading());
+                double pivotX = pose.x() + c * V2Constants.TURRET_X_OFFSET_IN - s * V2Constants.TURRET_Y_OFFSET_IN;
+                double pivotY = pose.y() + s * V2Constants.TURRET_X_OFFSET_IN + c * V2Constants.TURRET_Y_OFFSET_IN;
+                ShotMap.Shot mapShot = map == null ? null : map.at(alliance, cell, pivotX, pivotY);
+                if (mapShot != null) {
+                    f.mapAim = new double[] {mapShot.aimX, mapShot.aimY};
+                    f.mapHoodDeg = mapShot.hoodDeg;
+                    cmds.mapRpm = mapShot.rpm;
+                }
+            }
 
             // ----- Field velocity for the moving-shot lead, as on V1: the Pinpoint's own, else the
             // pose change over the loop; smoothed and clamped. None usable: zero this loop. -----
@@ -554,7 +572,7 @@ public class V2TeleOp extends LinearOpMode {
             // distance. In MANUAL, or with no pose, both sit at the table's default distance.
             double shotDistanceIn = cmds.manual || findingShots() || !f.turretPoseOk ? Double.NaN : f.distanceIn;
             if (findingShots()) robot.setHoodServo(cmds.hoodServoPos);
-            else if (V2Constants.SHOT_TABLE_ENABLED) robot.setHoodDeg(ShotTable.hoodDegAt(shotDistanceIn));
+            else if (V2Constants.SHOT_TABLE_ENABLED) robot.setHoodDeg(!Double.isNaN(f.mapHoodDeg) ? f.mapHoodDeg : ShotTable.hoodDegAt(shotDistanceIn));
             else robot.setHood(cmds.hoodPos);
             // Y shoots only toward the hive. While something is turning the shooter there (the turret, or the
             // left trigger in MANUAL) the volley spins up and waits for it; else a Y facing away does nothing.
@@ -691,11 +709,36 @@ public class V2TeleOp extends LinearOpMode {
     }
 
     /** Where the shooter points against the aim point: sets the frame's aimErrorDeg, facingAway and aimed. */
+    /** Where a test puts the shot map's text on OpMode.blackboard; on the robot the file is assets/SHOT_MAP_ASSET. */
+    public static final String SHOT_MAP_TEXT_KEY = "biohors.shotMapText";
+    public static final String SHOT_MAP_ASSET = "shot-map.csv";
+    private ShotMap shotMap;
+    private boolean shotMapRead;
+
+    /** The Shot Lab's table, read once, the first time SHOT_MAP_ENABLED asks: null if missing or broken. */
+    private ShotMap shotMap() {
+        if (shotMapRead) return shotMap;
+        shotMapRead = true;
+        Object text = blackboard.get(SHOT_MAP_TEXT_KEY);
+        if (!(text instanceof String)) {
+            try (java.io.InputStream in = hardwareMap.appContext.getAssets().open(SHOT_MAP_ASSET)) {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                for (int n; (n = in.read(buf)) > 0; ) bytes.write(buf, 0, n);
+                text = new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (Throwable e) {   // no file, no context (the sim): today's table
+                text = null;
+            }
+        }
+        shotMap = ShotMap.parseOrNull((String) text);
+        return shotMap;
+    }
+
     private static void checkFacing(BioHorsV2Robot robot, V2TeleOpCommands cmds, TeleopFrame f) {
         f.aimErrorDeg = Double.NaN;
         // A lost position (or one further out than any shot) cannot say where the hive is: Y then shoots.
         if (f.poseOk && !f.searching && f.distanceIn <= ShotTable.FARTHEST_SHOT_IN) {
-            double[] target = FieldTargets.shotAimPoint(f.alliance, f.cell);
+            double[] target = f.mapAim != null ? f.mapAim : FieldTargets.shotAimPoint(f.alliance, f.cell);
             double toHiveDeg = TurretController.angleToTargetDeg(f.pose.x(), f.pose.y(), f.pose.heading(), target[0], target[1]);
             f.aimErrorDeg = Math.toDegrees(AimController.wrap(Math.toRadians(toHiveDeg - robot.turret.estimatedAngleDeg())));
         }

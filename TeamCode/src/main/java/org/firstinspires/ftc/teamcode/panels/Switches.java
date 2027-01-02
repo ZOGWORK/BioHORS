@@ -26,4 +26,6 @@ public final class Switches {
     /** Teleop: Y does not shoot while the robot faces away from the hive. */
     @Sorter(sort = 7) public static boolean yNeedsHive = V2Constants.Y_NEEDS_HIVE;
     @Sorter(sort = 6) public static double aimTowardOpeningIn = FieldTargets.AIM_TOWARD_OPENING_IN;
+    /** Teleop: speed, hood and aim from the Shot Lab's table where it has them (docs/SHOT_LAB.md). Off: as before. */
+    @Sorter(sort = 8) public static boolean shotMap = V2Constants.SHOT_MAP_ENABLED;
 }

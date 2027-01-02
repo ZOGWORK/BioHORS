@@ -243,6 +243,12 @@ public final class V2Constants {
      *  hood servo is on the robot). A wrong HOOD_POS_AT_15 / HOOD_POS_AT_25 drives the hood into its end
      *  stop. While on, dpad up and a tap of X leave the hood alone. */
     public static boolean SHOT_TABLE_ENABLED = true;
+    /** True: in turret mode with a good position, V2TeleOp takes the wheel speed, the hood and the aim point from the
+     *  Shot Lab's table (aim/ShotMap, the file assets/shot-map.csv; docs/SHOT_LAB.md) wherever it has them, and
+     *  today's ShotTable and FieldTargets.shotAimPoint everywhere else (off the table, no file, a broken file). MANUAL
+     *  and a lost position are never changed. OFF (the team decides after the Lab's table is checked on the field):
+     *  off, nothing reads the file and the teleop is exactly as before (ShotMapOffTest). NEVER RUN ON THE ROBOT. */
+    public static boolean SHOT_MAP_ENABLED = false;
     /** The hood's ends, degrees back from vertical. SPEC (the team, 2026-12-24); 25.0 MEASURED FROM CAD
      *  in the exported pose. */
     public static final double HOOD_STEEP_DEG = 15.0, HOOD_FLAT_DEG = 25.0;

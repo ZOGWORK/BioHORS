@@ -47,7 +47,7 @@ final class TurretAim {
         } else {
             // Shooting on the move: aim where the cell will be relative to the ball, i.e. ahead
             // of the robot's motion by the flight time. Zero lead while the ball speed is unset.
-            double[] target = FieldTargets.shotAimPoint(f.alliance, f.cell);
+            double[] target = f.mapAim != null ? f.mapAim.clone() : FieldTargets.shotAimPoint(f.alliance, f.cell);
             double[] aim = AimController.leadAimPoint(pose.x(), pose.y(), f.velocity[0], f.velocity[1],
                     target[0], target[1], V2Constants.BALL_GROUND_SPEED_IN_PER_S);
             double aimDeg = TurretController.angleToTargetDeg(pose.x(), pose.y(), pose.heading(), aim[0], aim[1]);

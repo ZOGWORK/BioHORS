@@ -129,6 +129,8 @@ public final class PanelsPages {
 
         number("Y_NEEDS_HIVE (1 = true)", () -> num(Switches.yNeedsHive), v -> Switches.yNeedsHive = v != 0.0,
                 () -> num(V2Constants.Y_NEEDS_HIVE), v -> V2Constants.Y_NEEDS_HIVE = v != 0.0);
+        number("SHOT_MAP_ENABLED (1 = true)", () -> num(Switches.shotMap), v -> Switches.shotMap = v != 0.0,
+                () -> num(V2Constants.SHOT_MAP_ENABLED), v -> V2Constants.SHOT_MAP_ENABLED = v != 0.0);
 
         number("SERVO_RANGE_DEG", () -> TurretHoodFlower.turretServoTravelDeg, v -> TurretHoodFlower.turretServoTravelDeg = v,
                 () -> V2Constants.SERVO_RANGE_DEG, v -> V2Constants.SERVO_RANGE_DEG = v);

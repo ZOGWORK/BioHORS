@@ -459,6 +459,7 @@ public final class ShotLabWindow {
                 f.setStroke(new BasicStroke(3f));
                 f.draw(line(v.opening[0], v.opening[1], v.opening[3], v.opening[4]));
             }
+            robot(f, v);   // under the marks, so a spot it stands on stays readable
             List<Rectangle2D> placed = new ArrayList<>();
             Rectangle2D inside = new Rectangle2D.Double(px(-FIELD_HALF_IN), py(FIELD_HALF_IN) + 2, 2 * FIELD_HALF_IN * fieldScale, 2 * FIELD_HALF_IN * fieldScale - 16);
             List<ShotLabView.Mark> byY = new ArrayList<>(v.marks);
@@ -504,7 +505,6 @@ public final class ShotLabWindow {
             f.setColor(new Color(0, 0, 0, 90));
             f.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[] {4, 4}, 0));
             f.draw(line(v.pivotX, v.pivotY, v.aimX, v.aimY));
-            robot(f, v);
             arcPlan(f, v);
             f.setColor(AIM);
             f.setStroke(new BasicStroke(2f));

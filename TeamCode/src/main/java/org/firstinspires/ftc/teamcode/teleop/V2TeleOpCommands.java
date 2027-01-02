@@ -53,6 +53,8 @@ final class V2TeleOpCommands {
     double hoodPos = V2Constants.HOOD_AUTO_POS;   // the auto's shot angle, the lowest
     /** V3 Testing TeleOp: the speed follows the distance for a hood that does not move (ShotTable.FIXED_HOOD_RPM). */
     boolean fixedHoodTable = false;
+    /** The Shot Lab's wheel speed for this loop, rpm, or NaN: today's (V2TeleOp sets it only with SHOT_MAP_ENABLED). */
+    double mapRpm = Double.NaN;
     /** RegressionTeleOp: the hood servo's position, set by the bumpers. */
     double hoodServoPos = V2Constants.HOOD_POS_AT_25;
     /** RegressionTeleOp: the points saved so far, oldest first. */
@@ -116,7 +118,8 @@ final class V2TeleOpCommands {
      *  trim, or fullRpm with the table off. */
     double fullRpmAt(double distanceIn) {
         // Read every loop, so a new target typed into Panels applies at once, with the driver's trim kept.
-        double base = V2Constants.SHOT_TABLE_ENABLED ? (fixedHoodTable ? ShotTable.fixedHoodRpmAt(distanceIn) : ShotTable.rpmAt(distanceIn))
+        // The Shot Lab's speed, when V2TeleOp found one for this loop (only with V2Constants.SHOT_MAP_ENABLED).
+        double base = !Double.isNaN(mapRpm) ? mapRpm : V2Constants.SHOT_TABLE_ENABLED ? (fixedHoodTable ? ShotTable.fixedHoodRpmAt(distanceIn) : ShotTable.rpmAt(distanceIn))
                 : MechanismConstants.V2_SHOOTER.targetRpm;
         return Math.max(0.0, base + fullRpm - startRpm);
     }

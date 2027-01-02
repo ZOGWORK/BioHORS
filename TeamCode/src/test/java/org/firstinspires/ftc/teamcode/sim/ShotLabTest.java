@@ -131,7 +131,7 @@ class ShotLabTest {
             for (int b : new int[] {0, 40}) {
                 double[] p = ShotCalcTest.spot(d, b);
                 if (p[1] < -ShotLab.FIELD_LIMIT_IN) continue;
-                assertTrue(ShotLab.heatLevel(p, Alliance.RED, FieldTargets.Cell.SOUTH, false, ShotLab.FIXED_HOOD_DEG, ShotLab.ROBOT_GRIP, 0) >= 1,
+                assertTrue(ShotLab.heatLevelFixedTable(p, Alliance.RED, FieldTargets.Cell.SOUTH, ShotLab.FIXED_HOOD_DEG, ShotLab.ROBOT_GRIP, 0) >= 1,
                         d + " in, " + b + " deg side");
             }
         }
@@ -179,5 +179,31 @@ class ShotLabTest {
         double roomMs = (System.nanoTime() - t1) / 1e6;
         System.out.printf(Locale.ROOT, "SHOTLAB first answer %.0f ms, room for error %.0f ms%n", ms, roomMs);
         assertTrue(ms < 1000, "the first answer took " + ms + " ms");
+    }
+
+    /** Where today's settings have the least room: the heat map for the Comp TeleOp's MANUAL and turret mode and the
+     *  V3 Testing table, RED's south cell, hood 21, the robot's grip, no drag. Rows: y; columns: x; 0 miss, 1 little
+     *  room, 2 plenty, . outside the shooting area. */
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "sim.sweeps", matches = "true")
+    void todaysRoomIsPrinted() {
+        for (int rule = 0; rule < 3; rule++) {
+            int r = rule;
+            System.out.println("HEAT " + new String[] {"Comp MANUAL (3150 rpm)", "Comp turret mode (ShotTable.rpmAt)", "V3 Testing (fixedHoodRpmAt)"}[rule]);
+            for (int y = -22; y >= -62; y -= 4) {
+                StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "HEAT y=%4d:", y));
+                int yy = y;
+                String cells = java.util.stream.IntStream.rangeClosed(0, 15).parallel().mapToObj(k -> {
+                    double x = -62 + 4 * k;
+                    double[] c = ShotLab.clampRobot(Alliance.RED, FieldTargets.Cell.SOUTH, x, yy);
+                    if (c[0] != x || c[1] != yy) return " .";
+                    double[] p = {x, yy};
+                    int l = r == 2 ? ShotLab.heatLevelFixedTable(p, Alliance.RED, FieldTargets.Cell.SOUTH, 21, ShotLab.ROBOT_GRIP, 0)
+                            : ShotLab.heatLevel(p, Alliance.RED, FieldTargets.Cell.SOUTH, r == 0, false, 21, ShotLab.ROBOT_GRIP, 0);
+                    return " " + l;
+                }).collect(java.util.stream.Collectors.joining());
+                System.out.println(row + cells);
+            }
+        }
     }
 }
