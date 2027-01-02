@@ -110,6 +110,7 @@ public final class ShotLabWindow {
     }
 
     private final JFrame frame;
+    private JScrollPane sideScroll;
     private final Backend backend;
     private final Views views = new Views();
     private final Map<String, JComponent> inputs = new LinkedHashMap<>();
@@ -201,7 +202,7 @@ public final class ShotLabWindow {
                     break;
                 }
                 default: {
-                    JLabel note = new JLabel("<html><body style='width:230px'>" + ctl.label + "</body></html>");
+                    JLabel note = new JLabel("<html><body style='width:215px'>" + ctl.label + "</body></html>");
                     note.setFont(note.getFont().deriveFont(Font.PLAIN, 11f));
                     c.gridx = 0;
                     c.gridwidth = 2;
@@ -211,7 +212,8 @@ public final class ShotLabWindow {
             }
         }
         JScrollPane scroll = new JScrollPane(side, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setPreferredSize(new Dimension(320, 680));
+        scroll.setPreferredSize(new Dimension(345, 680));
+        sideScroll = scroll;
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         JPanel root = new JPanel(new BorderLayout());
         root.add(scroll, BorderLayout.WEST);
@@ -255,6 +257,15 @@ public final class ShotLabWindow {
         SwingUtilities.invokeAndWait(() -> frame.setSize(w, h));
     }
 
+    /** Scrolls the side panel to its top (0) or bottom (1). */
+    public void scrollSide(double fraction) throws Exception {
+        SwingUtilities.invokeAndWait(() -> frame.getContentPane().validate());
+        SwingUtilities.invokeAndWait(() -> {
+            javax.swing.JScrollBar bar = sideScroll.getVerticalScrollBar();
+            bar.setValue((int) Math.round(fraction * (bar.getMaximum() - bar.getVisibleAmount())));
+        });
+    }
+
     /** Writes what the window shows now (its contents, not the title bar) to a PNG. */
     public void saveScreenshot(String path) throws Exception {
         AtomicReference<Exception> err = new AtomicReference<>();
@@ -292,7 +303,11 @@ public final class ShotLabWindow {
             } else if (c instanceof JCheckBox) {
                 ((JCheckBox) c).setSelected(Boolean.parseBoolean(value));
             } else if (c instanceof JLabel) {
-                ((JLabel) c).setText("<html><body style='width:230px'>" + value + "</body></html>");
+                String html = "<html><body style='width:215px'>" + value + "</body></html>";
+                if (!html.equals(((JLabel) c).getText())) {
+                    ((JLabel) c).setText(html);
+                    c.revalidate();   // its height changed: the side panel lays out again
+                }
             }
         }
         views.repaint();
@@ -444,22 +459,43 @@ public final class ShotLabWindow {
                 f.setStroke(new BasicStroke(3f));
                 f.draw(line(v.opening[0], v.opening[1], v.opening[3], v.opening[4]));
             }
-            for (ShotLabView.Mark m : v.marks) {
+            List<Rectangle2D> placed = new ArrayList<>();
+            Rectangle2D inside = new Rectangle2D.Double(px(-FIELD_HALF_IN), py(FIELD_HALF_IN) + 2, 2 * FIELD_HALF_IN * fieldScale, 2 * FIELD_HALF_IN * fieldScale - 16);
+            List<ShotLabView.Mark> byY = new ArrayList<>(v.marks);
+            byY.sort((a, b) -> Double.compare(b.y, a.y));   // top of the screen first
+            f.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
+            FontMetrics lm = f.getFontMetrics();
+            for (ShotLabView.Mark m : byY) {
                 if (!Double.isNaN(m.aimX)) {
                     f.setColor(new Color(80, 80, 80, 120));
                     f.setStroke(new BasicStroke(1f));
                     f.draw(line(m.x, m.y, m.aimX, m.aimY));
                 }
                 f.setColor(m.level == 3 ? new Color(60, 90, 200) : level(m.level, 255));
-                double r = 2.2;
+                double r = m.square ? 2.0 : 1.4;
                 Shape s = m.square ? rect(m.x - r, m.y - r, m.x + r, m.y + r)
                         : new Ellipse2D.Double(px(m.x - r), py(m.y + r), 2 * r * fieldScale, 2 * r * fieldScale);
                 f.fill(s);
                 f.setColor(INK);
                 f.setStroke(new BasicStroke(1f));
                 f.draw(s);
-                f.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
-                f.drawString(m.label, (float) px(m.x + 2.6), (float) py(m.y - 1));
+                // The label beside it, pushed down until it overlaps no other label; a leader line if it moved.
+                double lx = px(m.x + r) + 4, ly = py(m.y) + 4;
+                Rectangle2D box = new Rectangle2D.Double(lx, ly - lm.getAscent(), lm.stringWidth(m.label) + 2, lm.getHeight());
+                boolean moved = false;
+                double labelY = box.getY();
+                for (int k = 1; k < 80 && (overlaps(box, placed) || !inside.contains(box)); k++) {   // down a line, up one, down two...
+                    int step = (k + 1) / 2 * (k % 2 == 1 ? 1 : -1);
+                    box.setRect(box.getX(), labelY + step * lm.getHeight(), box.getWidth(), box.getHeight());
+                    moved = true;
+                }
+                placed.add(box);
+                if (moved) {
+                    f.setColor(new Color(80, 80, 80));
+                    f.draw(new Line2D.Double(px(m.x), py(m.y), box.getX(), box.getY() + box.getHeight() / 2));
+                }
+                f.setColor(INK);
+                f.drawString(m.label, (float) box.getX(), (float) (box.getY() + lm.getAscent()));
             }
             // today's aim, the robot, the turret line, the arc in plan
             f.setColor(GREY);
@@ -634,6 +670,11 @@ public final class ShotLabWindow {
             }
             out.add(cur.toString());
             return out;
+        }
+
+        private boolean overlaps(Rectangle2D box, List<Rectangle2D> placed) {
+            for (Rectangle2D p : placed) if (p.intersects(box)) return true;
+            return false;
         }
 
         private double px(double x) {

@@ -13,6 +13,16 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 @EnabledIfSystemProperty(named = "sim.shotlab", matches = "true")
 class ShotLabSession {
 
+    /** A second picture: the fit run and the side panel scrolled to the bottom. */
+    static void extraScreenshots(ShotLab lab, ShotLabWindow window, String shot) throws Exception {
+        lab.command("fit");
+        for (int i = 0; i < 1200 && !lab.idle(); i++) Thread.sleep(100);
+        window.scrollSide(1);
+        Thread.sleep(500);
+        window.saveScreenshot(shot.replace(".png", "-panel.png"));
+        window.scrollSide(0);
+    }
+
     @Test
     void open() throws Exception {
         ShotLab lab = new ShotLab();
@@ -30,6 +40,7 @@ class ShotLabSession {
                 Thread.sleep(500);
                 window.saveScreenshot(shot);
                 System.out.println("SHOTLAB screenshot " + shot + ": " + lab.view().status);
+                extraScreenshots(lab, window, shot);
                 window.close();
                 return;
             }

@@ -67,3 +67,40 @@ room between the ball and the rim. Negative: the ball touches the rim, or misses
 
 **IN or OUT always comes from the physics** (the ball ends up sitting in the cell), never from the spare. They can
 disagree: a ball can touch the rim (negative spare) and still drop in, or clear the rim and bounce back out.
+
+## Making it match our robot
+
+The real volleys in `docs/data/robot-volleys.csv` show on the field as circles, one per spot: green all went in,
+yellow some, red none. The label is the distance and made / fired. None of the 2026-12-31 volleys has a position
+recorded, so they are drawn straight out from the cell at their distance. Click one to put the robot there at its
+wheel speed and see what the sim says.
+
+**Test shots panel.** Type the distance (or the turret's x and y, in RED's frame), the wheel's rpm just before the
+volley (from the robot's log), and how many went in, went long and fell short. **Save test shot** adds a row at the
+end of the CSV; nothing above it changes. The new columns (`x_in, y_in, hood_servo, short, target_rpm, note`) are
+optional, so the old rows and `RobotVolleysTest` still read as before.
+
+**Fit grip and drag.** For each volley's spot the sim finds the range of wheel speeds that scores. A ball's real
+speed, scaled by the grip and spread a little ball to ball, falls inside that range (in), above it (long) or below
+it (short). The fit is the grip and drag that make what the drivers called most likely (the same idea as
+`RobotVolleysTest`). It shows:
+
+- how many volleys and balls it used, and from what distances;
+- the best grip, and the range of grip that fits about as well, not just one number;
+- drag, only if the shots can tell it. A volley whose wheel was more than 150 rpm under its target is left out: the
+  wheel, not the air, decided it (the 73 in corner shot on 2026-12-31 was like that: never fit to it).
+
+**What today's shots can tell.** All 35 balls were shot from 49 to 56 in. With no drag, grip 0.4555 fits best (0.446
+to 0.463 about as well), which is the Lab's default. With drag, anything from grip 0.446 with no drag to grip 0.503
+with drag 0.003 fits about as well: from one distance the two trade off. So the Lab says **"Drag cannot be worked
+out yet: shoot from about 40 in and about 65 in"** and keeps drag at 0.
+
+**How many shots drag needs** (`ShotFitTest.howManyShotsPinDragIsPrinted`, made-up shots with drag 0.0015):
+
+- 4 spots (40, 52, 60, 66 in), 2 volleys each at the Lab's speed, 32 balls: drag never worked out (correctly: the
+  range that fits is 0 to 0.003).
+- The same with a volley 100 rpm under and over as well, 96 balls: worked out in 1 of 5 sessions, and that one was
+  wrong (0 to 0.001). Made / missed counts carry little about drag.
+- Filming the ball from the side (step 5 below) measures the launch speed and angle directly, and is worth far more.
+
+**Use the fit** puts the fit's grip and drag into the shooter panel.

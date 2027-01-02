@@ -1,7 +1,8 @@
 # Real volleys: distance from the robot's log, wheel speed just before each ball (mean of the first six dips),
 # made / went long / fired as the driver called them. 2026-12-31, two motors, hood servo at 0. Add rows as you shoot;
-# RobotVolleysTest checks that aim/ShotTable still agrees with them.
-run,at_s,distance_in,wheel_rpm,made,long,balls
+# RobotVolleysTest checks that aim/ShotTable still agrees with them. The columns after `balls` are optional (the Shot Lab,
+# docs/SHOT_LAB.md): turret x, y in RED's frame (inches; mirror BLUE's), hood servo, short, the wheel's target, a note.
+run,at_s,distance_in,wheel_rpm,made,long,balls,x_in,y_in,hood_servo,short,target_rpm,note
 165319,181,52,3268,4,0,4
 165319,202,53,3267,2,2,4
 165319,231,54,3284,3,1,4

@@ -137,6 +137,33 @@ class ShotLabTest {
         }
     }
 
+    @Test
+    void theRealVolleysShowAndATestShotIsSaved() throws Exception {
+        ShotLab lab = lab();
+        java.nio.file.Path copy = java.nio.file.Files.createTempFile("volleys", ".csv");
+        java.nio.file.Files.copy(lab.csv, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        lab.csv = copy;
+        lab.loadVolleys();
+        int before = lab.view().marks.size();
+        assertTrue(before >= 6, "the real volleys are on the field, one mark a spot");
+        lab.edit("tsDistance", "40");
+        lab.edit("tsRpm", "3100");
+        lab.edit("tsMade", "3");
+        lab.edit("tsShort", "1");
+        lab.command("saveTestShot");
+        assertEquals(before + 1, lab.view().marks.size(), lab.view().status);
+        ShotFit.Volley last = lab.volleys.get(lab.volleys.size() - 1);
+        assertEquals(40, last.distanceIn, 1e-9);
+        assertEquals(1, last.shortCount());
+        lab.edit("tsRpm", "");
+        lab.command("saveTestShot");
+        assertEquals(before + 1, lab.view().marks.size(), "nothing saved without a speed");
+        assertTrue(lab.view().status.contains("rpm"), lab.view().status);
+        lab.clickMark(0);
+        assertEquals(lab.volleys.get(0).wheelRpm, lab.rpm, 1e-9, "a click puts the robot where the volley was, at its speed");
+        java.nio.file.Files.delete(copy);
+    }
+
     /** The physics answer's own time, after a warm-up: the window's target is 0.2 s from letting go. */
     @Test
     void theFirstAnswerIsQuick() {

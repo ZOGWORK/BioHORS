@@ -71,6 +71,13 @@ public class ShotLab implements ShotLabWindow.Backend {
     Answer lastRoom;
     private long submittedAtNs;
 
+    /** The real volleys and test shots (docs/data/robot-volleys.csv), and the last fit. */
+    java.nio.file.Path csv = new java.io.File(PhysicsTipDemoTest.projectRoot(), "docs/data/robot-volleys.csv").toPath();
+    List<ShotFit.Volley> volleys = new ArrayList<>();
+    ShotFit.Fit fit;
+    /** The Test shots fields as typed. */
+    final java.util.Map<String, String> typed = new java.util.HashMap<>();
+
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private final ExecutorService physics = Executors.newSingleThreadExecutor(daemon("shotlab-physics"));
     private final ExecutorService heat = Executors.newSingleThreadExecutor(daemon("shotlab-heat"));
@@ -84,6 +91,17 @@ public class ShotLab implements ShotLabWindow.Backend {
         aimX = a[0];
         aimY = a[1];
         aimRobot();
+        loadVolleys();
+    }
+
+    /** Reads the CSV again; a missing or broken file leaves no volleys and says so. */
+    synchronized void loadVolleys() {
+        try {
+            volleys = ShotFit.read(csv);
+        } catch (Exception e) {
+            volleys = new ArrayList<>();
+            status = "Could not read " + csv.getFileName() + ": " + e.getMessage();
+        }
     }
 
     private static java.util.concurrent.ThreadFactory daemon(String name) {
@@ -199,6 +217,12 @@ public class ShotLab implements ShotLabWindow.Backend {
     @Override
     public void edit(String key, String value) {
         boolean heatToo = false;
+        if (key.startsWith("ts")) {
+            synchronized (this) {
+                typed.put(key, value.trim());
+            }
+            return;
+        }
         synchronized (this) {
             try {
                 switch (key) {
@@ -337,6 +361,26 @@ public class ShotLab implements ShotLabWindow.Backend {
             case "bestAim":
                 runSearch("Finding the aim point with the most room...", this::bestAim);
                 break;
+            case "saveTestShot":
+                saveTestShot();
+                break;
+            case "fit":
+                runSearch("Fitting grip and drag to the test shots...", g -> runFit());
+                break;
+            case "useFit":
+                synchronized (this) {
+                    if (fit == null || Double.isNaN(fit.grip)) {
+                        status = "Press Fit first.";
+                        changed();
+                        return;
+                    }
+                    grip = fit.grip;
+                    drag = fit.drag;
+                    quick();
+                }
+                submitPhysics();
+                submitHeat();
+                break;
             default:
                 extraCommand(key);
         }
@@ -346,8 +390,123 @@ public class ShotLab implements ShotLabWindow.Backend {
     protected void extraCommand(String key) {
     }
 
+    /** A click on a real volley: the robot goes to its spot with its wheel speed, to see what the sim says. */
     @Override
     public void clickMark(int index) {
+        synchronized (this) {
+            if (index < 0) return;
+            List<int[]> groups = volleyGroups();
+            if (index >= groups.size()) {
+                clickOtherMark(index - groups.size());
+                return;
+            }
+            ShotFit.Volley v = volleys.get(groups.get(index)[0]);
+            double[] p = viewPoint(v.pivot(), v.cell());
+            robotX = p[0];
+            robotY = p[1];
+            rpm = v.wheelRpm;
+            aimRobot();
+            quick();
+            status = String.format(Locale.ROOT, "A real volley: %d of %d in, %d long, %d short, at %.0f rpm from %.0f in (the first from this spot).",
+                    v.made, v.balls, v.longs, v.shortCount(), v.wheelRpm, v.distanceIn);
+        }
+        submitPhysics();
+    }
+
+    /** Volleys from the same spot (to the inch), as lists of their indexes, in the CSV's order: one mark each. */
+    synchronized List<int[]> volleyGroups() {
+        java.util.LinkedHashMap<String, List<Integer>> g = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < volleys.size(); i++) {
+            double[] p = volleys.get(i).pivot();
+            g.computeIfAbsent(String.format(Locale.ROOT, "%.0f,%.0f", p[0], p[1]), k -> new ArrayList<>()).add(i);
+        }
+        List<int[]> out = new ArrayList<>();
+        for (List<Integer> l : g.values()) out.add(l.stream().mapToInt(Integer::intValue).toArray());
+        return out;
+    }
+
+    /** For the phases that add marks after the volleys. */
+    protected void clickOtherMark(int index) {
+    }
+
+    /** A point recorded in RED's frame for one of RED's cells, moved to the alliance and cell on screen. */
+    synchronized double[] viewPoint(double[] p, FieldTargets.Cell recordedFor) {
+        double x = p[0], y = p[1];
+        if (recordedFor != cell) y = -y;   // the other cell: reflect
+        if (alliance == Alliance.BLUE) {    // BLUE: half a turn about the centre, which also swaps the cell's name
+            x = -x;
+            y = -y;
+        }
+        return new double[] {x, y};
+    }
+
+    void saveTestShot() {
+        ShotFit.Volley v = new ShotFit.Volley();
+        String problem = null;
+        synchronized (this) {
+            try {
+                double x = num(typed.get("tsX")), y = num(typed.get("tsY"));
+                v.distanceIn = num(typed.get("tsDistance"));
+                if (!Double.isNaN(x) && !Double.isNaN(y)) {
+                    v.x = x;
+                    v.y = y;
+                    double[] c = FieldTargets.cellAimPoint(Alliance.RED, y > 0 ? FieldTargets.Cell.NORTH : FieldTargets.Cell.SOUTH);
+                    v.distanceIn = Math.round(Math.hypot(c[0] - x, c[1] - y) * 10) / 10.0;
+                }
+                v.wheelRpm = num(typed.get("tsRpm"));
+                v.made = (int) num(typed.get("tsMade"));
+                v.longs = (int) orZero(num(typed.get("tsLong")));
+                v.shorts = (int) orZero(num(typed.get("tsShort")));
+                v.balls = v.made + v.longs + v.shorts;
+                v.note = "entered in the Shot Lab";
+                if (Double.isNaN(v.distanceIn) || v.distanceIn < 20 || v.distanceIn > 90) problem = "Type the distance (20 to 90 in), or the turret's x and y.";
+                else if (Double.isNaN(v.wheelRpm) || v.wheelRpm < 1000) problem = "Type the wheel's rpm just before the volley.";
+                else if (v.balls <= 0 || v.made < 0 || v.longs < 0 || v.shorts < 0) problem = "Type how many went in, went long and fell short.";
+            } catch (NumberFormatException e) {
+                problem = "Those are not all numbers.";
+            }
+            if (problem != null) {
+                status = problem;
+                changed();
+                return;
+            }
+        }
+        try {
+            ShotFit.append(csv, v);
+        } catch (Exception e) {
+            synchronized (this) {
+                status = "Could not save: " + e.getMessage();
+                changed();
+            }
+            return;
+        }
+        synchronized (this) {
+            loadVolleys();
+            status = String.format(Locale.ROOT, "Saved: %.0f in, %.0f rpm, %d in, %d long, %d short. Press Fit to use it.", v.distanceIn, v.wheelRpm,
+                    v.made, v.longs, v.shortCount());
+            changed();
+        }
+    }
+
+    private static double num(String s) {
+        return s == null || s.isEmpty() ? Double.NaN : Double.parseDouble(s);
+    }
+
+    private static double orZero(double v) {
+        return Double.isNaN(v) ? 0 : v;
+    }
+
+    void runFit() {
+        List<ShotFit.Volley> vs;
+        synchronized (this) {
+            vs = new ArrayList<>(volleys);
+        }
+        ShotFit.Fit f = ShotFit.fit(vs);
+        synchronized (this) {
+            fit = f;
+            status = "Fit done. Press \"Use the fit\" to shoot with it.";
+            changed();
+        }
     }
 
     @Override
@@ -756,6 +915,21 @@ public class ShotLab implements ShotLabWindow.Backend {
         v.fields.put("rpm", String.format(Locale.ROOT, "%.0f", rpm));
         v.fields.put("grip", String.format(Locale.ROOT, "%.4f", grip));
         v.fields.put("drag", String.format(Locale.ROOT, "%.4f", drag));
+        for (int[] g : volleyGroups()) {
+            ShotFit.Volley first = volleys.get(g[0]);
+            int made = 0, balls = 0;
+            for (int i : g) {
+                made += volleys.get(i).made;
+                balls += volleys.get(i).balls;
+            }
+            double[] q = viewPoint(first.pivot(), first.cell());
+            int level = made == balls ? 2 : made > 0 ? 1 : 0;
+            v.marks.add(new ShotLabView.Mark(q[0], q[1], Double.NaN, Double.NaN, level,
+                    String.format(Locale.ROOT, "%.0f in: %d/%d", first.distanceIn, made, balls), false));
+        }
+        v.fields.put("fitText", fit == null
+                ? volleys.size() + " real volleys on the field (circles; a number is made / fired). No position recorded: drawn straight out at their distance. Press Fit."
+                : String.join("<br>", fit.words));
         addToView(v);
         return v;
     }
@@ -824,6 +998,18 @@ public class ShotLab implements ShotLabWindow.Backend {
         c.add(new Control(Control.Kind.BUTTON, shooter, "bestShot", "Best shot (speed in the middle)"));
         c.add(new Control(Control.Kind.BUTTON, shooter, "bestAim", "Best aim (most room)"));
         c.add(new Control(Control.Kind.NOTE, shooter, "", "Drag the robot or the pink aim point on the field. Numbers: type, then Enter."));
+        String tests = "Test shots on the real robot";
+        c.add(new Control(Control.Kind.FIELD, tests, "tsDistance", "Distance, in"));
+        c.add(new Control(Control.Kind.FIELD, tests, "tsX", "or turret x, in"));
+        c.add(new Control(Control.Kind.FIELD, tests, "tsY", "and turret y, in"));
+        c.add(new Control(Control.Kind.FIELD, tests, "tsRpm", "Wheel rpm just before"));
+        c.add(new Control(Control.Kind.FIELD, tests, "tsMade", "Went in"));
+        c.add(new Control(Control.Kind.FIELD, tests, "tsLong", "Went long"));
+        c.add(new Control(Control.Kind.FIELD, tests, "tsShort", "Fell short"));
+        c.add(new Control(Control.Kind.BUTTON, tests, "saveTestShot", "Save test shot (to the CSV)"));
+        c.add(new Control(Control.Kind.BUTTON, tests, "fit", "Fit grip and drag"));
+        c.add(new Control(Control.Kind.BUTTON, tests, "useFit", "Use the fit"));
+        c.add(new Control(Control.Kind.NOTE, tests, "fitText", ""));
         addControls(c);
         return c;
     }
