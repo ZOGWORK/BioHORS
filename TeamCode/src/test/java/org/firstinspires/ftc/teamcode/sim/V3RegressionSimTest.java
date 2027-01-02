@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * The V3 Testing TeleOp, unchanged: its shooter speed follows the distance, in MANUAL and out of it, and falls
- * back to the usual speed when the position is lost. The Comp TeleOp's MANUAL keeps its one speed. Speeds are
+ * The Comp and V3 Testing TeleOps, unchanged: the shooter speed follows the distance, in MANUAL and out of it, with the
+ * drivers' adjustment added on top, and falls back to the usual speed when the position is lost. Speeds are
  * written out here (the table's row x 0.968, to the nearest 10); the sim's wheel settles about 50 rpm under.
  */
 class V3RegressionSimTest {
@@ -24,6 +24,7 @@ class V3RegressionSimTest {
     private static final String V3 = "org.firstinspires.ftc.teamcode.teleop.V3TestingTeleOp";
     private static final String COMP = "org.firstinspires.ftc.teamcode.teleop.V2TeleOp";
     private String screen;
+    private int presses;
 
     @AfterEach
     void clear() {
@@ -42,6 +43,7 @@ class V3RegressionSimTest {
                     if (p != OpModePhase.ACTIVE) return;
                     g1.x = manual && V2TeleOpSimTest.doubleTap(k, 20);
                     g1.y = k == 100;
+                    g1.dpad_right = k >= 60 && k < 60 + 4 * presses && k % 4 < 2;
                 })
                 .eachTick(dt -> {
                     sim.step(dt);
@@ -58,22 +60,35 @@ class V3RegressionSimTest {
     void theSpeedFollowsTheDistanceInManualToo() {
         for (boolean manual : new boolean[] {true, false}) {
             assertEquals(3120, volleyRpm(V3, manual, -13.0, -57.0), 60, "48 in");
-            assertTrue(screen.contains("48 in -> 3120 rpm"), screen);
+            assertTrue(screen.contains("-> 3120 rpm"), screen);
             assertEquals(3350, volleyRpm(V3, manual, -62.4, -62.4), 60, "the corner, 73 in");
-            assertTrue(screen.contains("73 in -> 3350 rpm"), screen);
+            assertTrue(screen.contains("-> 3350 rpm"), screen);
         }
     }
 
     @Test
-    void theCompTeleOpsManualKeepsOneSpeed() {
-        assertEquals(3150, volleyRpm(COMP, true, -62.4, -62.4), 60);
-        assertTrue(!screen.contains("Regression"), screen);
+    void theCompTeleOpsSpeedFollowsTheDistanceTooInManualAndOut() {
+        for (boolean manual : new boolean[] {true, false}) {
+            assertEquals(3120, volleyRpm(COMP, manual, -13.0, -57.0), 60, "48 in");
+            assertEquals(3350, volleyRpm(COMP, manual, -62.4, -62.4), 60, "the corner, 73 in");
+            assertTrue(screen.contains("-> 3350 rpm"), screen);
+        }
+    }
+
+    /** The dpad adds to whatever the distance gives, near and far alike: an offset, not a fixed speed. */
+    @Test
+    void anAdjustmentIsAnOffsetToTheDistancesSpeed() {
+        presses = 2;   // + 2 x 50
+        assertEquals(3220, volleyRpm(COMP, true, -13.0, -57.0), 60, "48 in: 3120 + 100");
+        assertTrue(screen.contains("-> 3220 rpm (+100 yours)"), screen);
+        assertEquals(3450, volleyRpm(COMP, true, -62.4, -62.4), 60, "the corner: 3350 + 100");
+        assertTrue(screen.contains("-> 3450 rpm (+100 yours)"), screen);
     }
 
     /** As on the robot on 2026-12-31: the Pinpoint said 129 in, off the field. */
     @Test
     void aLostPositionUsesTheUsualSpeedAndSaysSo() {
         assertEquals(3150, volleyRpm(V3, true, -140.0, 30.0), 60);
-        assertTrue(screen.contains("POSITION LOST, 3150 rpm"), screen);
+        assertTrue(screen.contains("POSITION LOST -> 3150 rpm"), screen);
     }
 }
