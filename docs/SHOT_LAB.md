@@ -134,3 +134,93 @@ teleop scores from six spots, two of them where today's table has the least room
 
 Speeds in the file are the real robot's rpm only if the grip was the robot's when it was built (the Lab's default).
 After a re-mesh, re-measure the hood and rebuild the table.
+
+## What air drag does to our shots
+
+SimLoop's drag is `a = -k |v| v`, with `k` per inch (`ShotCalcTest` checks the Lab's own path against the physics). For a
+pollen `k = 0.5 x air density x Cd x area / mass`. The manual gives the pollen as about 2.8 in across (competition manual
+9.8); AndyMark's BIOBUZZ scoring elements page lists "0.055 lbs." for the 2.8 in piece (about 25 g; the page pairs the two
+numbers only by their order, so NEEDS CHECKING on a scale). With air at 1.2 kg/m^3 and Cd 0.4 to 0.6 (a smooth ball is
+about 0.47), `k` is:
+
+| mass | Cd 0.40 | Cd 0.47 | Cd 0.60 |
+|---|---|---|---|
+| 20 g | 0.00121 | 0.00142 | 0.00182 |
+| 25 g | 0.00097 | 0.00114 | 0.00145 |
+| 30 g | 0.00081 | 0.00095 | 0.00121 |
+
+The speeds that score (hood 21 deg, aimed at the middle, RED's south cell, this sim's rpm;
+`ShotCalcTest.dragSweepIsPrinted`):
+
+| distance | k = 0 | 0.0005 | 0.0010 | 0.0015 | 0.0020 |
+|---|---|---|---|---|---|
+| 40 in | 3020-3440 (3230) | 3040-3480 (3260) | 3080-3520 (3300) | 3120-3580 (3350) | 3160-3620 (3390) |
+| 52 in | 3020-3360 (3190) | 3060-3420 (3240) | 3100-3480 (3290) | 3140-3560 (3350) | 3200-3620 (3410) |
+| 60 in | 3120-3440 (3280) | 3160-3500 (3330) | 3220-3580 (3400) | 3280-3660 (3470) | 3340-3740 (3540) |
+| 72 in (45 deg side) | 3280-3580 (3430) | 3340-3660 (3500) | 3400-3760 (3580) | 3480-3840 (3660) | 3560-3940 (3750) |
+
+At a likely drag (about 0.0015) the middle speed rises 120 rpm at 40 in and 230 rpm at 72 in. But the grip was fitted at
+52 in, which takes up the 52 in part. Scaled to agree at 52 in, the vacuum sim is then about 40 rpm fast at 40 in, 25 rpm slow
+at 60 in and 60 rpm slow at 72 in. The scoring ranges are 300 to 450 rpm wide. So drag matters most for far shots, and by
+less than the room the shots already have.
+
+## Where today's table has the least room
+
+RED's south cell, hood 21 deg, the robot's grip, no drag (`ShotLabTest.todaysRoomIsPrinted`; the heat map shows the same):
+
+- **Inside about 44 in of the cell's middle nothing scores with the hood this flat**, at any table's speed: the ball comes
+  in too flat to drop in. No table fixes that; the moving hood would.
+- **Comp TeleOp, MANUAL (3150 rpm everywhere, how most of 2026-12-31 was shot):** the far corner misses (x -62 to -54,
+  y -54 to -62); the band just outside 44 in has little room.
+- **Comp TeleOp, turret mode (`ShotTable.rpmAt`):** the far corner has little room (its very corner, -62, -62, misses); so does the 44 to 48 in band,
+  most of all from the side.
+- **V3 Testing TeleOp (`ShotTable.fixedHoodRpmAt`):** room everywhere outside 44 in.
+
+## Shooting while moving (report only; the robot's number stays 0)
+
+The lead (`AimController.leadAimPoint`) takes `flight time = distance to the aim point / BALL_GROUND_SPEED_IN_PER_S`. From
+the Lab's flight times to the opening at the middle speed (hood 21, robot grip, no drag; `ShotLeadTest.theLeadIsPrinted`):
+
+| distance | flight time to the opening | ground speed |
+|---|---|---|
+| 46 in | 0.51 to 0.55 s | 78 in/s |
+| 52 in | 0.59 to 0.61 s | 79 in/s |
+| 58 in | 0.66 to 0.67 s | 80 to 81 in/s |
+| 64 in | 0.73 s | 82 in/s |
+
+One number fits: **about 79 in/s**. It changes only about 5 % from 46 to 64 in, and a time for each distance scored exactly
+the same as the one number. Strafing shots, 9 spots x 4 directions (36 shots), speed set for standing still:
+
+| robot speed | lead off | lead on, 79 in/s | lead on, time by distance |
+|---|---|---|---|
+| 20 in/s | 8 | 30 | 30 |
+| 40 in/s | 3 | 6 | 6 |
+
+At 20 in/s the lead makes most moving shots go in. At 40 in/s it cannot: the lead is limited to 10 deg
+(`AimController.MAX_LEAD_RAD`; with 30 deg, 16 of 36 went in), and driving toward or away from the hive changes the range,
+which only the wheel speed could fix. **Leave `BALL_GROUND_SPEED_IN_PER_S` at 0 until a real test:** time a shot from a
+known distance (distance / time), then shoot while strafing slowly.
+
+## Test shots to ask the team for
+
+1. Shooter Live Tuning first: dpad left runs `shooter` alone, dpad right runs `shooter2` alone. Wiggle the wires. One
+   motor may be cutting out.
+2. Measure the hood's real angle, with a phone level on its face. Type it into the Lab as the hood angle.
+3. Full battery. Square in front of the hive, four pollen each, from about **40, 52, 60 and 66 in**. Twice each. Better:
+   at each distance, also one volley 100 rpm under and one 100 rpm over the Lab's speed (see "How many shots drag needs").
+4. For each volley write: distance (or x and y), and how many went in, went long, fell short. The robot's log has the
+   wheel speed. Type them into the Test shots panel.
+5. If possible, film two shots from the side in slow motion with a tape measure in view. That gives the true launch angle
+   and speed, which makes the fit far better than made / missed.
+
+No calculator fixes shots that are not the same each time: that comes from the shooter or the transfer.
+
+## Not done, not checked
+
+- The 3D view from behind the robot: not built (the brief said last, and only if everything else was done).
+- Nothing here has run on the robot. The Lab has run on Windows only; it loads no GLFW, so it should open on macOS,
+  but that is not checked.
+- The hood's real angle is not measured; every fixed-hood number assumes 21 deg.
+- The pollen's mass is from a vendor listing, paired by order; Cd is a textbook range.
+- The shot map has never been built from real test shots; `shot-spots.csv` and `assets/shot-map.csv` do not exist until
+  the team makes them in the Lab.

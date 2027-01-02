@@ -282,6 +282,15 @@ the wrong reason costs the team more than a plain stop does.
   `Vision/*` (only when on); `Drive/xIn`, `yIn` are then the corrected pose. Tests: `sim/HiveVisionTest`,
   `sim/V2HiveCameraSimTest`, on `sim/HiveCameraSim` (tags from SimLoop's own geometry; do not build them from
   `HiveVision`, or a shared mistake passes).
+- **Shot Lab** (2027-01-01; NEVER RUN ON A ROBOT): `.\gradlew.bat shotLab` opens a window (docs/SHOT_LAB.md): drag the robot, see the ball's
+  flight, IN / OUT and the inches it clears the opening by, the room for error in speed and aim, a heat map of today's Comp TeleOp, and
+  Best shot / Best aim. One shot for everything: `sim/ShotCalc` (ShotTableTest.seats and RobotVolleysTest go through it; air drag a
+  parameter of `BiobuzzPhysicsWorld.physics`, 0 by default, as every calibration was found). `sim/ShotFit` fits grip and drag to
+  `docs/data/robot-volleys.csv` (new columns optional, at the end) and says drag cannot be told from one distance band. Saved spots
+  (`docs/data/shot-spots.csv`) build a table for the robot, refused if any point misses in the physics; `aim/ShotMap` reads it
+  (`assets/shot-map.csv`), used by V2TeleOp only with `V2Constants.SHOT_MAP_ENABLED` (OFF; Panels Switches), in turret mode with a good
+  position; off is identical to 455ea3a (`ShotMapOffTest`, a recorded trace). Window in `simdesktop` (`ShotLabWindow`), controller
+  `sim/ShotLab`. The Lab's rpm are the real robot's (`ShotLab.ROBOT_GRIP`, CALIBRATED FROM ROBOT).
 - **Servo motion profiles (the team, 2026-12-29: "all servos need motion profiling"):** V2's turret, hood and
   flower bar speed up, cruise and slow down (`subsystems/MotionProfile`, `ProfiledServo`; the turret's in
   `TurretController`), so every loop, INIT included, must call `robot.updateServos()` (`updateMechanisms` does) or
